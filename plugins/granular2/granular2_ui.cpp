@@ -51,6 +51,7 @@ enum g2_action {
     G2_ACT_SEED,        // press = grain(s); right click = latch
     G2_ACT_QUALITY,     // steps through the quality modes
     G2_ACT_TOGGLE,      // flips a boolean parameter
+    G2_ACT_ASSIGN,      // steps the assignable CV's destination
 };
 
 struct g2_control {
@@ -63,12 +64,15 @@ struct g2_control {
     const char* hint_osc;   // in oscillator mode, when different (else NULL)
 };
 
+// The assign LEDs' "param": this plus the destination they show.
+static const int G2_ASSIGN_LED = 1000;
+
 static const g2_control g2_controls[] = {
     // Buttons
     { G2_BUTTON_LIT,   G2_ACT_FREEZE,  G2_FREEZE, 24.74f,  50.21f, 11.4f, "Freeze: stop recording, grains play the frozen buffer", "Freeze: hold the sounding grains; no new ones start" },
     { G2_BUTTON_LIT,   G2_ACT_SEED,    G2_SEED,  175.65f,  50.21f, 11.4f, "Seed: press for grains; right click to latch (grains flow at the Density rate)", NULL },
     { G2_BUTTON_BLACK, G2_ACT_QUALITY, G2_QUALITY,100.18f, 127.44f, 7.2f, "Quality: digital, vintage digital, clean tape, dirty tape", "Quality: the oscillator's bit depth" },
-    { G2_BUTTON_BLACK, G2_ACT_NONE,    -1,        19.22f, 217.25f,  7.2f, "Assign: chooses what the assignable CV controls (not used yet)", NULL },
+    { G2_BUTTON_BLACK, G2_ACT_ASSIGN,  G2_ASSIGN, 19.22f, 217.25f,  7.2f, "Assign: what the assignable CV drives", NULL },
 
     // Big knobs
     { G2_KNOB_LARGE,  G2_ACT_PARAM, G2_DENSITY, 100.18f,  68.17f, 26.0f, "Density: left of noon, regular grains; right, random; noon, none", "Density: left of noon, regular grains; right, random; noon, no grains (only the plain oscillator)" },
@@ -78,10 +82,10 @@ static const g2_control g2_controls[] = {
     { G2_KNOB_MEDIUM, G2_ACT_PARAM, G2_SHAPE,   131.67f, 171.43f, 19.5f, "Shape: grain envelope", NULL },
 
     // Attenurandomizers: right adds CV, left adds random modulation
-    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_TIME_AMOUNT,   51.61f, 228.00f, 9.6f, "Time amount: left, random; right, CV (none yet)", "Time amount: left, random wavetable position; right, CV (none yet)" },
-    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_SIZE_AMOUNT,   84.00f, 228.00f, 9.6f, "Size amount: left, random; right, CV (none yet)", NULL },
-    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_SHAPE_AMOUNT, 116.39f, 228.00f, 9.6f, "Shape amount: left, random; right, CV (none yet)", NULL },
-    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_PITCH_AMOUNT, 148.78f, 228.00f, 9.6f, "Pitch amount: left, random; right, CV (none yet)", NULL },
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_TIME_AMOUNT,   51.61f, 228.00f, 9.6f, "Time amount: left, random; right, CV depth (random walk if the jack is unplugged)", "Time amount: left, random wavetable position; right, CV depth (random walk if the jack is unplugged)" },
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_SIZE_AMOUNT,   84.00f, 228.00f, 9.6f, "Size amount: left, random; right, CV depth (random walk if the jack is unplugged)", NULL },
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_SHAPE_AMOUNT, 116.39f, 228.00f, 9.6f, "Shape amount: left, random; right, CV depth (random walk if the jack is unplugged)", NULL },
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_PITCH_AMOUNT, 148.78f, 228.00f, 9.6f, "Pitch amount: left, random; right, CV depth (random walk if the jack is unplugged)", NULL },
 
     // Mix knobs, in their coloured pills
     { G2_KNOB_SMALL, G2_ACT_PARAM, G2_FEEDBACK,  19.22f, 171.43f, 9.6f, "Feedback", "Wavetable bank (12 banks)" },
@@ -90,9 +94,9 @@ static const g2_control g2_controls[] = {
 
     // LEDs
     { G2_LED, G2_ACT_NONE, -1,  82.16f, 127.44f, 3.6f, "Quality", NULL },
-    { G2_LED, G2_ACT_NONE, -1,  19.22f, 197.45f, 3.6f, "Assigned to feedback (not used yet)", NULL },
-    { G2_LED, G2_ACT_NONE, -1, 181.17f, 197.45f, 3.6f, "Assigned to reverb (not used yet)", NULL },
-    { G2_LED, G2_ACT_NONE, -1, 181.17f, 243.28f, 3.6f, "Assigned to dry/wet (not used yet)", NULL },
+    { G2_LED, G2_ACT_NONE, G2_ASSIGN_LED + 0,  19.22f, 197.45f, 3.6f, "Assigned to feedback", NULL },
+    { G2_LED, G2_ACT_NONE, G2_ASSIGN_LED + 2, 181.17f, 197.45f, 3.6f, "Assigned to reverb", NULL },
+    { G2_LED, G2_ACT_NONE, G2_ASSIGN_LED + 1, 181.17f, 243.28f, 3.6f, "Assigned to dry/wet", NULL },
     { G2_LED, G2_ACT_NONE, -1, 35.49f, 296.32f, 3.6f, "Input level", "Input level: not used by the oscillator" },
 
     // Time Sync, beside the TIME label (not on the hardware).
@@ -101,18 +105,18 @@ static const g2_control g2_controls[] = {
     // Plugin-only settings, in the strip under the jacks.
     { G2_VALUE_BOX, G2_ACT_PARAM, G2_INPUT_GAIN, 57.0f, 333.5f, 9.0f, "Input gain: drag, scroll or right click", "Input gain: not used by the oscillator" },
 
-    // Jacks: CV inputs, then audio and gates. Shown for the layout; the
-    // CV inputs will come with the modulation helper.
-    { G2_JACK, G2_ACT_NONE, -1,  19.22f, 272.98f, 10.6f, "Assignable CV input (not used yet)", NULL },
-    { G2_JACK, G2_ACT_NONE, -1,  51.61f, 272.98f, 10.6f, "Time CV input (not used yet)", NULL },
-    { G2_JACK, G2_ACT_NONE, -1,  84.00f, 272.98f, 10.6f, "Size CV input (not used yet)", NULL },
-    { G2_JACK, G2_ACT_NONE, -1, 116.39f, 272.98f, 10.6f, "Shape CV input (not used yet)", NULL },
-    { G2_JACK, G2_ACT_NONE, -1, 148.78f, 272.98f, 10.6f, "Pitch CV input (MIDI notes in oscillator mode)", NULL },
-    { G2_JACK, G2_ACT_NONE, -1, 181.17f, 272.98f, 10.6f, "Density CV input (not used yet)", NULL },
+    // Jacks. Each input (but audio) is a voltage, -5..+5 V, dragged like
+    // a knob; 0 V is unplugged. The audio jacks show the track's I/O.
+    { G2_JACK, G2_ACT_PARAM, G2_ASSIGN_CV,   19.22f, 272.98f, 10.6f, "Assignable CV", NULL },
+    { G2_JACK, G2_ACT_PARAM, G2_TIME_CV,     51.61f, 272.98f, 10.6f, "Time CV", NULL },
+    { G2_JACK, G2_ACT_PARAM, G2_SIZE_CV,     84.00f, 272.98f, 10.6f, "Size CV", NULL },
+    { G2_JACK, G2_ACT_PARAM, G2_SHAPE_CV,   116.39f, 272.98f, 10.6f, "Shape CV", NULL },
+    { G2_JACK, G2_ACT_PARAM, G2_PITCH_CV,   148.78f, 272.98f, 10.6f, "Pitch CV, 1 V/oct", "Pitch CV, 1 V/oct, added to the MIDI note" },
+    { G2_JACK, G2_ACT_PARAM, G2_DENSITY_CV, 181.17f, 272.98f, 10.6f, "Density CV", NULL },
     { G2_JACK, G2_ACT_NONE, -1,  19.22f, 314.28f, 10.6f, "Left input: the track's audio", "Left input: not used by the oscillator" },
     { G2_JACK, G2_ACT_NONE, -1,  51.61f, 314.28f, 10.6f, "Right input: the track's audio", "Right input: not used by the oscillator" },
-    { G2_JACK, G2_ACT_NONE, -1,  84.00f, 314.28f, 10.6f, "Freeze gate input (not used yet)", NULL },
-    { G2_JACK, G2_ACT_NONE, -1, 116.39f, 314.28f, 10.6f, "Seed trigger input (not used yet)", NULL },
+    { G2_JACK, G2_ACT_PARAM, G2_FREEZE_GATE, 84.00f, 314.28f, 10.6f, "Freeze gate (high above 1 V)", NULL },
+    { G2_JACK, G2_ACT_PARAM, G2_SEED_GATE,  116.39f, 314.28f, 10.6f, "Seed gate (high above 1 V; patched, Density divides it)", NULL },
     { G2_JACK, G2_ACT_NONE, -1, 148.78f, 314.28f, 10.6f, "Left output", NULL },
     { G2_JACK, G2_ACT_NONE, -1, 181.17f, 314.28f, 10.6f, "Right output", NULL },
 };
@@ -446,6 +450,8 @@ protected:
             break;
         case G2_JACK:
             draw_jack(c->x, c->y, c->r);
+            if (c->action == G2_ACT_PARAM)
+                draw_voltage(c, values[c->param]);
             break;
         case G2_LIT_LABEL: {
             const bool on = values[c->param] > 0.5f;
@@ -481,7 +487,10 @@ protected:
             Color off(186, 180, 170);
             float level = 0.0f;
             const g2_shared* sh = g2_shared_of(getPluginInstancePointer());
-            if (c->x < 90.0f && c->y < 130.0f) {
+            if (c->param >= G2_ASSIGN_LED) {
+                // Assign destination.
+                level = (int)values[G2_ASSIGN] == c->param - G2_ASSIGN_LED ? 1.0f : 0.0f;
+            } else if (c->x < 90.0f && c->y < 130.0f) {
                 // Quality colour, dimmed as Beads' overwrite reserve runs out.
                 const int q = (int)values[G2_QUALITY] & 3;
                 on = Color(g2_quality_rgb[q][0], g2_quality_rgb[q][1], g2_quality_rgb[q][2]);
@@ -628,6 +637,34 @@ protected:
         fill();
     }
 
+    // A jack's voltage: an arc around it from 12 o'clock (orange
+    // positive, blue negative, a full turn for 5 V) and, when patched, a
+    // plug in the socket.
+    void draw_voltage(const g2_control* c, float v)
+    {
+        if (v == 0.0f)
+            return;
+        const float a0 = -0.5f * (float)M_PI;
+        const float a1 = a0 + v / G2_CV_MAX * 2.0f * (float)M_PI * 0.999f;
+        const Color col = v > 0.0f ? Color(226, 118, 0) : Color(40, 120, 200);
+        beginPath();
+        arc(c->x, c->y, c->r + 1.6f, std::min(a0, a1), std::max(a0, a1), CW);
+        strokeColor(col);
+        strokeWidth(1.6f);
+        lineCap(ROUND);
+        stroke();
+        // Plug
+        beginPath();
+        circle(c->x, c->y, c->r * 0.62f);
+        fillPaint(radialGradient(c->x - 1.0f, c->y - 1.2f, 0.5f, c->r * 0.62f,
+                                 Color(90, 90, 92), Color(20, 20, 22)));
+        fill();
+        beginPath();
+        circle(c->x, c->y, c->r * 0.3f);
+        fillColor(col);
+        fill();
+    }
+
     void draw_led(float x, float y, float r, Color on, float level,
                   Color off = Color(186, 180, 170))
     {
@@ -727,7 +764,25 @@ protected:
         const bool osc = values[G2_MODE] > 0.5f;
         if (c) {
             hint = osc && c->hint_osc ? c->hint_osc : c->hint;
-            if (c->param == G2_INPUT_GAIN) {
+            if (g2_is_jack(c->param)) {
+                const float v = values[c->param];
+                if (v == 0.0f)
+                    snprintf(buf, sizeof(buf), "%s: unplugged (drag for a voltage; right click for presets)", hint);
+                else if (c->param == G2_FREEZE_GATE || c->param == G2_SEED_GATE)
+                    snprintf(buf, sizeof(buf), "%s  %+.2f V, %s", hint, v, v > G2_GATE_THRESHOLD ? "high" : "low");
+                else if (c->param == G2_PITCH_CV)
+                    snprintf(buf, sizeof(buf), "%s  %+.2f V (%+.1f st)", hint, v, v * 12.0f);
+                else if (c->param == G2_ASSIGN_CV) {
+                    static const char* dest[3] = { "feedback", "dry/wet", "reverb" };
+                    snprintf(buf, sizeof(buf), "%s  %+.2f V, to %s", hint, v, dest[(int)values[G2_ASSIGN] % 3]);
+                } else
+                    snprintf(buf, sizeof(buf), "%s  %+.2f V", hint, v);
+                hint = buf;
+            } else if (c->action == G2_ACT_ASSIGN) {
+                static const char* dest[3] = { "feedback", "dry/wet", "reverb" };
+                snprintf(buf, sizeof(buf), "%s: %s (click for the next)", hint, dest[(int)values[G2_ASSIGN] % 3]);
+                hint = buf;
+            } else if (c->param == G2_INPUT_GAIN) {
                 // The box shows the value already.
             } else if (c->param == G2_PITCH) {
                 const float st = g2_pitch_plateau(values[G2_PITCH]);
@@ -815,6 +870,8 @@ protected:
     {
         if (param == G2_INPUT_GAIN)
             return (values[param] - G2_INPUT_GAIN_MIN) / (G2_INPUT_GAIN_MAX - G2_INPUT_GAIN_MIN);
+        if (g2_is_jack(param))
+            return (values[param] - G2_CV_MIN) / (G2_CV_MAX - G2_CV_MIN);
         return values[param];
     }
 
@@ -822,6 +879,12 @@ protected:
     {
         if (param == G2_INPUT_GAIN)
             return G2_INPUT_GAIN_MIN + v * (G2_INPUT_GAIN_MAX - G2_INPUT_GAIN_MIN);
+        if (g2_is_jack(param)) {
+            // A detent at 0 V when crossing it, so a drag can't land on
+            // "unplugged" by accident, but stays patched near 0 V.
+            const float volts = G2_CV_MIN + v * (G2_CV_MAX - G2_CV_MIN);
+            return volts == 0.0f ? 0.001f : volts;
+        }
         return v;
     }
 
@@ -941,6 +1004,9 @@ protected:
             editParameter(G2_SEED, false);
             seed_down = true;
             break;
+        case G2_ACT_ASSIGN:
+            tap_param(G2_ASSIGN, (float)(((int)values[G2_ASSIGN] + 1) % 3));
+            break;
         case G2_ACT_QUALITY:
             // The hardware steps down: digital, vintage, clean tape, dirty tape.
             tap_param(G2_QUALITY, (float)(((int)values[G2_QUALITY] + 3) % 4));
@@ -1037,6 +1103,19 @@ protected:
                 for (int i = 0; i < menu.count; ++i)
                     if (g2_pitch_plateau(menu.values[i]) == st)
                         menu.checked = i;
+            } else if (g2_is_jack(c->param)) {
+                static const char* names[] = { "+5 V", "+2.5 V", "+1 V", "Patched, 0 V",
+                                               "-1 V", "-2.5 V", "-5 V" };
+                static const float volts[] = { 5.0f, 2.5f, 1.0f, 0.001f, -1.0f, -2.5f, -5.0f };
+                for (int i = 0; i < 7; ++i) {
+                    mb_menu_add(&menu, names[i], volts[i]);
+                    if (fabsf(values[c->param] - volts[i]) < 0.0005f)
+                        menu.checked = i;
+                }
+                mb_menu_add(&menu, NULL, 0.0f);
+                mb_menu_add(&menu, "Unplug", 0.0f);
+                if (values[c->param] == 0.0f)
+                    menu.checked = menu.count - 1;
             } else if (c->param == G2_INPUT_GAIN) {
                 static const char* names[] = { "+12 dB", "+6 dB", "0 dB", "-6 dB",
                                                "-12 dB", "-18 dB", "-24 dB" };
@@ -1214,6 +1293,9 @@ private:
         case G2_FEEDBACK:
         case G2_REVERB: return 0.0f;
         case G2_INPUT_GAIN: return 0.0f;
+        case G2_ASSIGN_CV: case G2_TIME_CV: case G2_SIZE_CV: case G2_SHAPE_CV:
+        case G2_PITCH_CV: case G2_DENSITY_CV: case G2_FREEZE_GATE: case G2_SEED_GATE:
+            return 0.0f;    // unplugged
         default: return 0.5f;
         }
     }

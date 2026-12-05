@@ -27,8 +27,31 @@ enum g2_param {
     G2_MODE,
     G2_INPUT_GAIN,      // dB, before Beads (the hardware has a level control)
     G2_TIME_SYNC,       // Time steps through note values at the host tempo
+    // Input jacks, in volts (-5..+5). 0 V exactly is "nothing patched",
+    // which matters on the hardware: a patched Time/Size/Shape/Pitch
+    // jack turns its attenurandomizer's right half from random walk into
+    // CV depth, and a patched Seed jack makes Density a clock divider.
+    G2_ASSIGN_CV,
+    G2_TIME_CV,
+    G2_SIZE_CV,
+    G2_SHAPE_CV,
+    G2_PITCH_CV,
+    G2_DENSITY_CV,
+    G2_FREEZE_GATE,
+    G2_SEED_GATE,
+    G2_ASSIGN,          // what the assignable CV drives: feedback, dry/wet, reverb
     G2_PARAM_COUNT
 };
+
+static const float G2_CV_MIN = -5.0f;
+static const float G2_CV_MAX = 5.0f;
+// Gates read high above this.
+static const float G2_GATE_THRESHOLD = 1.0f;
+
+static inline bool g2_is_jack(int param)
+{
+    return param >= G2_ASSIGN_CV && param <= G2_SEED_GATE;
+}
 
 enum g2_mode { G2_MODE_GRANULAR, G2_MODE_OSCILLATOR };
 

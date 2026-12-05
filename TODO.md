@@ -19,9 +19,8 @@
 ## Later (Granular 2)
 
 - [ ] Granular 2: soft clipping per quality mode (hardware `gain_control`)?
-- [ ] Granular 2: assignable CV (feedback, dry/wet, reverb) once the modulation helper exists
+- [x] Granular 2: every non-audio input jack is an automatable -5..+5 V parameter, dragged like a knob (0 V = unplugged); assignable CV and the Assign button/LEDs work (user, 2026-12-05)
 - [ ] Granular 2: save the recording buffer in the plugin state? (hardware backs it up)
-- [ ] Assign LEDs (feedback, reverb, dry/wet) light once there are CV sources
 - [ ] Granular 2: Freeze keeps its state but not the buffer; decide how frozen audio survives save/reload
 - [ ] Granular 2: some way to sequence Freeze (MIDI notes? a host-automatable gate?), to be designed
 - [ ] Granular 2 panel: grain "scope" showing grains as they play (later)
@@ -31,7 +30,7 @@
 - [x] **Granular 1** (Clouds) v1: DSP at 32 kHz (all four modes, all four qualities), panel from the hardware drawing, LEDs and Blend button as the hardware, MIDI as trigger and V/oct
 - [ ] Granular 1: full review and test (user): every mode and quality by ear in Reaper, panel and LEDs, Blend button presses, automation, MIDI trigger and V/oct, save/reload
 - [ ] Granular 1: Load/Save button (the hardware's four sample-memory slots; tie in with saving the buffer in the plugin state)
-- [ ] Granular 1: freeze gate, trigger and CV jacks once the modulation helper exists
+- [ ] Granular 1: freeze gate, trigger and CV jacks as voltage parameters, as Granular 2
 - [ ] Granular 1: Monsoon mode, after v1
 - [ ] **Resonator** (Rings)
 - [ ] **Physical Synth** (Elements)

@@ -11,6 +11,7 @@
 #include "beads/dsp/processor.h"
 #include "beads/dsp/synth.h"
 #include "stmlib/dsp/hysteresis_filter.h"
+#include "stmlib/utils/gate_flags.h"
 
 #include "mb_arena.h"
 #include "mb_fifo.h"
@@ -80,6 +81,15 @@ static const int G2_MAX_BLOCK = 12;
 // Rates Beads can run at; a converter pair is built for each.
 static const int G2_RATE_COUNT = 3;
 static const float g2_rates[G2_RATE_COUNT] = { 24000.0f, 32000.0f, 48000.0f };
+// CV jacks (Assign, Time, Size, Shape, Pitch, Density): Beads units per
+// volt, the most they reach, and their low-pass (settings.cc,
+// cv_reader.cc). The hardware's ADC spans -5..+5 V.
+static const int G2_CV_COUNT = 6;
+static const float g2_cv_scale[G2_CV_COUNT] = { 0.2f, 0.32f, 0.32f, 0.32f, 12.0f, 0.2f };
+static const float g2_cv_limit[G2_CV_COUNT] = { 1.0f, 1.6f, 1.6f, 1.6f, 60.0f, 1.0f };
+static const float g2_cv_lp[G2_CV_COUNT] = { 0.1f, 0.5f, 0.5f, 0.5f, 1.0f, 1.0f };
+// The hardware delays the seed input by 2.5 ms: 10 blocks.
+static const int G2_SEED_DELAY = 10;
 // Silence after a mode change, in Beads blocks, as the hardware does.
 static const int G2_TRANSITION_BLOCKS = 4000 / 4;
 
@@ -215,6 +225,29 @@ protected:
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
             p.ranges.def = 0.0f;
             break;
+        case G2_ASSIGN_CV:   jack(p, "Assign CV", "assign_cv");     break;
+        case G2_TIME_CV:     jack(p, "Time CV", "time_cv");         break;
+        case G2_SIZE_CV:     jack(p, "Size CV", "size_cv");         break;
+        case G2_SHAPE_CV:    jack(p, "Shape CV", "shape_cv");       break;
+        case G2_PITCH_CV:    jack(p, "Pitch CV", "pitch_cv");       break;
+        case G2_DENSITY_CV:  jack(p, "Density CV", "density_cv");   break;
+        case G2_FREEZE_GATE: jack(p, "Freeze Gate", "freeze_gate"); break;
+        case G2_SEED_GATE:   jack(p, "Seed Gate", "seed_gate");     break;
+        case G2_ASSIGN: {
+            // The hardware's default destination is feedback.
+            p.name = "Assign"; p.symbol = "assign";
+            p.hints |= kParameterIsInteger;
+            p.ranges.max = 2.0f;
+            p.ranges.def = 0.0f;
+            static ParameterEnumerationValue v[3] = {
+                { 0.0f, "Feedback" }, { 1.0f, "Dry/Wet" }, { 2.0f, "Reverb" },
+            };
+            p.enumValues.count = 3;
+            p.enumValues.restrictedMode = true;
+            p.enumValues.values = v;
+            p.enumValues.deleteLater = false;
+            break;
+        }
         case G2_INPUT_GAIN:
             p.name = "Input Gain"; p.symbol = "input_gain"; p.unit = "dB";
             p.ranges.min = G2_INPUT_GAIN_MIN;
@@ -222,6 +255,16 @@ protected:
             p.ranges.def = 0.0f;
             break;
         }
+    }
+
+    static void jack(Parameter& p, const char* name, const char* symbol)
+    {
+        p.name = name;
+        p.symbol = symbol;
+        p.unit = "V";
+        p.ranges.min = G2_CV_MIN;
+        p.ranges.max = G2_CV_MAX;
+        p.ranges.def = 0.0f;
     }
 
     float getParameterValue(uint32_t index) const override { return values[index]; }
@@ -399,31 +442,49 @@ private:
         for (int i = 0; i <= G2_DENSITY; ++i)
             pot[i] = g2_pot_process(&pots[i], knobs[i]);
 
+        // CV inputs: volts to Beads' units, as the hardware's calibration
+        // defaults map its -5..+5 V range (settings.cc), with the same
+        // low-pass (cv_reader.cc). 0 V means nothing is patched.
+        float cv[G2_CV_COUNT];
+        for (int i = 0; i < G2_CV_COUNT; ++i) {
+            const float v = values[G2_ASSIGN_CV + i];
+            ONE_POLE(cv_lp[i], v * g2_cv_scale[i], g2_cv_lp[i]);
+            cv[i] = cv_lp[i];
+            CONSTRAIN(cv[i], -g2_cv_limit[i], g2_cv_limit[i]);
+        }
+
         beads::Parameters p;
         beads::RandomizedParameter* rp[4] = { &p.time, &p.size, &p.shape, &p.pitch };
         for (int i = 0; i < 4; ++i) {
             rp[i]->base = pot[G2_TIME + i];
             rp[i]->attenuverter = pot[G2_TIME_AMOUNT + i];
-            rp[i]->cv = 0.0f;
-            rp[i]->has_cv = false;
+            rp[i]->cv = cv[1 + i];
+            rp[i]->has_cv = values[G2_TIME_CV + i] != 0.0f;
         }
         p.monophonic_mode = false;
 
         const bool oscillator = configured_mode == G2_MODE_OSCILLATOR;
         if (oscillator && has_note) {
-            // MIDI is the 1 V/octave pitch input, C4 = 0 V.
-            p.pitch.cv = (float)(last_note - 60);
+            // MIDI is a 1 V/octave source too, C4 = 0 V, summed with the jack.
+            p.pitch.cv = std::min(std::max(p.pitch.cv + (float)(last_note - 60), -60.0f), 60.0f);
             p.pitch.has_cv = true;
         }
 
         beads::ModulatedParameter density;
         density.base = pot[G2_DENSITY];
-        density.cv = 0.0f;
+        density.cv = values[G2_DENSITY_CV] != 0.0f ? cv[5] : 0.0f;
 
+        // The assignable CV adds to one of the mix knobs (beads.cc).
+        float mix[3] = { values[G2_FEEDBACK], values[G2_DRY_WET], values[G2_REVERB] };
+        const int assign = (int)values[G2_ASSIGN];
+        for (int i = 0; i < 3; ++i) {
+            mix[i] = mix[i] * 1.005f + (i == assign ? cv[0] : 0.0f);
+            CONSTRAIN(mix[i], 0.0f, 1.0f);
+        }
         beads::Processor::MixParameters m;
-        m.feedback = std::min(values[G2_FEEDBACK] * 1.005f, 1.0f);
-        m.dry_wet = std::min(values[G2_DRY_WET] * 1.005f, 1.0f);
-        m.reverb_amount = std::min(values[G2_REVERB] * 1.005f, 1.0f);
+        m.feedback = mix[0];
+        m.dry_wet = mix[1];
+        m.reverb_amount = mix[2];
         m.output_gate = false;
 
         const beads::SeedButtonState seed = values[G2_SEED_LOCK] > 0.5f
@@ -431,8 +492,25 @@ private:
             : (values[G2_SEED] > 0.5f ? beads::SEED_BUTTON_STATE_ON
                                       : beads::SEED_BUTTON_STATE_OFF);
         bool freeze[G2_MAX_BLOCK];
+        const bool freeze_gate = values[G2_FREEZE_GATE] > G2_GATE_THRESHOLD;
         for (int i = 0; i < n; ++i)
-            freeze[i] = values[G2_FREEZE] > 0.5f;
+            freeze[i] = values[G2_FREEZE] > 0.5f || freeze_gate;
+
+        // Seed jack: patched (non-zero), its gate goes to the trigger
+        // generator 10 blocks (2.5 ms) late, as on the hardware, so CVs
+        // that change with the gate have settled.
+        seed_delay[seed_delay_pos] = values[G2_SEED_GATE] > G2_GATE_THRESHOLD;
+        seed_delay_pos = (seed_delay_pos + 1) % G2_SEED_DELAY;
+        const bool seed_high = seed_delay[seed_delay_pos];
+        stmlib::GateFlags seed_flags[G2_MAX_BLOCK];
+        const stmlib::GateFlags* seed_input = NULL;
+        if (values[G2_SEED_GATE] != 0.0f) {
+            for (int i = 0; i < n; ++i)
+                previous_seed = seed_flags[i] = stmlib::ExtractGateFlags(previous_seed, seed_high);
+            seed_input = seed_flags;
+        } else {
+            previous_seed = stmlib::GATE_FLAG_LOW;
+        }
 
         // Input gain, ramped across the block so changes don't click.
         const float gain_target = powf(10.0f, values[G2_INPUT_GAIN] / 20.0f);
@@ -455,10 +533,10 @@ private:
         shared.input_peak.store(oscillator ? 0.0f : meter_peak, std::memory_order_relaxed);
 
         if (oscillator)
-            synth->Render(seed, NULL, freeze, beads::Synth::Resolution(beads_media),
+            synth->Render(seed, seed_input, freeze, beads::Synth::Resolution(beads_media),
                           density, p, m, fout, n);
         else
-            processor->Process(seed, NULL, freeze, density, p, m, fin, fout, n);
+            processor->Process(seed, seed_input, freeze, density, p, m, fin, fout, n);
 
         shared.reserve.store(oscillator ? 1.0f : processor->overwrite_reserve(),
                              std::memory_order_relaxed);
@@ -477,6 +555,10 @@ private:
 
     float values[G2_PARAM_COUNT];
     g2_pot pots[G2_DENSITY + 1];
+    float cv_lp[G2_CV_COUNT] = {};
+    bool seed_delay[G2_SEED_DELAY] = {};
+    int seed_delay_pos = 0;
+    stmlib::GateFlags previous_seed = stmlib::GATE_FLAG_LOW;
 
     beads::Processor* processor;
     beads::Synth* synth;
