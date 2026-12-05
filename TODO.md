@@ -13,3 +13,4 @@
 - [ ] **Granular 1** (Clouds)
 - [ ] **Resonator** (Rings)
 - [ ] **Physical Synth** (Elements)
+- [ ] Optional helper modulation module (toggled on/off) to feed the CV inputs

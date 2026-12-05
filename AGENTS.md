@@ -69,6 +69,7 @@ workarounds.
 | DSP source | Mutable Instruments `eurorack` repo | Copied (not a submodule) into `third_party/eurorack/`, upstream commit recorded in docs/upstream.md (user, 2026-12-05) |
 | First plugin | Granular 2, based on Beads | User, 2026-12-05 |
 | Granular 2 I/O | Stereo audio effect that also takes MIDI; MIDI notes set the built-in oscillator's pitch (the hardware's pitch control-voltage input) | User, 2026-12-05; the oscillator is a mode, as on Beads with nothing patched in |
+| Modulation (CV) | For now: attenurandomizers drawn and working as on the hardware (random half live), no CV sources; host automation drives the knobs | User, 2026-12-05: an optional helper modulation module, toggled on and off, comes later. Basics first |
 | Licence | Closed for now, open source planned | Upstream MI code is MIT (check each module) |
 
 ## Reference projects
