@@ -6,3 +6,7 @@
 - [ ] Vendor `pichenettes/eurorack` as a pinned submodule
 - [ ] CMake skeleton and `build_and_run.sh`
 - [ ] First plugin: **Granular 2** (Beads), end to end, loading in Reaper on Linux
+
+## Future plugins
+
+- [ ] **Granular 1** (Clouds)
