@@ -96,7 +96,7 @@ static const g2_control g2_controls[] = {
     { G2_LIT_LABEL, G2_ACT_TOGGLE, G2_TIME_SYNC, 13.0f, 144.5f, 8.0f, "Sync: Time steps through note values at the host's tempo", "Sync: only in granular mode" },
 
     // Plugin-only settings, in the strip under the jacks.
-    { G2_VALUE_BOX, G2_ACT_PARAM, G2_INPUT_GAIN, 57.0f, 337.0f, 9.0f, "Input gain: drag, scroll or right click", "Input gain: not used by the oscillator" },
+    { G2_VALUE_BOX, G2_ACT_PARAM, G2_INPUT_GAIN, 57.0f, 333.5f, 9.0f, "Input gain: drag, scroll or right click", "Input gain: not used by the oscillator" },
 
     // Jacks: CV inputs, then audio and gates. Shown for the layout; the
     // CV inputs will come with the modulation helper.
@@ -121,7 +121,7 @@ static const int G2_CONTROL_COUNT = (int)(sizeof(g2_controls) / sizeof(g2_contro
 // The source selector: the track's audio or the built-in oscillator.
 // (The hardware switches by itself when nothing is patched in; a plugin
 // always has an input, so it gets a switch.)
-static const float G2_STRIP_Y = 337.0f;     // centre line of the strip
+static const float G2_STRIP_Y = 333.5f;     // centre line of the strip
 static const float G2_RULE_Y = 345.0f;      // footer rule, below the strip
 static const float G2_MODE_X = 10.0f, G2_MODE_Y = G2_STRIP_Y, G2_MODE_W = 36.0f, G2_MODE_H = 6.4f;
 
@@ -702,21 +702,18 @@ protected:
         textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
         Rectangle<float> bounds;
         textBounds(0, 0, hint, NULL, bounds);
-        // Over the strip, centred; beside the strip's own controls when
-        // one of them is under the mouse, so it stays visible.
-        const bool in_strip = hover_mode || (c && c->kind == G2_VALUE_BOX);
-        const float left = in_strip ? 70.0f : 2.0f;
-        const float room = G2_PANEL_W - 2.0f - left;
+        // Centred over the footer rule, clear of the strip's controls.
+        const float room = G2_PANEL_W - 4.0f;
         const float w = std::min(bounds.getWidth() + 8.0f, room);
-        const float x = in_strip ? left : (G2_PANEL_W - w) * 0.5f;
+        const float x = (G2_PANEL_W - w) * 0.5f;
         beginPath();
-        roundedRect(x, G2_STRIP_Y - 4.0f, w, 8.0f, 2.0f);
+        roundedRect(x, G2_RULE_Y - 4.0f, w, 8.0f, 2.0f);
         fillColor(Color(35, 31, 32, 230));
         fill();
         fillColor(Color(245, 245, 245));
         save();
-        scissor(x, G2_STRIP_Y - 4.0f, w, 8.0f);
-        text(x + w * 0.5f, G2_STRIP_Y + 0.1f, hint, NULL);
+        scissor(x, G2_RULE_Y - 4.0f, w, 8.0f);
+        text(x + w * 0.5f, G2_RULE_Y + 0.1f, hint, NULL);
         restore();
     }
 
@@ -894,6 +891,8 @@ protected:
             const float range = (ev.mod & kModifierShift) ? 1500.0f : 150.0f;
             float v = drag_value + (drag_y - py) / range;
             v = std::max(0.0f, std::min(1.0f, v));
+            if (dragging->param == G2_TIME && synced())
+                v = g2_division_knob(g2_division_index(v));   // snap to note values
             set_param(dragging->param, knob_to_param(dragging->param, v));
             repaint();
             return true;
@@ -926,6 +925,11 @@ protected:
             return false;
         const float step = (ev.mod & kModifierShift) ? 0.002f : 0.02f;
         float v = knob_value(c->param) + (float)ev.delta.getY() * step;
+        if (c->param == G2_TIME && synced()) {
+            // One note value per notch.
+            const int d = g2_division_index(knob_value(c->param)) + (ev.delta.getY() > 0 ? 1 : -1);
+            v = g2_division_knob(std::max(0, std::min(G2_DIVISION_COUNT - 1, d)));
+        }
         v = std::max(0.0f, std::min(1.0f, v));
         tap_param(c->param, knob_to_param(c->param, v));
         repaint();
