@@ -1055,7 +1055,8 @@ protected:
             clip_ms = now_ms();
         const float red = clip_ms > 0 && now_ms() - clip_ms < 500 ? 1.0f : 0.0f;
         float state[4] = {
-            sh ? sh->input_peak.load(std::memory_order_relaxed) : 0.0f,
+            // Input level in dB / 40, so quiet changes redraw too.
+            sh ? log10f(std::max(sh->input_peak.load(std::memory_order_relaxed), 1e-5f)) * 0.5f : 0.0f,
             sh ? sh->reserve.load(std::memory_order_relaxed) : 1.0f,
             values[G2_SEED_LOCK] > 0.5f && values[G2_SEED] <= 0.5f ? seed_pulse() : 0.0f,
             red,
