@@ -10,3 +10,5 @@
 ## Future plugins
 
 - [ ] **Granular 1** (Clouds)
+- [ ] **Resonator** (Rings)
+- [ ] **Physical Synth** (Elements)

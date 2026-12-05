@@ -16,6 +16,8 @@ Nothing built yet. See [TODO.md](TODO.md) for the plan.
 |---|---|---|
 | Granular 2 | Beads (granular texture synthesizer) | Planned, first plugin |
 | Granular 1 | Clouds (granular texture processor) | Future |
+| Resonator | Rings (resonator) | Future |
+| Physical Synth | Elements (modal synthesis voice) | Future |
 
 ## Building
 
