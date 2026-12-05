@@ -31,6 +31,17 @@ Requirements: CMake 3.16+, a C++17 compiler. DPF (copied into `third_party/dpf/`
 
 The script symlinks the built plugins into `~/.vst3` and `~/.clap`.
 
+### On a new machine
+
+1. Clone, then `./build_and_run.sh`. Everything the build needs is in the
+   repo (DPF and the Mutable code are copied into `third_party/`).
+2. Optional, for checking plugins (the script uses them when found):
+   [clap-validator](https://github.com/free-audio/clap-validator) and
+   [pluginval](https://github.com/Tracktion/pluginval) in `~/.local/bin`;
+   `Xvfb` for `tests/shot.sh` panel screenshots.
+3. Optional: `references/pull.sh` clones the reference projects
+   (gitignored; the build never reads them).
+
 ## Credits
 
 The DSP comes from [Mutable Instruments](https://github.com/pichenettes/eurorack)
