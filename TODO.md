@@ -18,7 +18,7 @@
 
 ## Later (Granular 2)
 
-- [ ] Granular 2: soft clipping per quality mode (hardware `gain_control`)?
+- [x] Granular 2: input clipping per quality mode, as the hardware's `gain_control` (dirty tape soft, clean tape dynamic, others hard)
 - [x] Granular 2: every non-audio input jack is an automatable -5..+5 V parameter, dragged like a knob (0 V = unplugged); assignable CV and the Assign button/LEDs work (user, 2026-12-05)
 - [x] Granular 2: some way to sequence Freeze: the Freeze Gate jack parameter
 - [ ] Granular 2 panel: grain "scope" showing grains as they play (later)

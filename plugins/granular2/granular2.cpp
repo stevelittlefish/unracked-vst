@@ -74,6 +74,90 @@ static float g2_pot_process(g2_pot* p, float value)
 }
 
 // ---------------------------------------------------------------------------
+// Input clipping, as the hardware's gain control with a manual gain
+// (gain_control.cc): dirty tape soft-clips, clean tape fades from hard
+// to soft clipping as the gain goes past what its auto-gain would pick
+// for the signal, the others clip hard at full scale.
+
+enum g2_clip_mode { G2_CLIP_HARD, G2_CLIP_SOFT, G2_CLIP_DYNAMIC };
+
+struct g2_clipper {
+    g2_clip_mode mode;
+    float peak;             // input level, before the gain
+    float agc_peak;         // the auto-gain's view of it
+    float stable_agc_peak;  // ...as learnt in its first seconds
+    float amount;           // soft clipping, 0..1
+    float one_hertz;
+    int time, ignore_time, active_time;     // samples
+};
+
+static void g2_clipper_init(g2_clipper* c, float rate, g2_clip_mode mode, bool reset)
+{
+    if (reset) {
+        c->stable_agc_peak = c->agc_peak = c->peak = 0.5f;
+        c->amount = 0.0f;
+        c->time = 0;
+        c->active_time = 0;
+    }
+    c->mode = mode;
+    c->ignore_time = (int)(rate * 1.0f);
+    // Once learnt, the level survives a quality change.
+    const bool no_readjust = !reset && c->time && c->time >= c->active_time;
+    c->active_time = (int)(rate * (1.0f + 5.0f));
+    c->time = no_readjust ? c->active_time : 0;
+    c->one_hertz = 1.0f / rate;
+}
+
+// in: the input before the gain; io: after it, clipped in place.
+static void g2_clipper_process(g2_clipper* c, bool active, float gain,
+                               const float* const in[2], beads::FloatFrame* io, int n)
+{
+    const float hz = n * c->one_hertz;
+    if (c->time < c->ignore_time) {
+        c->agc_peak = 0.5f;
+    } else if (c->time < c->active_time) {
+        SLOPE(c->agc_peak, c->peak, 10.0f * hz, 2.0f * hz);
+        c->stable_agc_peak = c->agc_peak;
+    } else {
+        SLOPE(c->agc_peak, c->peak, 5.0f * hz,
+              (c->peak > c->stable_agc_peak ? 0.5f : 0.01f) * hz);
+    }
+    if (active) {
+        if (c->time > c->ignore_time || c->peak > 0.001f)
+            c->time += n;
+        if (c->time >= c->active_time)
+            c->time = c->active_time;
+    }
+
+    float target = 0.0f;
+    if (c->mode == G2_CLIP_SOFT) {
+        target = 1.0f;
+    } else if (c->mode == G2_CLIP_DYNAMIC) {
+        const float optimal = std::min(0.9f / std::min(c->agc_peak, 0.9f), 40.0f);
+        target = 2.0f * (gain / optimal - 0.75f);
+        CONSTRAIN(target, 0.0f, 1.0f);
+    }
+    const float step = (target - c->amount) / n;
+
+    for (int i = 0; i < n; ++i) {
+        if (active) {
+            const float x = std::max(fabsf(in[0][i]), fabsf(in[1][i]));
+            SLOPE(c->peak, x, 0.1f, 2.0f * c->one_hertz);
+        }
+        c->amount += step;
+        float l = io[i].l, r = io[i].r;
+        const float bias = 0.05f;
+        const float soft_l = (1.0f - bias) * stmlib::SoftClip(l + bias) - bias;
+        const float soft_r = (1.0f - bias) * stmlib::SoftClip(r + bias) - bias;
+        CONSTRAIN(l, -1.0f, 1.0f);
+        CONSTRAIN(r, -1.0f, 1.0f);
+        io[i].l = c->mode == G2_CLIP_HARD ? l : stmlib::Crossfade(l, soft_l, c->amount);
+        io[i].r = c->mode == G2_CLIP_HARD ? r : stmlib::Crossfade(r, soft_r, c->amount);
+    }
+    c->amount = target;
+}
+
+// ---------------------------------------------------------------------------
 // Engine state
 
 // Beads processes this many frames per call at 48 kHz (rate / 4000).
@@ -417,6 +501,12 @@ private:
             memset(host_tmp[c], 0, sizeof(float) * latency);
         mb_fifo_push(&out_fifo, zero, latency);
 
+        // The hardware restarts its gain control's learning when the
+        // source changes, and keeps it across quality changes.
+        const g2_clip_mode clip = media == beads::Processor::MEDIA_DIRTY_TAPE ? G2_CLIP_SOFT
+            : (media == beads::Processor::MEDIA_CLEAN_TAPE ? G2_CLIP_DYNAMIC : G2_CLIP_HARD);
+        g2_clipper_init(&clipper, rate, clip, mode != configured_mode);
+
         transition_blocks = G2_TRANSITION_BLOCKS;
         configured_media = media;
         configured_mode = mode;
@@ -532,6 +622,9 @@ private:
         }
         shared.input_peak.store(oscillator ? 0.0f : meter_peak, std::memory_order_relaxed);
 
+        if (!oscillator)
+            g2_clipper_process(&clipper, transition_blocks == 0, gain_target, in, fin, n);
+
         if (oscillator)
             synth->Render(seed, seed_input, freeze, beads::Synth::Resolution(beads_media),
                           density, p, m, fout, n);
@@ -582,6 +675,7 @@ private:
     int block_size = 12;
     int transition_blocks = 0;
     float meter_peak = 0.0f;
+    g2_clipper clipper = {};
     int latency = 0;
 
 public:
