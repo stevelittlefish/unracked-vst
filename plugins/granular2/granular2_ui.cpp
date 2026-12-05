@@ -206,8 +206,10 @@ protected:
         for (int i = 0; i < G2_CONTROL_COUNT; ++i)
             draw_control(&g2_controls[i]);
         draw_hint();
-        mb_menu_draw(&menu, this);
         restore();
+        if (font >= 0)
+            fontFaceId(font);
+        mb_menu_draw(&menu, this, s);
     }
 
     void draw_panel()
@@ -223,7 +225,7 @@ protected:
                                     { 21.27f, 355.02f }, { 179.35f, 355.02f } };
         for (int i = 0; i < 4; ++i) {
             beginPath();
-            ellipse(holes[i][0], holes[i][1], 4.2f, 3.2f);
+            circle(holes[i][0], holes[i][1], 3.4f);
             fillColor(Color(20, 20, 20));
             fill();
         }

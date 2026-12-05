@@ -8,7 +8,10 @@
 
 #include "NanoVG.hpp"
 
+#include <math.h>
 #include <string.h>
+
+#include <algorithm>
 
 enum { MB_MENU_MAX = 24 };
 
@@ -103,52 +106,62 @@ static inline bool mb_menu_contains(const mb_menu* m, float px, float py)
            py >= m->y && py <= m->y + mb_menu_height(m);
 }
 
-static inline void mb_menu_draw(const mb_menu* m, DGL::NanoVG* vg)
+// Draw in pixels, not through the panel's transform: everything lands on
+// whole pixels, so the text is as sharp as the host window allows.
+// `scale` is pixels per panel unit; call it with the panel transform off.
+static inline void mb_menu_draw(const mb_menu* m, DGL::NanoVG* vg, float scale)
 {
     using DGL::Color;
     if (!m->open)
         return;
     const float fs = m->font_size;
-    const float h = mb_menu_height(m);
+    const float x = roundf(m->x * scale);
+    const float top = roundf(m->y * scale);
+    const float w = roundf(m->w * scale);
+    const float h = roundf(mb_menu_height(m) * scale);
+    const float f = roundf(fs * scale);     // font size, pixels
 
     vg->beginPath();
-    vg->roundedRect(m->x + fs * 0.15f, m->y + fs * 0.3f, m->w, h, fs * 0.3f);
+    vg->roundedRect(x + roundf(fs * 0.15f * scale), top + roundf(fs * 0.3f * scale), w, h, f * 0.3f);
     vg->fillColor(Color(0, 0, 0, 70));
     vg->fill();
     vg->beginPath();
-    vg->roundedRect(m->x, m->y, m->w, h, fs * 0.3f);
+    vg->roundedRect(x, top, w, h, f * 0.3f);
     vg->fillColor(Color(35, 31, 32, 245));
     vg->fill();
 
-    vg->fontSize(fs);
-    vg->textAlign(DGL::NanoVG::ALIGN_LEFT | DGL::NanoVG::ALIGN_MIDDLE);
-    float y = m->y + fs * 0.2f;
+    vg->fontSize(f);
+    vg->textAlign(DGL::NanoVG::ALIGN_LEFT | DGL::NanoVG::ALIGN_BASELINE);
+    float y = m->y + fs * 0.2f;             // panel units, so rows match hit testing
     for (int i = 0; i < m->count; ++i) {
         const float rh = mb_menu_row_h(m, i);
+        const float r0 = roundf(y * scale), r1 = roundf((y + rh) * scale);
+        const float mid = roundf((r0 + r1) * 0.5f);
         if (!m->items[i]) {
             vg->beginPath();
-            vg->rect(m->x + fs * 0.5f, y + rh * 0.5f, m->w - fs, fs * 0.06f);
+            vg->rect(x + roundf(f * 0.5f), mid, w - 2.0f * roundf(f * 0.5f), 1.0f);
             vg->fillColor(Color(90, 88, 88));
             vg->fill();
         } else {
             if (i == m->hover) {
                 vg->beginPath();
-                vg->rect(m->x, y, m->w, rh);
+                vg->rect(x, r0, w, r1 - r0);
                 vg->fillColor(Color(80, 78, 80));
                 vg->fill();
             }
             vg->fillColor(Color(242, 242, 242));
             if (i == m->checked) {
-                const float cx = m->x + fs * 0.9f, cy = y + rh * 0.5f;
+                const float cx = x + roundf(f * 0.9f), cy = mid;
                 vg->beginPath();
-                vg->moveTo(cx - fs * 0.3f, cy);
-                vg->lineTo(cx - fs * 0.05f, cy + fs * 0.25f);
-                vg->lineTo(cx + fs * 0.35f, cy - fs * 0.3f);
+                vg->moveTo(cx - f * 0.3f, cy);
+                vg->lineTo(cx - f * 0.05f, cy + f * 0.25f);
+                vg->lineTo(cx + f * 0.35f, cy - f * 0.3f);
                 vg->strokeColor(Color(242, 242, 242));
-                vg->strokeWidth(fs * 0.12f);
+                vg->strokeWidth(std::max(1.0f, roundf(f * 0.12f)));
                 vg->stroke();
             }
-            vg->text(m->x + fs * 1.8f, y + rh * 0.5f, m->items[i], NULL);
+            // Baseline about a third of the font below the row's middle.
+            vg->text(x + roundf(f * 1.8f), mid + roundf(f * 0.35f), m->items[i], NULL);
         }
         y += rh;
     }
