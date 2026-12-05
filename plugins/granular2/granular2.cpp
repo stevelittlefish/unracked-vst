@@ -15,6 +15,8 @@
 #include "mb_arena.h"
 #include "mb_resample.h"
 
+#include "granular2_params.h"
+
 #include <math.h>
 
 START_NAMESPACE_DISTRHO
@@ -22,28 +24,7 @@ START_NAMESPACE_DISTRHO
 // ---------------------------------------------------------------------------
 // Parameters
 
-enum g2_param {
-    G2_TIME,
-    G2_SIZE,
-    G2_SHAPE,
-    G2_PITCH,
-    G2_TIME_AMOUNT,
-    G2_SIZE_AMOUNT,
-    G2_SHAPE_AMOUNT,
-    G2_PITCH_AMOUNT,
-    G2_DENSITY,
-    G2_FEEDBACK,
-    G2_DRY_WET,
-    G2_REVERB,
-    G2_FREEZE,
-    G2_SEED,
-    G2_SEED_LOCK,
-    G2_QUALITY,
-    G2_MODE,
-    G2_PARAM_COUNT
-};
-
-enum g2_mode { G2_MODE_GRANULAR, G2_MODE_OSCILLATOR };
+// Parameters are listed in granular2_params.h.
 
 // The hardware's pot response curves, from Beads' cv_reader.h.
 enum g2_law { G2_LAW_NORMAL, G2_LAW_ATTENUVERTER, G2_LAW_DETUNE };

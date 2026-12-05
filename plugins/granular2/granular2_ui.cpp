@@ -1,0 +1,810 @@
+// Granular 2 panel.
+//
+// Laid out like the Beads front panel: every control sits at the position
+// of its hole in Mutable's panel drawing (beads/hardware_design/panel),
+// in points from the panel's top-left corner. The drawing is ours, made
+// to look like the module (black-skirted knobs with white caps, lit white
+// buttons, silver jacks); none of Mutable's artwork or names are used.
+//
+// Everything is drawn in panel points and scaled to the window, so the
+// panel can be resized freely.
+
+#include "DistrhoUI.hpp"
+#include "extra/Time.hpp"
+
+#include "granular2_params.h"
+#include "fish_logo_png.h"
+
+#include <math.h>
+#include <stdio.h>
+
+START_NAMESPACE_DISTRHO
+
+// ---------------------------------------------------------------------------
+// Panel geometry (points), from the hardware panel drawing.
+
+static const float G2_PANEL_W = 200.69f;
+static const float G2_PANEL_H = 364.25f;
+static const float G2_UI_SCALE = 2.3f;      // default pixels per point
+
+enum g2_kind {
+    G2_KNOB_LARGE,      // Density, Time, Pitch
+    G2_KNOB_MEDIUM,     // Size, Shape
+    G2_KNOB_SMALL,      // attenurandomizers and the mix knobs
+    G2_BUTTON_LIT,      // Freeze, Seed: white, lit from inside
+    G2_BUTTON_BLACK,    // quality, assign
+    G2_JACK,
+    G2_LED,
+};
+
+enum g2_action {
+    G2_ACT_NONE,
+    G2_ACT_PARAM,       // knob for a parameter
+    G2_ACT_FREEZE,      // toggles Freeze
+    G2_ACT_SEED,        // press = grain(s); hold 4 s = latch (hardware)
+    G2_ACT_QUALITY,     // steps through the quality modes
+    G2_ACT_MODE,        // granular / oscillator switch (not on the hardware)
+};
+
+struct g2_control {
+    g2_kind kind;
+    g2_action action;
+    int param;          // for G2_ACT_PARAM
+    float x, y;         // centre
+    float r;            // drawn radius
+    const char* hint;
+};
+
+static const g2_control g2_controls[] = {
+    // Buttons
+    { G2_BUTTON_LIT,   G2_ACT_FREEZE,  G2_FREEZE, 24.74f,  50.21f, 11.4f, "Freeze: stop recording, grains play the frozen buffer" },
+    { G2_BUTTON_LIT,   G2_ACT_SEED,    G2_SEED,  175.65f,  50.21f, 11.4f, "Seed: press for grains; hold 4 s to latch (grains flow at the Density rate)" },
+    { G2_BUTTON_BLACK, G2_ACT_QUALITY, G2_QUALITY,100.18f, 127.44f, 7.2f, "Quality: digital, vintage digital, clean tape, dirty tape" },
+    { G2_BUTTON_BLACK, G2_ACT_NONE,    -1,        19.22f, 217.25f,  7.2f, "Assign: chooses what the assignable CV controls (not used yet)" },
+
+    // Big knobs
+    { G2_KNOB_LARGE,  G2_ACT_PARAM, G2_DENSITY, 100.18f,  68.17f, 26.0f, "Density: left of noon, regular grains; right, random; noon, none" },
+    { G2_KNOB_LARGE,  G2_ACT_PARAM, G2_TIME,     32.80f, 108.62f, 24.5f, "Time: how far back in the recording grains start" },
+    { G2_KNOB_LARGE,  G2_ACT_PARAM, G2_PITCH,   167.59f, 108.62f, 24.5f, "Pitch: transposition of the grains, -24 to +24 semitones" },
+    { G2_KNOB_MEDIUM, G2_ACT_PARAM, G2_SIZE,     68.72f, 171.43f, 19.5f, "Size: grain length; fully right is the delay mode" },
+    { G2_KNOB_MEDIUM, G2_ACT_PARAM, G2_SHAPE,   131.67f, 171.43f, 19.5f, "Shape: grain envelope" },
+
+    // Attenurandomizers: right adds CV, left adds random modulation
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_TIME_AMOUNT,   51.61f, 228.00f, 9.6f, "Time amount: left, random; right, CV (none yet)" },
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_SIZE_AMOUNT,   84.00f, 228.00f, 9.6f, "Size amount: left, random; right, CV (none yet)" },
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_SHAPE_AMOUNT, 116.39f, 228.00f, 9.6f, "Shape amount: left, random; right, CV (none yet)" },
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_PITCH_AMOUNT, 148.78f, 228.00f, 9.6f, "Pitch amount: left, random; right, CV (none yet)" },
+
+    // Mix knobs, in their coloured pills
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_FEEDBACK,  19.22f, 171.43f, 9.6f, "Feedback" },
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_REVERB,   181.17f, 171.43f, 9.6f, "Reverb" },
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_DRY_WET,  181.17f, 217.25f, 9.6f, "Dry/wet" },
+
+    // LEDs
+    { G2_LED, G2_ACT_NONE, -1,  82.16f, 127.44f, 3.6f, "Quality" },
+    { G2_LED, G2_ACT_NONE, -1,  19.22f, 197.45f, 3.6f, "Assigned to feedback (not used yet)" },
+    { G2_LED, G2_ACT_NONE, -1, 181.17f, 197.45f, 3.6f, "Assigned to reverb (not used yet)" },
+    { G2_LED, G2_ACT_NONE, -1, 181.17f, 243.28f, 3.6f, "Assigned to dry/wet (not used yet)" },
+    { G2_LED, G2_ACT_NONE, -1, 35.49f, 296.32f, 3.6f, "Input level (not lit yet)" },
+
+    // Jacks: CV inputs, then audio and gates. Shown for the layout; the
+    // CV inputs will come with the modulation helper.
+    { G2_JACK, G2_ACT_NONE, -1,  19.22f, 272.98f, 10.6f, "Assignable CV input (not used yet)" },
+    { G2_JACK, G2_ACT_NONE, -1,  51.61f, 272.98f, 10.6f, "Time CV input (not used yet)" },
+    { G2_JACK, G2_ACT_NONE, -1,  84.00f, 272.98f, 10.6f, "Size CV input (not used yet)" },
+    { G2_JACK, G2_ACT_NONE, -1, 116.39f, 272.98f, 10.6f, "Shape CV input (not used yet)" },
+    { G2_JACK, G2_ACT_NONE, -1, 148.78f, 272.98f, 10.6f, "Pitch CV input (MIDI notes in oscillator mode)" },
+    { G2_JACK, G2_ACT_NONE, -1, 181.17f, 272.98f, 10.6f, "Density CV input (not used yet)" },
+    { G2_JACK, G2_ACT_NONE, -1,  19.22f, 314.28f, 10.6f, "Left input: the track's audio" },
+    { G2_JACK, G2_ACT_NONE, -1,  51.61f, 314.28f, 10.6f, "Right input: the track's audio" },
+    { G2_JACK, G2_ACT_NONE, -1,  84.00f, 314.28f, 10.6f, "Freeze gate input (not used yet)" },
+    { G2_JACK, G2_ACT_NONE, -1, 116.39f, 314.28f, 10.6f, "Seed trigger input (not used yet)" },
+    { G2_JACK, G2_ACT_NONE, -1, 148.78f, 314.28f, 10.6f, "Left output" },
+    { G2_JACK, G2_ACT_NONE, -1, 181.17f, 314.28f, 10.6f, "Right output" },
+};
+
+static const int G2_CONTROL_COUNT = (int)(sizeof(g2_controls) / sizeof(g2_controls[0]));
+
+// The granular/oscillator switch, in the title strip (the hardware
+// switches by itself when nothing is patched in; a plugin always has
+// an input, so it gets a switch).
+static const float G2_MODE_X = 150.0f, G2_MODE_Y = 13.0f, G2_MODE_W = 34.0f, G2_MODE_H = 9.0f;
+
+// Quality colours, from the hardware's media LED palette (ui.cc), by
+// quality index (dirty tape, clean tape, vintage digital, digital).
+static const unsigned char g2_quality_rgb[4][3] = {
+    { 219, 40, 93 }, { 230, 160, 18 }, { 63, 158, 193 }, { 200, 200, 212 },
+};
+
+// Knob travel: 300 degrees, centred on 12 o'clock.
+static const float G2_KNOB_ANGLE = 150.0f * (float)M_PI / 180.0f;
+
+// Seed: a press this long latches, as on the hardware.
+static const uint32_t G2_SEED_LATCH_MS = 4000;
+
+// ---------------------------------------------------------------------------
+
+class Granular2UI : public UI {
+public:
+    Granular2UI()
+        : UI((uint)(G2_PANEL_W * G2_UI_SCALE), (uint)(G2_PANEL_H * G2_UI_SCALE))
+    {
+        for (int i = 0; i < G2_PARAM_COUNT; ++i)
+            values[i] = 0.0f;
+        loadSharedResources();
+        font = findFont(NANOVG_DEJAVU_SANS_TTF);
+        logo = createImageFromMemory((const uchar*)g2_fish_logo_png,
+                                     g2_fish_logo_png_size, IMAGE_GENERATE_MIPMAPS);
+
+        const double scale = getScaleFactor();
+        const uint w = (uint)(G2_PANEL_W * G2_UI_SCALE * scale);
+        const uint h = (uint)(G2_PANEL_H * G2_UI_SCALE * scale);
+        setGeometryConstraints((uint)(G2_PANEL_W * 1.2f * scale),
+                               (uint)(G2_PANEL_H * 1.2f * scale), true, true);
+        if (scale != 1.0)
+            setSize(w, h);
+    }
+
+protected:
+    // -----------------------------------------------------------------------
+    // Host -> panel
+
+    void parameterChanged(uint32_t index, float value) override
+    {
+        if (index < G2_PARAM_COUNT) {
+            values[index] = value;
+            repaint();
+        }
+    }
+
+    void uiIdle() override
+    {
+        // Seed held long enough: latch, as the hardware does.
+        if (seed_down && !seed_latched_by_hold &&
+            now_ms() - seed_down_ms >= G2_SEED_LATCH_MS) {
+            set_param(G2_SEED_LOCK, 1.0f);
+            seed_latched_by_hold = true;
+            repaint();
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Drawing
+
+    void onNanoDisplay() override
+    {
+        const float s = getWidth() / G2_PANEL_W;
+        save();
+        scale(s, s);
+        if (font >= 0)
+            fontFaceId(font);
+
+        draw_panel();
+        draw_markings();
+        for (int i = 0; i < G2_CONTROL_COUNT; ++i)
+            draw_control(&g2_controls[i]);
+        draw_mode_switch();
+        draw_hint();
+        restore();
+    }
+
+    void draw_panel()
+    {
+        // Brushed-aluminium white.
+        beginPath();
+        rect(0, 0, G2_PANEL_W, G2_PANEL_H);
+        fillPaint(linearGradient(0, 0, 0, G2_PANEL_H, Color(240, 240, 238), Color(226, 226, 224)));
+        fill();
+
+        // Mounting holes.
+        const float holes[4][2] = { { 21.27f, 8.48f }, { 179.35f, 8.48f },
+                                    { 21.27f, 355.02f }, { 179.35f, 355.02f } };
+        for (int i = 0; i < 4; ++i) {
+            beginPath();
+            ellipse(holes[i][0], holes[i][1], 4.2f, 3.2f);
+            fillColor(Color(20, 20, 20));
+            fill();
+        }
+
+        // Patterned band under the title, as on the module.
+        beginPath();
+        rect(0, 23.0f, G2_PANEL_W, 7.0f);
+        fillColor(Color(214, 214, 212));
+        fill();
+        strokeColor(Color(244, 244, 242));
+        strokeWidth(0.6f);
+        beginPath();
+        for (float x = -3.5f; x < G2_PANEL_W + 3.5f; x += 7.0f) {
+            moveTo(x, 26.5f);
+            lineTo(x + 3.5f, 23.8f);
+            lineTo(x + 7.0f, 26.5f);
+            lineTo(x + 3.5f, 29.2f);
+            closePath();
+        }
+        stroke();
+
+        // Title: our logo and name where the module has its own.
+        draw_logo(44.0f, 4.0f, 22.0f);
+        fillColor(Color(35, 31, 32));
+        textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
+        fontSize(15.0f);
+        text(70.0f, 13.0f, "Granular 2", NULL);
+
+        // Footer rule and maker.
+        beginPath();
+        rect(8.0f, 337.0f, G2_PANEL_W - 16.0f, 1.2f);
+        fillColor(Color(196, 196, 194));
+        fill();
+        draw_logo(60.0f, 348.5f, 17.0f);
+        fillColor(Color(35, 31, 32));
+        fontSize(9.5f);
+        textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
+        text(80.0f, 355.0f, "Little Fish Audio", NULL);
+
+        // The output block.
+        beginPath();
+        roundedRect(134.5f, 291.5f, 60.0f, 38.0f, 3.0f);
+        fillColor(Color(100, 98, 99));
+        fill();
+    }
+
+    void draw_logo(float x, float y, float w)
+    {
+        if (!logo.isValid())
+            return;
+        const float h = w * 168.0f / 256.0f;
+        beginPath();
+        rect(x, y, w, h);
+        fillPaint(imagePattern(x, y, w, h, 0.0f, logo, 1.0f));
+        fill();
+    }
+
+    void label(float x, float y, const char* t, float size = 7.6f, Color c = Color(35, 31, 32))
+    {
+        fontSize(size);
+        textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
+        fillColor(c);
+        // A faint double strike stands in for the panel's bold face.
+        text(x, y, t, NULL);
+        text(x + 0.18f, y, t, NULL);
+    }
+
+    void dotted(float x0, float y0, float x1, float y1)
+    {
+        const float len = hypotf(x1 - x0, y1 - y0);
+        const int n = (int)(len / 2.6f);
+        fillColor(Color(35, 31, 32));
+        for (int i = 0; i <= n; ++i) {
+            const float t = n ? (float)i / n : 0.0f;
+            beginPath();
+            circle(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, 0.45f);
+            fill();
+        }
+    }
+
+    void pill(float x, float top, float bottom, Color c)
+    {
+        beginPath();
+        roundedRect(x - 8.2f, top, 16.4f, bottom - top, 8.2f);
+        fillColor(c);
+        fill();
+    }
+
+    // Lacy ring behind Time and Pitch: our own ornament in the spirit of
+    // the module's.
+    void lace(float cx, float cy, float r)
+    {
+        strokeColor(Color(205, 205, 203));
+        strokeWidth(0.5f);
+        for (int ring = 0; ring < 2; ++ring) {
+            const float rr = r - ring * 3.0f;
+            const int bumps = 28 - ring * 4;
+            beginPath();
+            for (int i = 0; i <= bumps * 8; ++i) {
+                const float a = (float)i / (bumps * 8) * 2.0f * (float)M_PI;
+                const float wob = 1.3f * fabsf(sinf(a * bumps * 0.5f));
+                const float x = cx + (rr + wob) * sinf(a);
+                const float y = cy - (rr + wob) * cosf(a);
+                if (i == 0) moveTo(x, y); else lineTo(x, y);
+            }
+            stroke();
+        }
+    }
+
+    void draw_markings()
+    {
+        // Density's arc and its tick groups.
+        beginPath();
+        arc(100.18f, 68.17f, 32.0f, (float)M_PI * 0.75f, (float)M_PI * 0.25f, CW);
+        strokeColor(Color(190, 190, 188));
+        strokeWidth(2.6f);
+        lineCap(ROUND);
+        stroke();
+        for (int i = 0; i < 5; ++i) {
+            beginPath();
+            rect(70.0f + i * 1.7f, 97.0f, 0.6f, 3.5f);
+            rect(122.0f + i * 1.7f, 97.0f, 0.6f, 3.5f);
+            fillColor(Color(70, 70, 70));
+            fill();
+        }
+
+        lace(32.80f, 108.62f, 31.0f);
+        lace(167.59f, 108.62f, 31.0f);
+
+        // Size's arc, ending at the delay mode (infinity).
+        beginPath();
+        arc(68.72f, 171.43f, 24.0f, (float)M_PI * 1.2f, (float)M_PI * 0.2f, CW);
+        strokeColor(Color(190, 190, 188));
+        strokeWidth(1.6f);
+        stroke();
+
+        // Labels.
+        label(24.74f, 67.5f, "FREEZE");
+        label(175.65f, 67.5f, "SEED");
+        label(100.18f, 104.5f, "DENSITY");
+        label(32.80f, 144.5f, "TIME");
+        label(167.59f, 144.5f, "PITCH");
+        label(68.72f, 200.0f, "SIZE");
+        label(131.67f, 200.0f, "SHAPE");
+        label(91.0f, 204.0f, "\xe2\x88\x9e", 7.0f, Color(90, 90, 90));        // infinity
+        label(181.17f, 252.5f, "DENSITY", 7.0f);
+        label(19.22f, 295.5f, "IN L", 7.0f);
+        label(51.61f, 295.5f, "IN R", 7.0f);
+        label(84.00f, 295.5f, "FREEZE", 7.0f);
+        label(116.39f, 295.5f, "SEED", 7.0f);
+        label(148.78f, 297.0f, "L", 7.0f, Color(240, 240, 240));
+        label(181.17f, 297.0f, "R", 7.0f, Color(240, 240, 240));
+
+        // Quality bars, one per mode, coloured as the LED.
+        for (int q = 0; q < 4; ++q) {
+            const int i = 3 - q;   // digital (grey) on top, as on the panel
+            beginPath();
+            rect(111.0f, 121.5f + q * 2.6f, 4.0f + q * 6.0f, 1.9f);
+            fillColor(Color(g2_quality_rgb[i][0], g2_quality_rgb[i][1], g2_quality_rgb[i][2]));
+            fill();
+        }
+
+        // Mix pills.
+        pill(19.22f, 176.0f, 205.0f, Color(3, 163, 172));
+        pill(181.17f, 176.0f, 205.0f, Color(230, 160, 18));
+        pill(181.17f, 221.0f, 251.0f, Color(219, 40, 93));
+        // ...and the assign destinations under the assign button.
+        dotted(19.22f, 226.0f, 19.22f, 244.0f);
+        label(12.5f, 250.0f, "\xe2\x86\xba", 7.0f, Color(3, 163, 172));       // feedback
+        label(19.22f, 250.0f, "\xe2\x98\x81", 7.0f, Color(230, 160, 18));     // reverb
+        label(26.0f, 250.0f, "\xe2\x97\x86", 6.0f, Color(219, 40, 93));       // dry/wet
+
+        // Dotted lines: knobs to their CV inputs.
+        dotted(32.80f, 151.0f, 51.61f, 218.0f);
+        dotted(167.59f, 151.0f, 148.78f, 218.0f);
+        for (int i = 0; i < 4; ++i)
+            dotted(51.61f + i * 32.39f, 238.0f, 51.61f + i * 32.39f, 262.0f);
+        dotted(26.0f, 314.28f, 45.0f, 314.28f);
+        dotted(155.5f, 314.28f, 174.5f, 314.28f);
+    }
+
+    void draw_control(const g2_control* c)
+    {
+        switch (c->kind) {
+        case G2_KNOB_LARGE:
+        case G2_KNOB_MEDIUM:
+            draw_capped_knob(c->x, c->y, c->r, values[c->param]);
+            break;
+        case G2_KNOB_SMALL:
+            draw_small_knob(c->x, c->y, c->r, values[c->param]);
+            break;
+        case G2_BUTTON_LIT: {
+            float glow = 0.0f;
+            if (c->action == G2_ACT_FREEZE)
+                glow = values[G2_FREEZE] > 0.5f ? 1.0f : 0.0f;
+            else
+                glow = values[G2_SEED_LOCK] > 0.5f || values[G2_SEED] > 0.5f ? 1.0f : 0.0f;
+            draw_lit_button(c->x, c->y, c->r, glow);
+            break;
+        }
+        case G2_BUTTON_BLACK:
+            draw_black_button(c->x, c->y, c->r, pressed == c);
+            break;
+        case G2_JACK:
+            draw_jack(c->x, c->y, c->r);
+            break;
+        case G2_LED: {
+            Color on(255, 230, 60);
+            float level = 0.0f;
+            if (c->x < 90.0f && c->y < 130.0f) {
+                const int q = (int)values[G2_QUALITY] & 3;
+                on = Color(g2_quality_rgb[q][0], g2_quality_rgb[q][1], g2_quality_rgb[q][2]);
+                level = 1.0f;
+            }
+            draw_led(c->x, c->y, c->r, on, level);
+            break;
+        }
+        }
+    }
+
+    static float knob_angle(float v) { return (2.0f * v - 1.0f) * G2_KNOB_ANGLE; }
+
+    // Black knurled skirt, white cap, white pointer tab.
+    void draw_capped_knob(float x, float y, float r, float v)
+    {
+        // Shadow
+        beginPath();
+        circle(x + 0.6f, y + 1.2f, r);
+        fillColor(Color(0, 0, 0, 60));
+        fill();
+        // Skirt
+        beginPath();
+        circle(x, y, r);
+        fillPaint(radialGradient(x, y - r * 0.3f, r * 0.2f, r, Color(60, 60, 62), Color(18, 18, 20)));
+        fill();
+        // Knurling ring
+        strokeColor(Color(70, 70, 72));
+        strokeWidth(r * 0.05f);
+        for (int i = 0; i < 24; ++i) {
+            const float a = i * 2.0f * (float)M_PI / 24.0f;
+            beginPath();
+            moveTo(x + sinf(a) * r * 0.80f, y - cosf(a) * r * 0.80f);
+            lineTo(x + sinf(a) * r * 0.92f, y - cosf(a) * r * 0.92f);
+            stroke();
+        }
+        // Cap
+        const float cr = r * 0.62f;
+        beginPath();
+        circle(x, y, cr);
+        fillPaint(radialGradient(x - cr * 0.2f, y - cr * 0.3f, cr * 0.1f, cr,
+                                 Color(255, 255, 255), Color(222, 222, 220)));
+        fill();
+        // Pointer tab from cap to skirt edge
+        save();
+        translate(x, y);
+        rotate(knob_angle(v));
+        beginPath();
+        roundedRect(-r * 0.11f, -r * 0.98f, r * 0.22f, r * 0.45f, r * 0.08f);
+        fillColor(Color(246, 246, 244));
+        fill();
+        restore();
+    }
+
+    // Small black knob with a white line.
+    void draw_small_knob(float x, float y, float r, float v)
+    {
+        beginPath();
+        circle(x + 0.4f, y + 0.8f, r);
+        fillColor(Color(0, 0, 0, 60));
+        fill();
+        beginPath();
+        circle(x, y, r);
+        fillPaint(radialGradient(x, y - r * 0.4f, r * 0.1f, r, Color(66, 66, 68), Color(16, 16, 18)));
+        fill();
+        save();
+        translate(x, y);
+        rotate(knob_angle(v));
+        beginPath();
+        roundedRect(-r * 0.09f, -r * 0.95f, r * 0.18f, r * 0.5f, r * 0.05f);
+        fillColor(Color(245, 245, 245));
+        fill();
+        restore();
+    }
+
+    void draw_lit_button(float x, float y, float r, float glow)
+    {
+        if (glow > 0.0f) {
+            beginPath();
+            circle(x, y, r * 1.6f);
+            fillPaint(radialGradient(x, y, r * 0.8f, r * 1.6f,
+                                     Color(255, 250, 225, (int)(120 * glow)), Color(255, 250, 225, 0)));
+            fill();
+        }
+        beginPath();
+        circle(x + 0.5f, y + 1.0f, r);
+        fillColor(Color(0, 0, 0, 50));
+        fill();
+        beginPath();
+        circle(x, y, r);
+        const Color inner = glow > 0.0f ? Color(255, 252, 235) : Color(244, 242, 236);
+        const Color outer = glow > 0.0f ? Color(240, 232, 200) : Color(214, 212, 206);
+        fillPaint(radialGradient(x - r * 0.2f, y - r * 0.3f, r * 0.1f, r, inner, outer));
+        fill();
+    }
+
+    void draw_black_button(float x, float y, float r, bool down)
+    {
+        beginPath();
+        circle(x + 0.4f, y + 0.8f, r);
+        fillColor(Color(0, 0, 0, 60));
+        fill();
+        beginPath();
+        circle(x, y, down ? r * 0.94f : r);
+        fillPaint(radialGradient(x, y - r * 0.4f, r * 0.1f, r, Color(62, 62, 64), Color(14, 14, 16)));
+        fill();
+    }
+
+    void draw_jack(float x, float y, float r)
+    {
+        // Knurled silver nut
+        beginPath();
+        circle(x, y, r);
+        fillPaint(radialGradient(x - r * 0.3f, y - r * 0.4f, r * 0.2f, r,
+                                 Color(236, 232, 222), Color(150, 144, 132)));
+        fill();
+        strokeColor(Color(120, 116, 106));
+        strokeWidth(0.5f);
+        stroke();
+        beginPath();
+        circle(x, y, r * 0.7f);
+        strokeColor(Color(180, 174, 160));
+        strokeWidth(0.8f);
+        stroke();
+        // Socket
+        beginPath();
+        circle(x, y, r * 0.48f);
+        fillColor(Color(12, 12, 12));
+        fill();
+    }
+
+    void draw_led(float x, float y, float r, Color on, float level)
+    {
+        if (level > 0.02f) {
+            beginPath();
+            circle(x, y, r * 2.4f);
+            Color halo = on;
+            halo.alpha = 0.45f * level;
+            Color clear = on;
+            clear.alpha = 0.0f;
+            fillPaint(radialGradient(x, y, r * 0.6f, r * 2.4f, halo, clear));
+            fill();
+        }
+        beginPath();
+        circle(x, y, r);
+        const Color off(186, 180, 170);
+        fillColor(Color(off, on, level));
+        fill();
+        strokeColor(Color(150, 146, 138));
+        strokeWidth(0.4f);
+        stroke();
+    }
+
+    void draw_mode_switch()
+    {
+        const bool osc = values[G2_MODE] > 0.5f;
+        beginPath();
+        roundedRect(G2_MODE_X, G2_MODE_Y - G2_MODE_H * 0.5f, G2_MODE_W, G2_MODE_H, G2_MODE_H * 0.5f);
+        fillColor(Color(208, 208, 206));
+        fill();
+        beginPath();
+        const float half = G2_MODE_W * 0.5f;
+        roundedRect(G2_MODE_X + (osc ? half : 0.0f), G2_MODE_Y - G2_MODE_H * 0.5f,
+                    half, G2_MODE_H, G2_MODE_H * 0.5f);
+        fillColor(Color(35, 31, 32));
+        fill();
+        fontSize(5.2f);
+        textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
+        fillColor(osc ? Color(90, 90, 90) : Color(240, 240, 240));
+        text(G2_MODE_X + half * 0.5f, G2_MODE_Y, "GRAIN", NULL);
+        fillColor(osc ? Color(240, 240, 240) : Color(90, 90, 90));
+        text(G2_MODE_X + half * 1.5f, G2_MODE_Y, "OSC", NULL);
+    }
+
+    // The control under the mouse (or being dragged) says what it is.
+    void draw_hint()
+    {
+        const char* hint = NULL;
+        char buf[160];
+        const g2_control* c = dragging ? dragging : hovered;
+        if (c) {
+            hint = c->hint;
+            if (c->action == G2_ACT_PARAM) {
+                snprintf(buf, sizeof(buf), "%s  %.0f%%", c->hint, values[c->param] * 100.0f);
+                hint = buf;
+            } else if (c->action == G2_ACT_QUALITY) {
+                static const char* names[4] = { "dirty tape", "clean tape", "vintage digital", "digital" };
+                snprintf(buf, sizeof(buf), "Quality: %s (click for the next)", names[(int)values[G2_QUALITY] & 3]);
+                hint = buf;
+            }
+        } else if (hover_mode) {
+            hint = "Mode: grains from the input, or the built-in oscillator (pitch from MIDI notes)";
+        }
+        if (!hint)
+            return;
+        fontSize(5.6f);
+        textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
+        Rectangle<float> bounds;
+        textBounds(0, 0, hint, NULL, bounds);
+        const float w = std::min(bounds.getWidth() + 8.0f, G2_PANEL_W - 4.0f);
+        beginPath();
+        roundedRect((G2_PANEL_W - w) * 0.5f, 340.5f, w, 8.0f, 2.0f);
+        fillColor(Color(35, 31, 32, 230));
+        fill();
+        fillColor(Color(245, 245, 245));
+        text(G2_PANEL_W * 0.5f, 344.6f, hint, NULL);
+    }
+
+    // -----------------------------------------------------------------------
+    // Mouse
+
+    const g2_control* hit(float px, float py)
+    {
+        for (int i = 0; i < G2_CONTROL_COUNT; ++i) {
+            const g2_control* c = &g2_controls[i];
+            if (hypotf(px - c->x, py - c->y) <= c->r)
+                return c;
+        }
+        return NULL;
+    }
+
+    bool in_mode_switch(float px, float py)
+    {
+        return px >= G2_MODE_X && px <= G2_MODE_X + G2_MODE_W &&
+               fabsf(py - G2_MODE_Y) <= G2_MODE_H * 0.5f;
+    }
+
+    void set_param(int index, float value)
+    {
+        values[index] = value;
+        setParameterValue(index, value);
+    }
+
+    // A whole edit (press .. release) as one undo step in the host.
+    void tap_param(int index, float value)
+    {
+        editParameter(index, true);
+        set_param(index, value);
+        editParameter(index, false);
+    }
+
+    bool onMouse(const MouseEvent& ev) override
+    {
+        const float s = getWidth() / G2_PANEL_W;
+        const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
+
+        if (ev.button != 1)
+            return false;
+
+        if (!ev.press) {
+            if (dragging) {
+                editParameter(dragging->param, false);
+                dragging = NULL;
+            }
+            if (seed_down) {
+                seed_down = false;
+                editParameter(G2_SEED, true);
+                set_param(G2_SEED, 0.0f);
+                editParameter(G2_SEED, false);
+            }
+            pressed = NULL;
+            repaint();
+            return true;
+        }
+
+        if (in_mode_switch(px, py)) {
+            tap_param(G2_MODE, values[G2_MODE] > 0.5f ? 0.0f : 1.0f);
+            repaint();
+            return true;
+        }
+
+        const g2_control* c = hit(px, py);
+        if (!c)
+            return false;
+        pressed = c;
+
+        switch (c->action) {
+        case G2_ACT_PARAM: {
+            const uint32_t t = ev.time;
+            const bool double_click = c == last_click && t - last_click_ms < 350;
+            last_click = c;
+            last_click_ms = t;
+            if (double_click) {
+                // Back to the default, as most DAWs do.
+                tap_param(c->param, default_value(c->param));
+            } else {
+                dragging = c;
+                drag_y = py;
+                drag_value = values[c->param];
+                editParameter(c->param, true);
+            }
+            break;
+        }
+        case G2_ACT_FREEZE:
+            tap_param(G2_FREEZE, values[G2_FREEZE] > 0.5f ? 0.0f : 1.0f);
+            break;
+        case G2_ACT_SEED:
+            // As the hardware: pressing unlatches and fires grains while
+            // held; holding 4 s latches again (see uiIdle).
+            if (values[G2_SEED_LOCK] > 0.5f)
+                tap_param(G2_SEED_LOCK, 0.0f);
+            editParameter(G2_SEED, true);
+            set_param(G2_SEED, 1.0f);
+            editParameter(G2_SEED, false);
+            seed_down = true;
+            seed_latched_by_hold = false;
+            seed_down_ms = now_ms();
+            break;
+        case G2_ACT_QUALITY:
+            // The hardware steps down: digital, vintage, clean tape, dirty tape.
+            tap_param(G2_QUALITY, (float)(((int)values[G2_QUALITY] + 3) % 4));
+            break;
+        default:
+            break;
+        }
+        repaint();
+        return true;
+    }
+
+    bool onMotion(const MotionEvent& ev) override
+    {
+        const float s = getWidth() / G2_PANEL_W;
+        const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
+
+        if (dragging) {
+            // 150 points of travel for the full range; Shift for fine.
+            const float range = (ev.mod & kModifierShift) ? 1500.0f : 150.0f;
+            float v = drag_value + (drag_y - py) / range;
+            v = std::max(0.0f, std::min(1.0f, v));
+            set_param(dragging->param, v);
+            repaint();
+            return true;
+        }
+
+        const g2_control* h = hit(px, py);
+        const bool m = in_mode_switch(px, py);
+        if (h != hovered || m != hover_mode) {
+            hovered = h;
+            hover_mode = m;
+            repaint();
+        }
+        return false;
+    }
+
+    bool onScroll(const ScrollEvent& ev) override
+    {
+        const float s = getWidth() / G2_PANEL_W;
+        const g2_control* c = hit(ev.pos.getX() / s, ev.pos.getY() / s);
+        if (!c || c->action != G2_ACT_PARAM)
+            return false;
+        const float step = (ev.mod & kModifierShift) ? 0.002f : 0.02f;
+        float v = values[c->param] + (float)ev.delta.getY() * step;
+        v = std::max(0.0f, std::min(1.0f, v));
+        tap_param(c->param, v);
+        repaint();
+        return true;
+    }
+
+private:
+    static float default_value(int param)
+    {
+        switch (param) {
+        case G2_DENSITY: return 0.75f;
+        case G2_FEEDBACK:
+        case G2_REVERB: return 0.0f;
+        default: return 0.5f;
+        }
+    }
+
+    static uint32_t now_ms()
+    {
+        return (uint32_t)(d_gettime_ms());
+    }
+
+    float values[G2_PARAM_COUNT];
+    FontId font = -1;
+    NanoImage logo;
+
+    const g2_control* hovered = NULL;
+    const g2_control* pressed = NULL;
+    const g2_control* dragging = NULL;
+    bool hover_mode = false;
+    float drag_y = 0.0f;
+    float drag_value = 0.0f;
+    const g2_control* last_click = NULL;
+    uint32_t last_click_ms = 0;
+
+    bool seed_down = false;
+    bool seed_latched_by_hold = false;
+    uint32_t seed_down_ms = 0;
+
+    DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Granular2UI)
+};
+
+UI* createUI() { return new Granular2UI(); }
+
+END_NAMESPACE_DISTRHO

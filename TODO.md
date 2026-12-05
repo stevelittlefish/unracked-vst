@@ -13,7 +13,9 @@
 - [ ] Granular 2: input gain and soft clipping per quality mode (hardware `gain_control`)
 - [ ] Granular 2: assignable CV (feedback, dry/wet, reverb) once the modulation helper exists
 - [ ] Granular 2: save the recording buffer in the plugin state? (hardware backs it up)
-- [ ] Granular 2: panel UI
+- [x] Granular 2: panel UI, first version (layout from the hardware drawing)
+- [ ] Granular 2 panel: input level LED and Seed LED flashing on grains (need a DSP-to-UI channel that is not a parameter; clap-validator rejects output parameters that change)
+- [ ] Granular 2 panel: colour themes (e.g. the cream aftermarket panel)
 
 ## Future plugins
 

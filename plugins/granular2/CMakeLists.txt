@@ -1,8 +1,15 @@
 dpf_add_plugin(granular2
   TARGETS vst3 clap
   FILES_DSP
-    granular2.cpp)
-
-target_link_libraries(granular2-dsp PRIVATE eurorack_beads mb_common)
+    granular2.cpp
+  FILES_UI
+    granular2_ui.cpp)
 
 target_include_directories(granular2 PUBLIC .)
+target_link_libraries(granular2-dsp PRIVATE eurorack_beads mb_common)
+
+include(${PROJECT_SOURCE_DIR}/cmake/embed.cmake)
+set(gen ${CMAKE_CURRENT_BINARY_DIR}/generated)
+mb_embed(${gen}/fish_logo_png.h g2_fish_logo_png
+         ${PROJECT_SOURCE_DIR}/assets/brand/fish_gradient_256.png)
+target_include_directories(granular2-ui PRIVATE ${gen})

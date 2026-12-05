@@ -72,6 +72,7 @@ workarounds.
 | Modulation (CV) | For now: attenurandomizers drawn and working as on the hardware (random half live), no CV sources; host automation drives the knobs | User, 2026-12-05: an optional helper modulation module, toggled on and off, comes later. Basics first |
 | Running Mutable DSP | At its own rate and block size (Beads: 24/32/48 kHz by quality, 48 kHz oscillator; blocks of rate/4000), resampled to and from the host's rate by `src/mb_resample` (windowed sinc); latency reported to the host | Faithful sound beats zero latency. No resampling when the rates match |
 | Hardware knobs | Plugin parameters go through the hardware's pot laws, smoothing and hysteresis (from each module's `cv_reader`) | Hidden hardware settings and button combos become plain parameters (e.g. Granular 2's Seed Lock) |
+| Panels | Drawn in code with NanoVG, controls at the hardware's hole positions (from Mutable's panel drawing in `references/eurorack/*/hardware_design/panel`, CC-BY-SA); our own artwork in the module's style, no Mutable names or logos; our name and logo in the title and footer strips; resizable, aspect locked | User wants faithful panels (2026-12-05). The layout is taken, never the artwork |
 | Licence | Closed for now, open source planned | Upstream MI code is MIT (check each module) |
 
 ## Reference projects
