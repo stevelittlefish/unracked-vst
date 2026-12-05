@@ -15,6 +15,11 @@
 - [ ] Granular 2: save the recording buffer in the plugin state? (hardware backs it up)
 - [x] Granular 2: panel UI, first version (layout from the hardware drawing)
 - [ ] Granular 2 panel: input level LED and Seed LED flashing on grains (need a DSP-to-UI channel that is not a parameter; clap-validator rejects output parameters that change)
+- [ ] Granular 2 panel: drop the Grain/Osc switch from the title strip; put the mode and input attenuation in a control area by the input jacks (user, 2026-12-05)
+- [ ] Granular 2 panel: right-click menus where dragging is poor for a DAW, starting with Pitch (snap to octaves, fifths, etc.)
+- [ ] Granular 2: Freeze keeps its state but not the buffer; decide how frozen audio survives save/reload
+- [ ] Granular 2: some way to sequence Freeze (MIDI notes? a host-automatable gate?), to be designed
+- [ ] Granular 2 panel: grain "scope" showing grains as they play (later)
 - [ ] Granular 2 panel: colour themes (e.g. the cream aftermarket panel)
 
 ## Future plugins
@@ -22,4 +27,4 @@
 - [ ] **Granular 1** (Clouds)
 - [ ] **Resonator** (Rings)
 - [ ] **Physical Synth** (Elements)
-- [ ] Optional helper modulation module (toggled on/off) to feed the CV inputs
+- [ ] Optional helper modulation module (toggled on/off) to feed the CV inputs; idea: a "mini Tides", one channel per modulation input (low priority)
