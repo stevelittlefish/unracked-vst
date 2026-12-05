@@ -79,6 +79,7 @@ workarounds.
 | Granular 1 I/O | Stereo audio effect that also takes MIDI: a note fires the trigger input and sets V/oct (C4 = 0, held after release) | 2026-12-05 |
 | Granular 1 Blend | Dry/wet, stereo spread, feedback and reverb are four automatable parameters; the panel's Blend knob and button select and edit one at a time, as the hardware (no knob pickup needed: the knob jumps to the selected value) | User, 2026-12-05 |
 | Granular 1 hidden settings | Playback mode (the hardware's long-press secret) is a plain parameter with a selector in the strip under the jacks; quality and mode also on the Blend button's long presses and right-click menu | 2026-12-05 |
+| Recording buffer | Not saved in the plugin state: a project reopens with an empty buffer (Freeze stays on, but holds nothing until audio comes in) | User, 2026-12-05: too big for project files, little benefit; bounce to audio to keep a frozen texture |
 | Licence | Closed for now, open source planned | Upstream MI code is MIT (check each module) |
 
 ## Reference projects
