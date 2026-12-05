@@ -113,12 +113,10 @@ static const m2_control m2_controls[] = {
     { M2_LIT_LABEL, M2_ACT_TOGGLE, M2_MIDI_LEVEL,   53.48f, 328.0f, 6.0f, "MIDI velocity is the Level input while a note is held (off: the gate pings)" },
 
     // Plugin-only settings, in the strip under the jacks.
-    { M2_VALUE_BOX, M2_ACT_PARAM, M2_VOICES,     18.5f, M2_STRIP_Y, M2_BOX_HALF, "Voices: 1 is the module; more play chords, one Plaits voice each" },
-    { M2_VALUE_BOX, M2_ACT_PARAM, M2_SPREAD,     45.5f, M2_STRIP_Y, M2_BOX_HALF, "Stereo: fades from the Mix on both channels to left Out, right Aux (full: the Mix knob does nothing)" },
-    { M2_VALUE_BOX, M2_ACT_PARAM, M2_RANGE,      72.5f, M2_STRIP_Y, M2_BOX_HALF, "Frequency range (the hardware's right button + Frequency)" },
-    { M2_VALUE_BOX, M2_ACT_PARAM, M2_FINE_TUNE,  99.5f, M2_STRIP_Y, M2_BOX_HALF, "Fine tune, in the octaves range (the hardware's right button + Harmonics)" },
-    { M2_VALUE_BOX, M2_ACT_PARAM, M2_DECAY,     126.5f, M2_STRIP_Y, M2_BOX_HALF, "Decay of the low-pass gate and envelope (the hardware's left button + Morph)" },
-    { M2_VALUE_BOX, M2_ACT_PARAM, M2_LPG_COLOUR,153.5f, M2_STRIP_Y, M2_BOX_HALF, "LPG colour: VCA to low-pass filter (the hardware's left button + Timbre)" },
+    { M2_VALUE_BOX, M2_ACT_PARAM, M2_VOICES,      25.0f, M2_STRIP_Y, M2_BOX_HALF, "Voices: 1 is the module; more play chords, one Plaits voice each" },
+    { M2_VALUE_BOX, M2_ACT_PARAM, M2_SPREAD,      65.0f, M2_STRIP_Y, M2_BOX_HALF, "Stereo: fades from the Mix on both channels to left Out, right Aux (full: the Mix knob does nothing)" },
+    { M2_VALUE_BOX, M2_ACT_PARAM, M2_DECAY,      105.0f, M2_STRIP_Y, M2_BOX_HALF, "Decay of the low-pass gate and envelope (the hardware's left button + Morph)" },
+    { M2_VALUE_BOX, M2_ACT_PARAM, M2_LPG_COLOUR, 145.0f, M2_STRIP_Y, M2_BOX_HALF, "LPG colour: VCA to low-pass filter (the hardware's left button + Timbre)" },
 };
 
 static const int M2_CONTROL_COUNT = (int)(sizeof(m2_controls) / sizeof(m2_controls[0]));
@@ -802,7 +800,7 @@ protected:
                 snprintf(buf, sizeof(buf), "%s: %s  %.0f%%", c->hint, what, values[c->param] * 100.0f);
                 hint = buf;
             } else if (c->param == M2_FREQUENCY) {
-                const int range = (int)values[M2_RANGE];
+                const int range = M2_RANGE_DEFAULT;     // the only range the plugin uses
                 const float tr = values[M2_FREQUENCY] * 2.0f - 1.0f;
                 if (range == M2_RANGE_DEFAULT)
                     snprintf(buf, sizeof(buf), "Frequency  %+.1f semitones from the MIDI note", tr * 48.0f);
@@ -1113,7 +1111,22 @@ protected:
         } else if (c->action == M2_ACT_PARAM) {
             mb_menu_clear(&menu, M2_MENU_PARAM);
             menu_param = c->param;
-            if (m2_is_jack(c->param)) {
+            if (c->param == M2_VOCT_CV) {
+                // 1 V/oct: the presets are octave offsets.
+                static const char* names[] = { "+4 octaves", "+3 octaves", "+2 octaves", "+1 octave",
+                                               "Patched, no offset", "-1 octave", "-2 octaves",
+                                               "-3 octaves", "-4 octaves" };
+                static const float volts[] = { 4.0f, 3.0f, 2.0f, 1.0f, 0.001f, -1.0f, -2.0f, -3.0f, -4.0f };
+                for (int i = 0; i < 9; ++i) {
+                    mb_menu_add(&menu, names[i], volts[i]);
+                    if (fabsf(values[c->param] - volts[i]) < 0.0005f)
+                        menu.checked = i;
+                }
+                mb_menu_add(&menu, NULL, 0.0f);
+                mb_menu_add(&menu, "Unplug", 0.0f);
+                if (values[c->param] == 0.0f)
+                    menu.checked = menu.count - 1;
+            } else if (m2_is_jack(c->param)) {
                 static const char* names[] = { "+5 V", "+2.5 V", "+1 V", "Patched, 0 V",
                                                "-1 V", "-2.5 V", "-5 V" };
                 static const float volts[] = { 5.0f, 2.5f, 1.0f, 0.001f, -1.0f, -2.5f, -5.0f };
@@ -1196,7 +1209,7 @@ protected:
             mb_menu_add(&menu, "-24 dB", 0.25119f);
             break;
         case M2_FREQUENCY:
-            if ((int)values[M2_RANGE] == M2_RANGE_DEFAULT) {
+            {
                 static const char* names[] = { "+4 octaves", "+2 octaves", "+1 octave", "The MIDI note (noon)",
                                                "-1 octave", "-2 octaves", "-4 octaves" };
                 static const float st[] = { 48, 24, 12, 0, -12, -24, -48 };

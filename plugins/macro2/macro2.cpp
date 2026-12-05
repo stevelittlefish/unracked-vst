@@ -140,7 +140,7 @@ protected:
         case M2_LPG_COLOUR: p.name = "LPG Colour"; p.symbol = "lpg_colour"; p.ranges.def = 0.0f; break;
         case M2_RANGE: {
             p.name = "Range"; p.symbol = "range";
-            p.hints |= kParameterIsInteger;
+            p.hints |= kParameterIsInteger | kParameterIsHidden;
             p.ranges.max = M2_RANGE_COUNT - 1;
             p.ranges.def = M2_RANGE_DEFAULT;
             static ParameterEnumerationValue v[M2_RANGE_COUNT];
@@ -154,7 +154,10 @@ protected:
             p.enumValues.deleteLater = false;
             break;
         }
-        case M2_FINE_TUNE: p.name = "Fine Tune"; p.symbol = "fine_tune"; break;
+        case M2_FINE_TUNE:
+            p.name = "Fine Tune"; p.symbol = "fine_tune";
+            p.hints |= kParameterIsHidden;
+            break;
         case M2_NAVIGATION:
             p.name = "Step All Models"; p.symbol = "navigation";
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
@@ -391,8 +394,9 @@ private:
             ONE_POLE(pot_lp[i], values[i], lp[i]);
 
         const float transposition = pot_lp[M2_FREQUENCY] * 2.0f - 1.0f;
-        int range = (int)values[M2_RANGE];
-        CONSTRAIN(range, 0, M2_RANGE_COUNT - 1);
+        // Always the full range: the hardware's Range and Fine Tune
+        // settings are hidden parameters, kept so the order holds.
+        const int range = M2_RANGE_DEFAULT;
         if (range == 0) {
             patch->note = -48.37f + transposition * 60.0f;
         } else if (range == M2_RANGE_QUANTIZED) {

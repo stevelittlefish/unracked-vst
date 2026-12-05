@@ -32,12 +32,16 @@ hardware does while its button is held:
 |---|---|
 | Decay | left button + Morph |
 | LPG Colour | left button + Timbre |
-| Range (11 settings: LFO, C0..C7 ±7 st, octaves + fine tune, full) | right button + Frequency |
-| Fine Tune (only in the octaves range) | right button + Harmonics |
 | Step All Models | both buttons: buttons step through all 24 instead of picking a bank |
 
 The defaults are those of a new module: model 8 (the first green one),
 full range, decay 50%, colour 0.
+
+The hardware's Range (right button + Frequency) and Fine Tune (right
+button + Harmonics) are dropped: in a DAW the MIDI note sets the pitch,
+so the plugin always uses the full range (Frequency ±4 octaves around
+the note). The two parameters stay, hidden and ignored, so the
+parameter order holds.
 
 ## Inputs as voltages
 
@@ -52,7 +56,7 @@ shows):
 | Timbre, Morph | 0.32 | |
 | Harmonics | 0.2 | |
 | FM | 12 semitones | |
-| V/Oct | 12 semitones | plus the MIDI note |
+| V/Oct | 12 semitones | plus the MIDI note; its right-click presets are octave offsets |
 | Level | 0.12 | **assumed**: 5 V gives 0.6, not full; to check against the hardware |
 | Trigger | 0.3 | high above 1 V, low below 0.33 V (the project's 1 V gate rule; the hardware's own trigger scaling is unknown) |
 
