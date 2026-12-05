@@ -2,7 +2,7 @@
 
 | Code | Where | Pinned to | Licence | Patches |
 |---|---|---|---|---|
-| DPF (with pugl) | `third_party/dpf/` | `4238e1c7` (`main`, 2025-10-23; pugl `5e2621d`) | ISC | — |
+| DPF (with pugl) | `third_party/dpf/` | `4238e1c7` (`main`, 2025-10-23; pugl `5e2621d`) | ISC | `DPF_VST3_NO_MIDI_CC_PARAMETERS` option (below) |
 | Beads (`dsp/`, `resources.*`) | `third_party/eurorack/beads/` | eurorack `f4cfa76` | MIT | — |
 | stmlib (`dsp/`, `utils/`, `stmlib.h`) | `third_party/eurorack/stmlib/` | stmlib `e3bd7c9` (2023-05-30) | MIT; checked no GPL in the copied parts | — |
 
@@ -24,3 +24,12 @@ selects stmlib's portable code instead of ARM assembly. `TEST` also
 enables debug `printf` calls in Beads (e.g. grain stealing in
 `wavetable_granular_player.h`); `third_party/eurorack/mb_shim.h` is
 force-included to compile them out, so no upstream file is edited.
+
+## Patches
+
+- **DPF: `DPF_VST3_NO_MIDI_CC_PARAMETERS`** (`distrho/src/DistrhoPluginVST.hpp`,
+  `distrho/src/DistrhoPluginVST3.cpp`, marked `MUTABUBBLE PATCH`). A VST3
+  plugin with MIDI input gets 16 × 130 MIDI CC parameters from DPF, which
+  Reaper lists in front of ours although they are flagged hidden. Defining
+  the macro in a plugin's `DistrhoPluginInfo.h` removes them; notes still
+  arrive. Re-apply when updating DPF.

@@ -68,7 +68,13 @@ enum Vst3InternalParameters {
     kVst3InternalParameterProgram,
    #endif
     kVst3InternalParameterBaseCount,
-   #if DISTRHO_PLUGIN_WANT_MIDI_INPUT
+   // MUTABUBBLE PATCH: DPF_VST3_NO_MIDI_CC_PARAMETERS drops the 16 x 130
+   // MIDI CC parameters, which Reaper lists despite their hidden flag.
+   // With it, the CC range is empty. See docs/upstream.md.
+   #if DISTRHO_PLUGIN_WANT_MIDI_INPUT && defined(DPF_VST3_NO_MIDI_CC_PARAMETERS)
+    kVst3InternalParameterMidiCC_start = kVst3InternalParameterBaseCount,
+    kVst3InternalParameterCount = kVst3InternalParameterBaseCount
+   #elif DISTRHO_PLUGIN_WANT_MIDI_INPUT
     kVst3InternalParameterMidiCC_start = kVst3InternalParameterBaseCount,
     kVst3InternalParameterCount = kVst3InternalParameterMidiCC_start + 130 * 16
    #else
