@@ -60,7 +60,7 @@ struct g2_control {
 static const g2_control g2_controls[] = {
     // Buttons
     { G2_BUTTON_LIT,   G2_ACT_FREEZE,  G2_FREEZE, 24.74f,  50.21f, 11.4f, "Freeze: stop recording, grains play the frozen buffer" },
-    { G2_BUTTON_LIT,   G2_ACT_SEED,    G2_SEED,  175.65f,  50.21f, 11.4f, "Seed: press for grains; hold 4 s to latch (grains flow at the Density rate)" },
+    { G2_BUTTON_LIT,   G2_ACT_SEED,    G2_SEED,  175.65f,  50.21f, 11.4f, "Seed: press for grains; hold 1 s to latch (grains flow at the Density rate)" },
     { G2_BUTTON_BLACK, G2_ACT_QUALITY, G2_QUALITY,100.18f, 127.44f, 7.2f, "Quality: digital, vintage digital, clean tape, dirty tape" },
     { G2_BUTTON_BLACK, G2_ACT_NONE,    -1,        19.22f, 217.25f,  7.2f, "Assign: chooses what the assignable CV controls (not used yet)" },
 
@@ -121,8 +121,9 @@ static const unsigned char g2_quality_rgb[4][3] = {
 // Knob travel: 300 degrees, centred on 12 o'clock.
 static const float G2_KNOB_ANGLE = 150.0f * (float)M_PI / 180.0f;
 
-// Seed: a press this long latches, as on the hardware.
-static const uint32_t G2_SEED_LATCH_MS = 4000;
+// Seed: a press this long latches (the hardware takes 4 s; the user
+// found that too long, 2026-12-05).
+static const uint32_t G2_SEED_LATCH_MS = 1000;
 
 // ---------------------------------------------------------------------------
 
@@ -715,7 +716,7 @@ protected:
             break;
         case G2_ACT_SEED:
             // As the hardware: pressing unlatches and fires grains while
-            // held; holding 4 s latches again (see uiIdle).
+            // held; holding 1 s latches again (see uiIdle).
             if (values[G2_SEED_LOCK] > 0.5f)
                 tap_param(G2_SEED_LOCK, 0.0f);
             editParameter(G2_SEED, true);
