@@ -1,0 +1,26 @@
+// Granular 2: plugin metadata for DPF.
+//
+// The IDs below are permanent once a build is released: hosts use them to
+// find the plugin in saved projects. Don't change them after that.
+
+#ifndef DISTRHO_PLUGIN_INFO_H_INCLUDED
+#define DISTRHO_PLUGIN_INFO_H_INCLUDED
+
+#define DISTRHO_PLUGIN_BRAND   "Little Fish Audio"
+#define DISTRHO_PLUGIN_NAME    "Granular 2"
+#define DISTRHO_PLUGIN_URI     "urn:littlefishaudio:granular2"
+#define DISTRHO_PLUGIN_CLAP_ID "audio.littlefish.granular2"
+
+#define DISTRHO_PLUGIN_BRAND_ID  LFsh
+#define DISTRHO_PLUGIN_UNIQUE_ID Gra2
+
+#define DISTRHO_PLUGIN_HAS_UI           0
+#define DISTRHO_PLUGIN_IS_RT_SAFE       1
+#define DISTRHO_PLUGIN_NUM_INPUTS       2
+#define DISTRHO_PLUGIN_NUM_OUTPUTS      2
+#define DISTRHO_PLUGIN_WANT_MIDI_INPUT  1
+
+#define DISTRHO_PLUGIN_VST3_CATEGORIES "Fx|Delay|Stereo"
+#define DISTRHO_PLUGIN_CLAP_FEATURES   "audio-effect", "granular", "delay", "stereo"
+
+#endif

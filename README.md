@@ -8,7 +8,7 @@ suck a dick.
 
 ## Status
 
-Nothing built yet. See [TODO.md](TODO.md) for the plan.
+Granular 2 builds as a VST3 and CLAP stereo passthrough; no DSP yet. See [TODO.md](TODO.md) for the plan.
 
 ## Plugins
 
@@ -25,7 +25,9 @@ Nothing built yet. See [TODO.md](TODO.md) for the plan.
 ./build_and_run.sh
 ```
 
-Requirements: CMake, a C++17 compiler. (More to come.)
+Requirements: CMake 3.16+, a C++17 compiler. DPF (copied into `third_party/dpf/`) also wants the X11 and OpenGL development headers once plugins have a UI.
+
+The script symlinks the built plugins into `~/.vst3` and `~/.clap`.
 
 ## Credits
 
