@@ -483,14 +483,14 @@ protected:
                 on = Color(g2_quality_rgb[q][0], g2_quality_rgb[q][1], g2_quality_rgb[q][2]);
                 level = sh ? sh->reserve.load(std::memory_order_relaxed) : 1.0f;
             } else if (c->y > 290.0f) {
-                // Input VU: the hardware's law, intensity 192 * p^2 then
-                // the white-LED PWM 64 + intensity / 2 once lit
-                // (drivers/leds.cc), scaled so clipping is full. Dark
-                // when off; green, red for half a second after a clip.
+                // Input VU, more sensitive than the hardware's: lit from
+                // -40 dBFS at a quarter, rising evenly in dB to full at
+                // 0 dBFS. Dark when off; green, red for half a second
+                // after a clip.
                 off = Color(78, 76, 74);
                 const float p = sh ? sh->input_peak.load(std::memory_order_relaxed) : 0.0f;
-                const int i = p >= 1.0f ? 255 : (int)(192.0f * p * p);
-                level = i > 0 ? (64 + (i >> 1)) / 191.0f : 0.0f;
+                const float db = p > 1e-5f ? 20.0f * log10f(p) : -100.0f;
+                level = db < -40.0f ? 0.0f : std::min(1.0f, 0.25f + 0.75f * (db + 40.0f) / 40.0f);
                 if (p >= 1.0f)
                     clip_ms = now_ms();
                 const bool red = clip_ms > 0 && now_ms() - clip_ms < 500;
