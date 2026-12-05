@@ -10,7 +10,6 @@
 // panel can be resized freely.
 
 #include "DistrhoUI.hpp"
-#include "extra/Time.hpp"
 
 #include "granular2_params.h"
 #include "fish_logo_png.h"
@@ -43,7 +42,7 @@ enum g2_action {
     G2_ACT_NONE,
     G2_ACT_PARAM,       // knob for a parameter
     G2_ACT_FREEZE,      // toggles Freeze
-    G2_ACT_SEED,        // press = grain(s); hold 1 s = latch
+    G2_ACT_SEED,        // press = grain(s); right click = latch
     G2_ACT_QUALITY,     // steps through the quality modes
     G2_ACT_MODE,        // granular / oscillator switch (not on the hardware)
 };
@@ -60,7 +59,7 @@ struct g2_control {
 static const g2_control g2_controls[] = {
     // Buttons
     { G2_BUTTON_LIT,   G2_ACT_FREEZE,  G2_FREEZE, 24.74f,  50.21f, 11.4f, "Freeze: stop recording, grains play the frozen buffer" },
-    { G2_BUTTON_LIT,   G2_ACT_SEED,    G2_SEED,  175.65f,  50.21f, 11.4f, "Seed: press for grains; hold 1 s to latch (grains flow at the Density rate)" },
+    { G2_BUTTON_LIT,   G2_ACT_SEED,    G2_SEED,  175.65f,  50.21f, 11.4f, "Seed: press for grains; right click to latch (grains flow at the Density rate)" },
     { G2_BUTTON_BLACK, G2_ACT_QUALITY, G2_QUALITY,100.18f, 127.44f, 7.2f, "Quality: digital, vintage digital, clean tape, dirty tape" },
     { G2_BUTTON_BLACK, G2_ACT_NONE,    -1,        19.22f, 217.25f,  7.2f, "Assign: chooses what the assignable CV controls (not used yet)" },
 
@@ -121,9 +120,6 @@ static const unsigned char g2_quality_rgb[4][3] = {
 // Knob travel: 300 degrees, centred on 12 o'clock.
 static const float G2_KNOB_ANGLE = 150.0f * (float)M_PI / 180.0f;
 
-// Seed: a press this long latches (the hardware takes 4 s; the user
-// found that too long, 2026-12-05).
-static const uint32_t G2_SEED_LATCH_MS = 1000;
 
 // ---------------------------------------------------------------------------
 
@@ -160,17 +156,6 @@ protected:
     {
         if (index < G2_PARAM_COUNT) {
             values[index] = value;
-            repaint();
-        }
-    }
-
-    void uiIdle() override
-    {
-        // Seed held long enough: latch, as the hardware does.
-        if (seed_down && !seed_latched_by_hold &&
-            now_ms() - seed_down_ms >= G2_SEED_LATCH_MS) {
-            set_param(G2_SEED_LOCK, 1.0f);
-            seed_latched_by_hold = true;
             repaint();
         }
     }
@@ -664,6 +649,17 @@ protected:
         const float s = getWidth() / G2_PANEL_W;
         const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
 
+        // Right click on Seed toggles the latch (the hardware uses a long
+        // press; the user chose right click, 2026-12-05).
+        if (ev.button == 3 && ev.press) {
+            const g2_control* c = hit(px, py);
+            if (c && c->action == G2_ACT_SEED) {
+                tap_param(G2_SEED_LOCK, values[G2_SEED_LOCK] > 0.5f ? 0.0f : 1.0f);
+                repaint();
+                return true;
+            }
+            return false;
+        }
         if (ev.button != 1)
             return false;
 
@@ -716,15 +712,13 @@ protected:
             break;
         case G2_ACT_SEED:
             // As the hardware: pressing unlatches and fires grains while
-            // held; holding 1 s latches again (see uiIdle).
+            // held. Right click latches (above).
             if (values[G2_SEED_LOCK] > 0.5f)
                 tap_param(G2_SEED_LOCK, 0.0f);
             editParameter(G2_SEED, true);
             set_param(G2_SEED, 1.0f);
             editParameter(G2_SEED, false);
             seed_down = true;
-            seed_latched_by_hold = false;
-            seed_down_ms = now_ms();
             break;
         case G2_ACT_QUALITY:
             // The hardware steps down: digital, vintage, clean tape, dirty tape.
@@ -787,11 +781,6 @@ private:
         }
     }
 
-    static uint32_t now_ms()
-    {
-        return (uint32_t)(d_gettime_ms());
-    }
-
     float values[G2_PARAM_COUNT];
     FontId font = -1;
     FontId font_bold = -1;
@@ -807,8 +796,6 @@ private:
     uint32_t last_click_ms = 0;
 
     bool seed_down = false;
-    bool seed_latched_by_hold = false;
-    uint32_t seed_down_ms = 0;
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Granular2UI)
 };
