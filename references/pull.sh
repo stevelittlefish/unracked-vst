@@ -22,7 +22,7 @@ for repo in "${REPOS[@]}"; do
 
   if [ ! -d "$dir" ]; then
     echo "==> Cloning $dir"
-    git clone "$repo" || failed+=("$dir (clone)")
+    git clone --recurse-submodules "$repo" || failed+=("$dir (clone)")
     continue
   fi
 
@@ -37,6 +37,8 @@ for repo in "${REPOS[@]}"; do
 
   echo "==> Pulling $dir"
   git -C "$dir" pull --ff-only || failed+=("$dir (pull)")
+  # eurorack keeps stmlib in a submodule; keep it in step with the pull.
+  git -C "$dir" submodule update --init --recursive || failed+=("$dir (submodules)")
 done
 
 echo
