@@ -67,11 +67,13 @@ the trigger once per block.
   **MIDI Trigger** on (default), fires the trigger: Strike, the
   envelope, and (when the envelope is not in use) a hard sync, as the
   module's TRIG input.
-- **MIDI Gate** (plugin-only, on by default) **(question)**: a held note
-  opens a VCA at its velocity (2 ms ramps). Braids itself has no VCA but
-  the envelope's, so without the gate it drones, as the module does.
-  For plucks, turn on **Env to VCA** and set the decay; with the gate
-  on too, releasing the note cuts the sound.
+- **Env to VCA is on by default** (the module ships with it off): each
+  note plays the AD envelope, so a note sounds like a note. Turn it off
+  and the plugin drones, as the module does. The envelope has no
+  sustain: Decay sets the note's length, whatever the note's length.
+- **MIDI Gate** (plugin-only, off by default): a held note opens a VCA
+  at its velocity (2 ms ramps). With Env VCA off it gives held notes
+  that stop at note off; with both on, note off cuts the decay short.
 - **Voices** (1–8, default 1) as Macro 2: last-note priority with one
   voice; more voices each get a whole Braids voice (oscillator,
   envelope, quantizer, drift, signature). The knobs and settings are
@@ -106,8 +108,7 @@ our own drawing; the module's paisley artwork is left out.
 
 1. Coarse ±4 octaves and Fine ±1 semitone around the MIDI note: right
    ranges?
-2. MIDI Gate on by default, so a note in a DAW behaves like a note. Or
-   should the default be the module (drone) with Env VCA?
+2. Decided: Env VCA on by default, MIDI Gate off (user, 2026-12-05).
 3. Drop Range entirely, as on Macro 2?
 4. The CV scalings (FM 6 st/V, Timbre/Color 0.1 per volt) are read from
    the firmware with an assumed 10 V ADC span; check against the

@@ -84,7 +84,7 @@ static const m1_control m1_controls[] = {
 
     // MIDI switches (not on the hardware).
     { M1_LIT_LABEL, M1_MIDI_TRIGGER, 21.04f, 329.5f, 6.0f, "MIDI notes fire the Trigger input (off: Trigger is only its jack)" },
-    { M1_LIT_LABEL, M1_MIDI_GATE,   208.00f, 325.8f, 8.0f, "MIDI Gate: a held note opens a VCA at its velocity (off: the oscillator drones, as the module)" },
+    { M1_LIT_LABEL, M1_MIDI_GATE,   208.00f, 325.8f, 8.0f, "MIDI Gate: a held note opens a VCA at its velocity (cuts the sound at note off; with Env VCA off, gives held notes)" },
 
     // Plugin-only and envelope settings, in the strip under the rule.
     { M1_VALUE_BOX, M1_VOICES,    40.0f, M1_STRIP_Y, M1_BOX_HALF, "Voices: 1 is the module; more play chords, one Braids voice each" },
@@ -1188,7 +1188,7 @@ private:
             return 0.0f;    // unplugged
         switch (param) {
         case M1_SHAPE: case M1_META: case M1_TRIG_SOURCE: case M1_AD_ATTACK:
-        case M1_AD_FM: case M1_AD_TIMBRE: case M1_AD_COLOR: case M1_AD_VCA:
+        case M1_AD_FM: case M1_AD_TIMBRE: case M1_AD_COLOR: case M1_MIDI_GATE:
         case M1_QUANTIZER: case M1_ROOT: case M1_FLATTEN: case M1_DRIFT:
         case M1_SIGNATURE:
             return 0.0f;
@@ -1196,7 +1196,7 @@ private:
         case M1_TRIG_DELAY: return 1.0f;
         case M1_AD_DECAY: return 5.0f;
         case M1_OCTAVE: return 2.0f;
-        case M1_VOICES: case M1_MIDI_TRIGGER: case M1_MIDI_GATE: case M1_VOLUME:
+        case M1_VOICES: case M1_MIDI_TRIGGER: case M1_AD_VCA: case M1_VOLUME:
             return 1.0f;
         default: return 0.5f;
         }

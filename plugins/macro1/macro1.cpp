@@ -155,7 +155,8 @@ protected:
             }
         }
 
-        // Defaults are the hardware's (settings.cc kInitSettings).
+        // Defaults are the hardware's (settings.cc kInitSettings), except
+        // Env to VCA, on so that a note plays a note rather than a drone.
         switch (index) {
         case M1_SHAPE:        p.name = "Shape";          p.symbol = "shape";       p.ranges.def = 0; break;
         case M1_FINE:         p.name = "Fine";           p.symbol = "fine";        break;
@@ -174,7 +175,7 @@ protected:
         case M1_AD_FM:        p.name = "Env to FM";      p.symbol = "ad_fm";       p.ranges.def = 0; break;
         case M1_AD_TIMBRE:    p.name = "Env to Timbre";  p.symbol = "ad_timbre";   p.ranges.def = 0; break;
         case M1_AD_COLOR:     p.name = "Env to Color";   p.symbol = "ad_color";    p.ranges.def = 0; break;
-        case M1_AD_VCA:       p.name = "Env to VCA";     p.symbol = "ad_vca";      p.ranges.def = 0; break;
+        case M1_AD_VCA:       p.name = "Env to VCA";     p.symbol = "ad_vca";      p.ranges.def = 1; break;
         case M1_OCTAVE:       p.name = "Octave";         p.symbol = "octave";      p.ranges.def = 2; break;
         case M1_QUANTIZER:    p.name = "Quantizer";      p.symbol = "quantizer";   p.ranges.def = 0; break;
         case M1_ROOT:         p.name = "Root";           p.symbol = "root";        p.ranges.def = 0; break;
@@ -196,7 +197,7 @@ protected:
         case M1_MIDI_GATE:
             p.name = "MIDI Gate"; p.symbol = "midi_gate";
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
-            p.ranges.def = 1.0f;
+            p.ranges.def = 0.0f;
             break;
         case M1_VOLUME: p.name = "Volume"; p.symbol = "volume"; p.ranges.def = 1.0f; break;
         case M1_TRIG_CV:   jack(p, "Trigger", "trig_cv");     break;
