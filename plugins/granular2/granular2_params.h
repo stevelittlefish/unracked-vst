@@ -104,6 +104,8 @@ static const float G2_SIZE_DELAY = 0.99f;   // leaving it: below 0.98
 // audio thread, read by the panel; plain atomics, no locks.
 struct g2_shared {
     std::atomic<float> bpm { 0.0f };    // host tempo, 0 if unknown
+    std::atomic<float> input_peak { 0.0f };  // input level after the gain, as the VU LED's peak
+    std::atomic<float> reserve { 1.0f };     // Beads' overwrite reserve (quality LED brightness)
 };
 
 // The shared block of a plugin instance (from getPluginInstancePointer).

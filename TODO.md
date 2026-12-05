@@ -15,7 +15,8 @@
 - [ ] Granular 2: assignable CV (feedback, dry/wet, reverb) once the modulation helper exists
 - [ ] Granular 2: save the recording buffer in the plugin state? (hardware backs it up)
 - [x] Granular 2: panel UI, first version (layout from the hardware drawing)
-- [ ] Granular 2 panel: input level LED and Seed LED flashing on grains (need a DSP-to-UI channel that is not a parameter; clap-validator rejects output parameters that change)
+- [x] Granular 2 panel LEDs: input VU (white, hardware law), quality LED dimmed by the overwrite reserve, locked Seed pulsing; read from the shared block, redrawn on idle
+- [ ] Assign LEDs (feedback, reverb, dry/wet) light once there are CV sources
 - [x] Granular 2 panel: drop the Grain/Osc switch from the title strip; put the mode and input attenuation in a control area by the input jacks (user, 2026-12-05)
 - [x] Granular 2 panel: right-click menus (`src/mb_menu.h`): Pitch intervals, Input Gain steps, Quality, reset for other knobs
 - [ ] Granular 2: Freeze keeps its state but not the buffer; decide how frozen audio survives save/reload

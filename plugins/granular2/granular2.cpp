@@ -469,11 +469,23 @@ private:
         }
         input_gain = gain_target;
 
+        // Input meter, as the hardware's gain control: fast attack,
+        // 2 Hz release (SLOPE in gain_control.cc).
+        const float release = 2.0f / (n * 4000.0f);
+        for (int i = 0; i < n; ++i) {
+            const float x = std::max(fabsf(fin[i].l), fabsf(fin[i].r));
+            meter_peak += (x - meter_peak) * (x > meter_peak ? 0.1f : release);
+        }
+        shared.input_peak.store(oscillator ? 0.0f : meter_peak, std::memory_order_relaxed);
+
         if (oscillator)
             synth->Render(seed, NULL, freeze, beads::Synth::Resolution(beads_media),
                           density, p, m, fout, n);
         else
             processor->Process(seed, NULL, freeze, density, p, m, fin, fout, n);
+
+        shared.reserve.store(oscillator ? 1.0f : processor->overwrite_reserve(),
+                             std::memory_order_relaxed);
 
         const bool silent = transition_blocks > 0;
         if (silent)
@@ -511,6 +523,7 @@ private:
     int rate_index = 2;
     int block_size = 12;
     int transition_blocks = 0;
+    float meter_peak = 0.0f;
     int latency = 0;
 
 public:

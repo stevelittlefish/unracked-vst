@@ -18,6 +18,7 @@
 #include "mb_menu.h"
 
 #include <math.h>
+#include <chrono>
 #include <stdio.h>
 
 START_NAMESPACE_DISTRHO
@@ -90,7 +91,7 @@ static const g2_control g2_controls[] = {
     { G2_LED, G2_ACT_NONE, -1,  19.22f, 197.45f, 3.6f, "Assigned to feedback (not used yet)", NULL },
     { G2_LED, G2_ACT_NONE, -1, 181.17f, 197.45f, 3.6f, "Assigned to reverb (not used yet)", NULL },
     { G2_LED, G2_ACT_NONE, -1, 181.17f, 243.28f, 3.6f, "Assigned to dry/wet (not used yet)", NULL },
-    { G2_LED, G2_ACT_NONE, -1, 35.49f, 296.32f, 3.6f, "Input level (not lit yet)", "Input level: not used by the oscillator" },
+    { G2_LED, G2_ACT_NONE, -1, 35.49f, 296.32f, 3.6f, "Input level", "Input level: not used by the oscillator" },
 
     // Time Sync, beside the TIME label (not on the hardware).
     { G2_LIT_LABEL, G2_ACT_TOGGLE, G2_TIME_SYNC, 13.0f, 144.5f, 8.0f, "Sync: Time steps through note values at the host's tempo", "Sync: only in granular mode" },
@@ -428,8 +429,11 @@ protected:
             float glow = 0.0f;
             if (c->action == G2_ACT_FREEZE)
                 glow = values[G2_FREEZE] > 0.5f ? 1.0f : 0.0f;
-            else
-                glow = values[G2_SEED_LOCK] > 0.5f || values[G2_SEED] > 0.5f ? 1.0f : 0.0f;
+            else if (values[G2_SEED] > 0.5f)
+                glow = 1.0f;
+            else if (values[G2_SEED_LOCK] > 0.5f)
+                glow = seed_pulse();   // locked: a slow pulse, as the hardware
+
             draw_lit_button(c->x, c->y, c->r, glow);
             break;
         }
@@ -471,10 +475,17 @@ protected:
         case G2_LED: {
             Color on(255, 230, 60);
             float level = 0.0f;
+            const g2_shared* sh = g2_shared_of(getPluginInstancePointer());
             if (c->x < 90.0f && c->y < 130.0f) {
+                // Quality colour, dimmed as Beads' overwrite reserve runs out.
                 const int q = (int)values[G2_QUALITY] & 3;
                 on = Color(g2_quality_rgb[q][0], g2_quality_rgb[q][1], g2_quality_rgb[q][2]);
-                level = 1.0f;
+                level = sh ? sh->reserve.load(std::memory_order_relaxed) : 1.0f;
+            } else if (c->y > 290.0f && sh) {
+                // VU, as the hardware: 192 * level^2 of 255, full above 0 dBFS.
+                const float p = sh->input_peak.load(std::memory_order_relaxed);
+                level = p >= 1.0f ? 1.0f : 0.75f * p * p;
+                on = Color(255, 255, 248);   // white, as on the hardware
             }
             draw_led(c->x, c->y, c->r, on, level);
             break;
@@ -1010,6 +1021,37 @@ protected:
     }
 
     // Note values at the host's tempo, as far back as the recording goes.
+    // The hardware's locked-Seed LED: a 2 s triangle between 1/4 and full.
+    float seed_pulse() const
+    {
+        const long long now = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
+        const int ms = (int)(now & 2047) >> 2;
+        const int tri = ms >= 256 ? 511 - ms : ms;
+        return ((tri * 3 >> 2) + 64) / 255.0f;
+    }
+
+    // Redraw for the LEDs that move on their own, only when they change.
+    void uiIdle() override
+    {
+        const g2_shared* sh = g2_shared_of(getPluginInstancePointer());
+        float state[3] = {
+            sh ? sh->input_peak.load(std::memory_order_relaxed) : 0.0f,
+            sh ? sh->reserve.load(std::memory_order_relaxed) : 1.0f,
+            values[G2_SEED_LOCK] > 0.5f && values[G2_SEED] <= 0.5f ? seed_pulse() : 0.0f,
+        };
+        bool changed = false;
+        for (int i = 0; i < 3; ++i) {
+            if (fabsf(state[i] - idle_state[i]) > 0.004f) {
+                idle_state[i] = state[i];
+                changed = true;
+            }
+        }
+        if (changed)
+            repaint();
+    }
+    float idle_state[3] = { -1.0f, -1.0f, -1.0f };
+
     bool synced() const { return values[G2_TIME_SYNC] > 0.5f; }
 
     // Note values at the host's tempo. Unsynced, they set the knob for
