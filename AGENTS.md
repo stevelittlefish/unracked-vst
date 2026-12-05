@@ -111,7 +111,8 @@ workarounds.
   pass. Logs go to `build/validate/`.
 - `tests/shot.sh PLUGIN OUT.png [Param=value ...]` screenshots a
   plugin's panel on a private Xvfb display (via `build/clap_gui_shot`;
-  `--click X,Y,BUTTON` sends clicks in window pixels, `SHOT_WAIT=S`
+  `--click X,Y,BUTTON` sends clicks in window pixels, `--press` the same
+  without the release, to show a drag; `SHOT_WAIT=S`
   waits longer before the shot):
   nothing appears on the user's desktop, no focus is taken, no sound is
   played. Use it after every panel change and look at the result. Never

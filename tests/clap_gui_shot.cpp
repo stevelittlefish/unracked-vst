@@ -9,6 +9,7 @@
 //   --click X,Y,BUTTON   one second in, press and release BUTTON (1 left,
 //                        3 right) at window pixel X,Y, then hover there;
 //                        may be given more than once (half a second apart)
+//   --press X,Y,BUTTON   the same without the release, to show a drag
 //
 // Clicks are synthetic X events sent to the plugin's window, so this
 // too must only run on a private X server.
@@ -81,7 +82,7 @@ static clap_host_t host = {
     host_get_extension, host_request, host_request, host_request,
 };
 
-struct shot_click { int x, y, button; };
+struct shot_click { int x, y, button; bool hold; };
 
 // The deepest window under (x, y) of the newest top-level window.
 static Window shot_target(Display* d, int x, int y, int* wx, int* wy)
@@ -120,7 +121,7 @@ static void shot_send(Display* d, const shot_click& c)
     e.xmotion.y = wy;
     e.xmotion.same_screen = True;
     XSendEvent(d, w, True, PointerMotionMask, &e);
-    for (int press = 1; press >= 0; --press) {
+    for (int press = 1; press >= (c.hold ? 1 : 0); --press) {
         XEvent b = {};
         b.xbutton.type = press ? ButtonPress : ButtonRelease;
         b.xbutton.display = d;
@@ -162,8 +163,8 @@ int main(int argc, char** argv)
     std::vector<shot_click> clicks;
     for (int i = 3; i < argc; ++i) {
         std::string a = argv[i];
-        if (a == "--click" && i + 1 < argc) {
-            shot_click c = { 0, 0, 1 };
+        if ((a == "--click" || a == "--press") && i + 1 < argc) {
+            shot_click c = { 0, 0, 1, a == "--press" };
             sscanf(argv[++i], "%d,%d,%d", &c.x, &c.y, &c.button);
             clicks.push_back(c);
             continue;

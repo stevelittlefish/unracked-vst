@@ -16,6 +16,8 @@
 #include "font_bold_ttf.h"
 #include "font_regular_ttf.h"
 #include "mb_menu.h"
+#include "stmlib/dsp/dsp.h"          // SmoothStep, which grain_envelope.h uses
+#include "beads/dsp/grain_envelope.h"
 
 #include <math.h>
 #include <chrono>
@@ -215,6 +217,8 @@ protected:
         for (int i = 0; i < G2_CONTROL_COUNT; ++i)
             draw_control(&g2_controls[i]);
         draw_hint();
+        if (dragging && dragging->param == G2_SHAPE)
+            draw_envelope(dragging, values[G2_SHAPE]);
         restore();
         if (font >= 0)
             fontFaceId(font);
@@ -667,6 +671,51 @@ protected:
         fillColor(osc ? Color(240, 240, 240) : Color(110, 110, 110));
         text(G2_MODE_X + half * 1.5f, G2_MODE_Y + 0.2f, "OSC", NULL);
         fontFaceId(font);
+    }
+
+    // While Shape is dragged, a window above the knob shows the grain
+    // envelope, rendered by Beads' own GrainEnvelope (a 100 ms grain at
+    // 48 kHz, so the minimum attack and release are as heard).
+    void draw_envelope(const g2_control* c, float shape)
+    {
+        enum { N = 4800, POINTS = 96 };
+        beads::GrainEnvelope env;
+        env.Init(48000.0f);
+        env.Start((float)N, shape);
+        float y[POINTS];
+        int n = 0, next = 0;
+        // Render to the end (the minimum stages can outlast N), keeping
+        // the peak of each slice so the square's edges stay sharp.
+        static float buf[N * 2];
+        while (!env.done() && n < N * 2)
+            buf[n++] = env.Render();
+        for (int i = 0; i < POINTS; ++i) {
+            const int end = (int)((long)(i + 1) * n / POINTS);
+            float peak = 0.0f;
+            for (; next < end; ++next)
+                peak = std::max(peak, buf[next]);
+            y[i] = peak;
+        }
+
+        const float w = 46.0f, h = 26.0f;
+        const float x0 = c->x - w * 0.5f, y0 = c->y - c->r - h - 3.0f;
+        beginPath();
+        roundedRect(x0, y0, w, h, 2.0f);
+        fillColor(Color(35, 31, 32, 235));
+        fill();
+        const float px = x0 + 3.0f, pw = w - 6.0f;
+        const float py = y0 + 3.0f, ph = h - 6.0f;
+        beginPath();
+        moveTo(px, py + ph);
+        for (int i = 0; i < POINTS; ++i)
+            lineTo(px + pw * (i + 0.5f) / POINTS, py + ph * (1.0f - y[i]));
+        lineTo(px + pw, py + ph);
+        closePath();
+        fillColor(Color(245, 245, 245, 60));
+        fill();
+        strokeColor(Color(245, 245, 245));
+        strokeWidth(0.7f);
+        stroke();
     }
 
     // The control under the mouse (or being dragged) says what it is.
