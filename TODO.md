@@ -11,14 +11,17 @@
 - [x] Granular 2: Beads DSP running (all four quality modes, any host rate)
 - [x] Granular 2: MIDI sets the oscillator pitch (last note wins, held after release)
 - [x] Granular 2: Input Gain parameter (-24..+12 dB), with the source switch in a strip under the jacks
+- [x] Granular 2: panel UI, first version (layout from the hardware drawing)
+- [x] Granular 2 panel LEDs: input VU (green, lit from -40 dBFS, red on clip), quality LED dimmed by the overwrite reserve, locked Seed pulsing; read from the shared block, redrawn on idle
+- [x] Granular 2 panel: drop the Grain/Osc switch from the title strip; put the mode and input attenuation in a control area by the input jacks (user, 2026-12-05)
+- [x] Granular 2 panel: right-click menus (`src/mb_menu.h`): Pitch intervals, Input Gain steps, Quality, reset for other knobs
+
+## Later (Granular 2)
+
 - [ ] Granular 2: soft clipping per quality mode (hardware `gain_control`)?
 - [ ] Granular 2: assignable CV (feedback, dry/wet, reverb) once the modulation helper exists
 - [ ] Granular 2: save the recording buffer in the plugin state? (hardware backs it up)
-- [x] Granular 2: panel UI, first version (layout from the hardware drawing)
-- [x] Granular 2 panel LEDs: input VU (white, hardware law), quality LED dimmed by the overwrite reserve, locked Seed pulsing; read from the shared block, redrawn on idle
 - [ ] Assign LEDs (feedback, reverb, dry/wet) light once there are CV sources
-- [x] Granular 2 panel: drop the Grain/Osc switch from the title strip; put the mode and input attenuation in a control area by the input jacks (user, 2026-12-05)
-- [x] Granular 2 panel: right-click menus (`src/mb_menu.h`): Pitch intervals, Input Gain steps, Quality, reset for other knobs
 - [ ] Granular 2: Freeze keeps its state but not the buffer; decide how frozen audio survives save/reload
 - [ ] Granular 2: some way to sequence Freeze (MIDI notes? a host-automatable gate?), to be designed
 - [ ] Granular 2 panel: grain "scope" showing grains as they play (later)
