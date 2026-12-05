@@ -98,6 +98,11 @@ workarounds.
   hardware boots latched), and Time reads from up to 4–20 s back
   depending on quality, so a short render with a high Time can be
   silent for good reason. Use `Time=0.05` for quick checks.
+- `./validate.sh` runs clap-validator on every `.clap` and pluginval
+  (strictness 10, real-time checks, no GUI) on every `.vst3`. Both
+  tools live in `~/.local/bin` (from their GitHub releases);
+  `build_and_run.sh` runs it when they're installed. Every plugin must
+  pass. Logs go to `build/validate/`.
 - `ctest --test-dir build` runs the unit tests; `build_and_run.sh`
   runs them on every build.
 

@@ -156,8 +156,9 @@ public:
         for (int i = 0; i <= G2_DENSITY; ++i)
             g2_pot_init(&pots[i], laws[i], i == G2_TIME ? 0.001f : 0.0f, values[i]);
 
+        // Host-dependent buffers are made in activate(), which hosts
+        // always call before run().
         mb_arena_init(&io_arena, 0);
-        activate();
     }
 
     ~Granular2() override
@@ -289,6 +290,20 @@ protected:
                      0, max_host * 2 + 4096 };
         host_tmp_cap = max_host * 2 + 4096;
 
+        // One latency for every mode, the largest, so switching modes
+        // never changes it (CLAP only allows changes in activate).
+        latency = 0;
+        for (int r = 0; r < G2_RATE_COUNT; ++r) {
+            const bool same = fabs(host_rate - g2_rates[r]) < 0.5;
+            const int block = (int)(g2_rates[r] / 4000.0f);
+            int l = (int)ceil(block * host_rate / g2_rates[r]) + 2;
+            if (!same)
+                l += (int)ceil(mb_resampler_latency(&down[r]) * host_rate / g2_rates[r]
+                               + mb_resampler_latency(&up[r])) + 2;
+            latency = std::max(latency, l);
+        }
+        setLatency((uint32_t)latency);
+
         configured_media = -1;
         configured_mode = -1;
     }
@@ -383,16 +398,10 @@ private:
         mb_resampler_reset(&up[rate_index]);
         in_fifo.len = 0;
         out_fifo.len = 0;
-        const double host_rate = getSampleRate();
-        int latency = (int)ceil(block_size * host_rate / rate) + 2;
-        if (!same_rate[rate_index])
-            latency += (int)ceil(mb_resampler_latency(&down[rate_index]) * host_rate / rate
-                                 + mb_resampler_latency(&up[rate_index])) + 2;
         float* zero[2] = { host_tmp[0], host_tmp[1] };
         for (int c = 0; c < 2; ++c)
             memset(host_tmp[c], 0, sizeof(float) * latency);
         g2_fifo_push(&out_fifo, zero, latency);
-        setLatency((uint32_t)latency);
 
         transition_blocks = G2_TRANSITION_BLOCKS;
         configured_media = media;
@@ -491,6 +500,7 @@ private:
     int rate_index = 2;
     int block_size = 12;
     int transition_blocks = 0;
+    int latency = 0;
 
     bool held[128] = {};
     int last_note = 60;

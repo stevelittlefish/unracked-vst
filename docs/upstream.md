@@ -2,7 +2,7 @@
 
 | Code | Where | Pinned to | Licence | Patches |
 |---|---|---|---|---|
-| DPF (with pugl) | `third_party/dpf/` | `4238e1c7` (`main`, 2025-10-23; pugl `5e2621d`) | ISC | `DPF_VST3_NO_MIDI_CC_PARAMETERS` option (below) |
+| DPF (with pugl) | `third_party/dpf/` | `4238e1c7` (`main`, 2025-10-23; pugl `5e2621d`) | ISC | Two, below |
 | Beads (`dsp/`, `resources.*`) | `third_party/eurorack/beads/` | eurorack `f4cfa76` | MIT | — |
 | stmlib (`dsp/`, `utils/`, `stmlib.h`) | `third_party/eurorack/stmlib/` | stmlib `e3bd7c9` (2023-05-30) | MIT; checked no GPL in the copied parts | — |
 
@@ -33,3 +33,8 @@ force-included to compile them out, so no upstream file is edited.
   Reaper lists in front of ours although they are flagged hidden. Defining
   the macro in a plugin's `DistrhoPluginInfo.h` removes them; notes still
   arrive. Re-apply when updating DPF.
+- **DPF: report CLAP latency inside `activate`**
+  (`distrho/src/DistrhoPluginCLAP.cpp`, marked `MUTABUBBLE PATCH`). CLAP
+  only allows `clap_host_latency::changed` during `activate`; DPF noticed
+  the latency set in a plugin's `activate()` only later and reported it
+  from process/main-thread callbacks, failing clap-validator.

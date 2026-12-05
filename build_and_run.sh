@@ -24,6 +24,12 @@ for p in build/bin/*.clap; do
   [ -e "$p" ] && ln -sfn "$PWD/$p" ~/.clap/
 done
 
+# Spec checks, when the validators are installed (a few seconds).
+if command -v clap-validator >/dev/null && command -v pluginval >/dev/null; then
+  echo
+  ./validate.sh
+fi
+
 echo
 echo "Installed (symlinked) into ~/.vst3 and ~/.clap:"
 ls build/bin
