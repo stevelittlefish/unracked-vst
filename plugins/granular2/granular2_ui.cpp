@@ -474,6 +474,7 @@ protected:
         }
         case G2_LED: {
             Color on(255, 230, 60);
+            Color off(186, 180, 170);
             float level = 0.0f;
             const g2_shared* sh = g2_shared_of(getPluginInstancePointer());
             if (c->x < 90.0f && c->y < 130.0f) {
@@ -481,17 +482,23 @@ protected:
                 const int q = (int)values[G2_QUALITY] & 3;
                 on = Color(g2_quality_rgb[q][0], g2_quality_rgb[q][1], g2_quality_rgb[q][2]);
                 level = sh ? sh->reserve.load(std::memory_order_relaxed) : 1.0f;
-            } else if (c->y > 290.0f && sh) {
-                // VU, as the hardware.
-                const float p = sh->input_peak.load(std::memory_order_relaxed);
-                // Hardware: intensity 192 * p^2 (255 at clip), then the
-                // white-LED PWM law (drivers/leds.cc): 64 + intensity / 2
-                // once lit, so a quiet signal still shows at a quarter.
+            } else if (c->y > 290.0f) {
+                // Input VU: the hardware's law, intensity 192 * p^2 then
+                // the white-LED PWM 64 + intensity / 2 once lit
+                // (drivers/leds.cc), scaled so clipping is full. Dark
+                // when off; red for half a second after a clip.
+                off = Color(78, 76, 74);
+                const float p = sh ? sh->input_peak.load(std::memory_order_relaxed) : 0.0f;
                 const int i = p >= 1.0f ? 255 : (int)(192.0f * p * p);
-                level = i > 0 ? (64 + (i >> 1)) / 255.0f : 0.0f;
-                on = Color(255, 255, 248);   // white, as on the hardware
+                level = i > 0 ? (64 + (i >> 1)) / 191.0f : 0.0f;
+                if (p >= 1.0f)
+                    clip_ms = now_ms();
+                const bool red = clip_ms > 0 && now_ms() - clip_ms < 500;
+                on = red ? Color(255, 40, 30) : Color(255, 255, 248);
+                if (red)
+                    level = 1.0f;
             }
-            draw_led(c->x, c->y, c->r, on, level);
+            draw_led(c->x, c->y, c->r, on, level, off);
             break;
         }
         }
@@ -617,7 +624,8 @@ protected:
         fill();
     }
 
-    void draw_led(float x, float y, float r, Color on, float level)
+    void draw_led(float x, float y, float r, Color on, float level,
+                  Color off = Color(186, 180, 170))
     {
         if (level > 0.02f) {
             beginPath();
@@ -631,7 +639,6 @@ protected:
         }
         beginPath();
         circle(x, y, r);
-        const Color off(186, 180, 170);
         fillColor(Color(off, on, level));
         fill();
         strokeColor(Color(150, 146, 138));
@@ -1025,12 +1032,17 @@ protected:
     }
 
     // Note values at the host's tempo, as far back as the recording goes.
+    static long long now_ms()
+    {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+    long long clip_ms = 0;
+
     // The hardware's locked-Seed LED: a 2 s triangle between 1/4 and full.
     float seed_pulse() const
     {
-        const long long now = std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now().time_since_epoch()).count();
-        const int ms = (int)(now & 2047) >> 2;
+        const int ms = (int)(now_ms() & 2047) >> 2;
         const int tri = ms >= 256 ? 511 - ms : ms;
         return ((tri * 3 >> 2) + 64) / 255.0f;
     }
@@ -1039,13 +1051,17 @@ protected:
     void uiIdle() override
     {
         const g2_shared* sh = g2_shared_of(getPluginInstancePointer());
-        float state[3] = {
+        if (sh && sh->input_peak.load(std::memory_order_relaxed) >= 1.0f)
+            clip_ms = now_ms();
+        const float red = clip_ms > 0 && now_ms() - clip_ms < 500 ? 1.0f : 0.0f;
+        float state[4] = {
             sh ? sh->input_peak.load(std::memory_order_relaxed) : 0.0f,
             sh ? sh->reserve.load(std::memory_order_relaxed) : 1.0f,
             values[G2_SEED_LOCK] > 0.5f && values[G2_SEED] <= 0.5f ? seed_pulse() : 0.0f,
+            red,
         };
         bool changed = false;
-        for (int i = 0; i < 3; ++i) {
+        for (int i = 0; i < 4; ++i) {
             if (fabsf(state[i] - idle_state[i]) > 0.004f) {
                 idle_state[i] = state[i];
                 changed = true;
@@ -1054,7 +1070,7 @@ protected:
         if (changed)
             repaint();
     }
-    float idle_state[3] = { -1.0f, -1.0f, -1.0f };
+    float idle_state[4] = { -1.0f, -1.0f, -1.0f, -1.0f };
 
     bool synced() const { return values[G2_TIME_SYNC] > 0.5f; }
 
