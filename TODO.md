@@ -29,6 +29,7 @@
 - [ ] Macro 2: review and test (user): every model by ear in Reaper, panel, MIDI, automation, save/reload; check the Harmonics/Timbre/Morph hints against the manual
 - [ ] Macro 2: confirm the Level and Trigger input scaling against the hardware (assumed from the calibration defaults; see docs/macro2.md)
 - [ ] Macro 2 polyphony: gain staging (four voices already reach the safety clip), stealing with a fade, sustain pedal, per-voice random seeds
+- [ ] Macro 2: a small settings panel for polyphony (voices, stealing, gain, maybe per-voice spread), instead of more strip boxes
 - [ ] Macro 2: load user wavetables and six-op patch banks (the hardware's data transfer)
 
 ## Future plugins

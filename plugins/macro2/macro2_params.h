@@ -24,7 +24,7 @@ enum m2_param {
     M2_NAVIGATION,      // both buttons: step through all 24 models
     // Plugin-only.
     M2_VOICES,          // 1..M2_MAX_VOICES
-    M2_OUT_AUX,         // 0 = OUT only, 1 = AUX only
+    M2_OUT_AUX,         // Mix: 0 = OUT only, 1 = AUX only
     M2_MIDI_TRIGGER,    // MIDI notes fire the trigger input
     M2_MIDI_LEVEL,      // MIDI velocity is the level input while a note is held
     // Input jacks, in volts (-5..+5). 0 V exactly is "nothing patched",
@@ -39,6 +39,9 @@ enum m2_param {
     M2_TRIGGER_CV,
     M2_LEVEL_CV,
     M2_VOCT_CV,
+    // Output section (plugin-only, where the OUT and AUX jacks were).
+    M2_SPREAD,          // 0 = both channels get the Mix; 1 = left OUT, right AUX
+    M2_OUTPUT_LEVEL,    // attenuator, 1 = the module's level; gain = v^2
     M2_PARAM_COUNT
 };
 

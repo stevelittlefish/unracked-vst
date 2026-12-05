@@ -186,6 +186,8 @@ protected:
         case M2_TRIGGER_CV:   jack(p, "Trigger", "trigger_cv");        break;
         case M2_LEVEL_CV:     jack(p, "Level CV", "level_cv");         break;
         case M2_VOCT_CV:      jack(p, "V/Oct CV", "voct_cv");          break;
+        case M2_SPREAD: p.name = "Spread"; p.symbol = "spread"; p.ranges.def = 0.0f; break;
+        case M2_OUTPUT_LEVEL: p.name = "Output Level"; p.symbol = "output_level"; p.ranges.def = 1.0f; break;
         }
     }
 
@@ -427,8 +429,8 @@ private:
         const float trigger_jack = values[M2_TRIGGER_CV] * M2_CV_TRIGGER;
         const float level_jack = values[M2_LEVEL_CV] * M2_CV_LEVEL;
 
-        const float mix = values[M2_OUT_AUX];
-        float out[M2_BLOCK] = {};
+        float sum_out[M2_BLOCK] = {};
+        float sum_aux[M2_BLOCK] = {};
 
         for (int i = 0; i < voice_count; ++i) {
             m2_voice* v = &voices[i];
@@ -465,15 +467,33 @@ private:
 
             // The DAC inverts: Plaits writes its output negated (voice.h).
             for (int s = 0; s < M2_BLOCK; ++s) {
-                const float o = frames[s].out / -32768.0f;
-                const float a = frames[s].aux / -32768.0f;
-                out[s] += o + (a - o) * mix;
+                sum_out[s] += frames[s].out / -32768.0f;
+                sum_aux[s] += frames[s].aux / -32768.0f;
             }
         }
         shared.active_model.store(voices[last_voice].voice->active_engine(),
                                   std::memory_order_relaxed);
 
-        float* blk[2] = { out, out };
+        // Output section: each channel sits somewhere between OUT and
+        // AUX. Mix is the centre; Spread moves left towards OUT and
+        // right towards AUX (full: left OUT, right AUX, as patching both
+        // jacks). Level is an attenuator with an audio taper, ramped
+        // over the block.
+        const float mix = values[M2_OUT_AUX];
+        const float spread = values[M2_SPREAD];
+        const float pos_l = mix * (1.0f - spread);
+        const float pos_r = mix + (1.0f - mix) * spread;
+        const float gain = values[M2_OUTPUT_LEVEL] * values[M2_OUTPUT_LEVEL];
+        float out_l[M2_BLOCK], out_r[M2_BLOCK];
+        for (int s = 0; s < M2_BLOCK; ++s) {
+            const float g = out_gain + (gain - out_gain) * (float)(s + 1) / (float)M2_BLOCK;
+            const float o = sum_out[s], a = sum_aux[s];
+            out_l[s] = (o + (a - o) * pos_l) * g;
+            out_r[s] = (o + (a - o) * pos_r) * g;
+        }
+        out_gain = gain;
+
+        float* blk[2] = { out_l, out_r };
         const int n = mb_resampler_process(&up, (const float* const*)blk, M2_BLOCK,
                                            host_tmp, host_tmp_cap);
         // Several voices can sum past full scale, and the resampler can
@@ -496,6 +516,7 @@ private:
     int stack[128];
     int stack_len = 0;
     float bend = 0.0f;
+    float out_gain = 1.0f;     // Output Level gain at the end of the last block
     mb_arena dsp_arena;
 
     mb_arena io_arena;

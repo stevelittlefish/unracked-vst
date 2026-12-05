@@ -83,7 +83,7 @@ workarounds.
 | Macro 2 | Plaits, firmware 1.2 (all 24 models, three banks); instrument only (no audio input) | User, 2026-12-05 |
 | Macro 2 MIDI | A note sets V/oct (C4 = 0 V, summed with the jack) and fires Trigger; velocity is the Level input while the note is held. Each is a switch (MIDI Trigger, MIDI Level), on by default; both off, the plugin drones like the unpatched module. Pitch bend ±2 semitones | 2026-12-05 |
 | Macro 2 voices | Polyphonic by design, default 1 voice (the module): a Voices setting (1–8), each voice a whole Plaits voice, knobs shared. Real polyphony work (gain staging, voice stealing, sustain) comes later | User, 2026-12-05 |
-| Macro 2 outputs | One stereo output; a mix setting blends OUT and AUX (default OUT only) | User, 2026-12-05 |
+| Macro 2 outputs | One stereo output. An output section replaces the OUT and AUX jacks: Mix (OUT to AUX, the image's centre), Spread (0 = the Mix on both channels; full = left OUT, right AUX, as patching both jacks) and an Output Level attenuator (strip box, audio taper, 0 dB max). Defaults: OUT only, mono, 0 dB | User, 2026-12-05 |
 | Macro 2 rate | Plaits runs at 47872.34 Hz, the hardware's real rate (its tuning assumes it), blocks of 12, resampled to the host | 2026-12-05 |
 | Licence | Closed for now, open source planned | Upstream MI code is MIT (check each module) |
 

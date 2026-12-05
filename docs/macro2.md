@@ -82,6 +82,21 @@ attenuverters).
   oldest playing one. Gain staging, stealing and sustain are still to
   do (TODO.md).
 
+## Output section
+
+The OUT and AUX jacks are replaced by two knobs, and the strip has a
+level box:
+
+- **Mix**: OUT to AUX; the centre of the stereo image.
+- **Spread**: at 0 both channels get the Mix (mono). Raising it moves
+  the left channel towards OUT and the right towards AUX; at full, left
+  is OUT and right is AUX whatever the Mix, as patching both jacks to a
+  stereo input.
+- **Output Level**: an attenuator, gain = value squared (half is
+  -12 dB), ramped per block. Full is the module's own level.
+
+Defaults (OUT only, mono, 0 dB) sound as the module's OUT jack.
+
 ## Panel
 
 Hole positions are from `plaits/hardware_design/panel/plaits_v50.ai`
