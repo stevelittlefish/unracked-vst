@@ -28,7 +28,8 @@
 
 ## Future plugins
 
-- [ ] **Granular 1** (Clouds)
+- [ ] **Granular 1** (Clouds): v1 is the original Clouds
+- [ ] Granular 1: Monsoon mode, after v1
 - [ ] **Resonator** (Rings)
 - [ ] **Physical Synth** (Elements)
 - [ ] Optional helper modulation module (toggled on/off) to feed the CV inputs; idea: a "mini Tides", one channel per modulation input (low priority)

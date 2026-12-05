@@ -74,6 +74,7 @@ workarounds.
 | Time Sync | Granular 2 plugin-only toggle (lit SYNC label left of TIME): the Time knob steps through note values (1/32 to 4 bars) held at the host tempo; clamps to the recording's length; off in delay and oscillator modes | User, 2026-12-05 |
 | Hardware knobs | Plugin parameters go through the hardware's pot laws, smoothing and hysteresis (from each module's `cv_reader`) | Hidden hardware settings and button combos become plain parameters (e.g. Granular 2's Seed Lock) |
 | Panels | Drawn in code with NanoVG, controls at the hardware's hole positions (from Mutable's panel drawing in `references/eurorack/*/hardware_design/panel`, CC-BY-SA); our own artwork in the module's style, no Mutable names or logos; our name and logo in the title and footer strips; resizable, aspect locked | User wants faithful panels (2026-12-05). The layout is taken, never the artwork |
+| Granular 1 | v1 is Clouds as the original firmware; a Monsoon mode comes later beside it | User, 2026-12-05 |
 | Licence | Closed for now, open source planned | Upstream MI code is MIT (check each module) |
 
 ## Reference projects
