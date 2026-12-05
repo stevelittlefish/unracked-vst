@@ -21,6 +21,7 @@ add_executable(test_resample tests/test_resample.cpp)
 target_link_libraries(test_resample mb_common)
 add_test(NAME resample COMMAND test_resample)
 
+add_subdirectory(plugins/granular1)
 add_subdirectory(plugins/granular2)
 
 # Offline CLAP host for tests (see tests/clap_render.cpp).

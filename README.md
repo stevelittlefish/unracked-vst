@@ -8,14 +8,14 @@ suck a dick.
 
 ## Status
 
-Granular 2 runs the Beads DSP as VST3 and CLAP (all quality modes, MIDI-pitched oscillator), with host parameters but no panel yet. Works in Reaper on Linux. See [TODO.md](TODO.md) for the plan.
+Granular 2 (Beads) and Granular 1 (Clouds) build as VST3 and CLAP with their own panels. Granular 2 works in Reaper on Linux; Granular 1 is new and not yet tried in Reaper. See [TODO.md](TODO.md) for the plan.
 
 ## Plugins
 
 | Plugin | Module | Status |
 |---|---|---|
-| Granular 2 | Beads (granular texture synthesizer) | Planned, first plugin |
-| Granular 1 | Clouds (granular texture processor) | Future |
+| Granular 2 | Beads (granular texture synthesizer) | Working: DSP, panel |
+| Granular 1 | Clouds (granular texture processor) | v1: DSP, panel; Monsoon mode later |
 | Resonator | Rings (resonator) | Future |
 | Physical Synth | Elements (modal synthesis voice) | Future |
 

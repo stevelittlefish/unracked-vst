@@ -4,7 +4,8 @@
 |---|---|---|---|---|
 | DPF (with pugl) | `third_party/dpf/` | `4238e1c7` (`main`, 2025-10-23; pugl `5e2621d`) | ISC | Two, below |
 | Beads (`dsp/`, `resources.*`) | `third_party/eurorack/beads/` | eurorack `f4cfa76` | MIT | — |
-| stmlib (`dsp/`, `utils/`, `stmlib.h`) | `third_party/eurorack/stmlib/` | stmlib `e3bd7c9` (2023-05-30) | MIT; checked no GPL in the copied parts | — |
+| Clouds (`dsp/`, `resources.*`, `drivers/debug_pin.h`) | `third_party/eurorack/clouds/` | eurorack `f4cfa76` | MIT | Two, below |
+| stmlib (`dsp/`, `fft/shy_fft.h`, `utils/`, `stmlib.h`) | `third_party/eurorack/stmlib/` | stmlib `e3bd7c9` (2023-05-30) | MIT; checked no GPL in the copied parts | — |
 
 Code is copied from `references/eurorack` (see
 [references/README.md](../references/README.md)), not pulled in as a
@@ -21,9 +22,14 @@ stmlib is a submodule of eurorack; `references/pull.sh` checks it out.
 
 `third_party/eurorack/CMakeLists.txt` builds it with `TEST` defined, which
 selects stmlib's portable code instead of ARM assembly. `TEST` also
-enables debug `printf` calls in Beads (e.g. grain stealing in
+enables debug `printf` calls in Beads and Clouds (e.g. grain stealing in
 `wavetable_granular_player.h`); `third_party/eurorack/mb_shim.h` is
-force-included to compile them out, so no upstream file is edited.
+force-included to compile them out.
+
+Clouds is built with `-fwrapv`: its looping player shifts signed
+integers past their range, which wraps on the hardware's ARM core but is
+undefined in C++ (found with UBSan). `-fwrapv` makes GCC wrap the same
+way without editing the source.
 
 ## Patches
 
@@ -38,3 +44,19 @@ force-included to compile them out, so no upstream file is edited.
   only allows `clap_host_latency::changed` during `activate`; DPF noticed
   the latency set in a plugin's `activate()` only later and reported it
   from process/main-thread callbacks, failing clap-validator.
+- **Clouds: `Window::Start` resets `done_`** (`clouds/dsp/window.h`,
+  marked `MUTABUBBLE PATCH`). The line was there twice; in 2023 two
+  clean-ups (`fbb53ba`, `0e3756f`) each removed one copy, and merging
+  them (`d1d8839`) lost both. Without it no window ever starts, so the
+  pitch shifter / time stretcher mode is silent. The shipped firmware has
+  the line; we put one back.
+- **Clouds: correlator shift by 32** (`clouds/dsp/correlator.cc`, marked
+  `MUTABUBBLE PATCH`). `x >> (32 - offset_bits)` with `offset_bits == 0`
+  shifts by 32: 0 on ARM, undefined in C++ (x86 leaves `x` unchanged,
+  which corrupts the stretch mode's correlation search). Guarded to give
+  0, as on the hardware.
+
+Known upstream quirk, handled in our wrapper rather than patched: at
+Dry/Wet exactly 1, `GranularProcessor::Process` reads one element past
+`lut_xfade_in`/`lut_xfade_out` (harmless on the hardware, which reads the
+next table). Granular 1 keeps Dry/Wet just under 1.

@@ -28,7 +28,10 @@
 
 ## Future plugins
 
-- [ ] **Granular 1** (Clouds): v1 is the original Clouds
+- [x] **Granular 1** (Clouds) v1: DSP at 32 kHz (all four modes, all four qualities), panel from the hardware drawing, LEDs and Blend button as the hardware, MIDI as trigger and V/oct
+- [ ] Granular 1: test in Reaper (user)
+- [ ] Granular 1: Load/Save button (the hardware's four sample-memory slots; tie in with saving the buffer in the plugin state)
+- [ ] Granular 1: freeze gate, trigger and CV jacks once the modulation helper exists
 - [ ] Granular 1: Monsoon mode, after v1
 - [ ] **Resonator** (Rings)
 - [ ] **Physical Synth** (Elements)

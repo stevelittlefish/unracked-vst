@@ -25,3 +25,19 @@ target_compile_options(eurorack_beads PRIVATE -w)
 target_compile_options(eurorack_beads PUBLIC
   -include ${CMAKE_CURRENT_SOURCE_DIR}/mb_shim.h)
 target_compile_options(eurorack_stmlib PRIVATE -w)
+
+add_library(eurorack_clouds STATIC
+  clouds/dsp/correlator.cc
+  clouds/dsp/granular_processor.cc
+  clouds/dsp/mu_law.cc
+  clouds/dsp/pvoc/frame_transformation.cc
+  clouds/dsp/pvoc/phase_vocoder.cc
+  clouds/dsp/pvoc/stft.cc
+  clouds/resources.cc)
+target_link_libraries(eurorack_clouds PUBLIC eurorack_stmlib)
+set_target_properties(eurorack_clouds PROPERTIES POSITION_INDEPENDENT_CODE ON)
+# -fwrapv: Clouds relies on signed shifts wrapping, as they do on ARM
+# (docs/upstream.md).
+target_compile_options(eurorack_clouds PRIVATE -w -fwrapv)
+target_compile_options(eurorack_clouds PUBLIC
+  -include ${CMAKE_CURRENT_SOURCE_DIR}/mb_shim.h)

@@ -13,6 +13,7 @@
 #include "stmlib/dsp/hysteresis_filter.h"
 
 #include "mb_arena.h"
+#include "mb_fifo.h"
 #include "mb_resample.h"
 
 #include "granular2_params.h"
@@ -81,31 +82,6 @@ static const int G2_RATE_COUNT = 3;
 static const float g2_rates[G2_RATE_COUNT] = { 24000.0f, 32000.0f, 48000.0f };
 // Silence after a mode change, in Beads blocks, as the hardware does.
 static const int G2_TRANSITION_BLOCKS = 4000 / 4;
-
-struct g2_fifo {
-    float* ch[2];
-    int len;
-    int cap;
-};
-
-static void g2_fifo_push(g2_fifo* f, float* const src[2], int n)
-{
-    if (f->len + n > f->cap)
-        n = f->cap - f->len;
-    for (int c = 0; c < 2; ++c)
-        memcpy(f->ch[c] + f->len, src[c], n * sizeof(float));
-    f->len += n;
-}
-
-static void g2_fifo_pop(g2_fifo* f, float* const dst[2], int n)
-{
-    for (int c = 0; c < 2; ++c) {
-        if (dst)
-            memcpy(dst[c], f->ch[c], n * sizeof(float));
-        memmove(f->ch[c], f->ch[c] + n, (f->len - n) * sizeof(float));
-    }
-    f->len -= n;
-}
 
 class Granular2 : public Plugin {
 public:
@@ -317,9 +293,9 @@ protected:
         if (resample) {
             int n = mb_resampler_process(&down[r], (const float* const*)in_ptrs,
                                          (int)frames, mid, mid_cap);
-            g2_fifo_push(&in_fifo, mid, n);
+            mb_fifo_push(&in_fifo, mid, n);
         } else {
-            g2_fifo_push(&in_fifo, in_ptrs, (int)frames);
+            mb_fifo_push(&in_fifo, in_ptrs, (int)frames);
         }
 
         // Beads, a hardware-sized block at a time.
@@ -329,20 +305,20 @@ protected:
             blk[0] = l;
             blk[1] = rr;
             process_block(in_fifo.ch, blk);
-            g2_fifo_pop(&in_fifo, NULL, block_size);
+            mb_fifo_pop(&in_fifo, NULL, block_size);
             if (resample) {
                 int n = mb_resampler_process(&up[r], (const float* const*)blk,
                                              block_size, host_tmp, host_tmp_cap);
-                g2_fifo_push(&out_fifo, host_tmp, n);
+                mb_fifo_push(&out_fifo, host_tmp, n);
             } else {
-                g2_fifo_push(&out_fifo, blk, block_size);
+                mb_fifo_push(&out_fifo, blk, block_size);
             }
         }
 
         // Back to the host. The FIFO was primed with the latency, so it
         // only runs short if something has gone wrong; pad with silence.
         int have = std::min((int)frames, out_fifo.len);
-        g2_fifo_pop(&out_fifo, outputs, have);
+        mb_fifo_pop(&out_fifo, outputs, have);
         for (int c = 0; c < 2; ++c)
             for (uint32_t i = have; i < frames; ++i)
                 outputs[c][i] = 0.0f;
@@ -396,7 +372,7 @@ private:
         float* zero[2] = { host_tmp[0], host_tmp[1] };
         for (int c = 0; c < 2; ++c)
             memset(host_tmp[c], 0, sizeof(float) * latency);
-        g2_fifo_push(&out_fifo, zero, latency);
+        mb_fifo_push(&out_fifo, zero, latency);
 
         transition_blocks = G2_TRANSITION_BLOCKS;
         configured_media = media;
@@ -515,8 +491,8 @@ private:
     int mid_cap = 0;
     float* host_tmp[2];
     int host_tmp_cap = 0;
-    g2_fifo in_fifo;
-    g2_fifo out_fifo;
+    mb_fifo in_fifo;
+    mb_fifo out_fifo;
 
     int configured_media = -1;
     int configured_mode = -1;

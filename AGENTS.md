@@ -75,6 +75,9 @@ workarounds.
 | Hardware knobs | Plugin parameters go through the hardware's pot laws, smoothing and hysteresis (from each module's `cv_reader`) | Hidden hardware settings and button combos become plain parameters (e.g. Granular 2's Seed Lock) |
 | Panels | Drawn in code with NanoVG, controls at the hardware's hole positions (from Mutable's panel drawing in `references/eurorack/*/hardware_design/panel`, CC-BY-SA); our own artwork in the module's style, no Mutable names or logos; our name and logo in the title and footer strips; resizable, aspect locked | User wants faithful panels (2026-12-05). The layout is taken, never the artwork |
 | Granular 1 | v1 is Clouds as the original firmware; a Monsoon mode comes later beside it | User, 2026-12-05 |
+| Granular 1 I/O | Stereo audio effect that also takes MIDI: a note fires the trigger input and sets V/oct (C4 = 0, held after release) | 2026-12-05 |
+| Granular 1 Blend | Dry/wet, stereo spread, feedback and reverb are four automatable parameters; the panel's Blend knob and button select and edit one at a time, as the hardware (no knob pickup needed: the knob jumps to the selected value) | User, 2026-12-05 |
+| Granular 1 hidden settings | Playback mode (the hardware's long-press secret) is a plain parameter with a selector in the strip under the jacks; quality and mode also on the Blend button's long presses and right-click menu | 2026-12-05 |
 | Licence | Closed for now, open source planned | Upstream MI code is MIT (check each module) |
 
 ## Reference projects
