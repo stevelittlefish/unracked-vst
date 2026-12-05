@@ -105,8 +105,8 @@ static const m2_control m2_controls[] = {
     { M2_JACK, M2_ACT_PARAM, M2_LEVEL_CV,      53.48f, 314.91f, 9.6f, "Level CV: opens the low-pass gate; also the accent" },
     { M2_JACK, M2_ACT_PARAM, M2_VOCT_CV,       85.93f, 314.91f, 9.6f, "V/Oct CV, 1 V/oct, added to the MIDI note" },
     // Output section, where the OUT and AUX jacks are (not on the hardware).
-    { M2_KNOB_SMALL, M2_ACT_PARAM, M2_OUT_AUX, 118.37f, 314.91f, 8.6f, "Mix: Out to Aux (the centre of the stereo image)" },
-    { M2_KNOB_SMALL, M2_ACT_PARAM, M2_SPREAD,  150.82f, 314.91f, 8.6f, "Spread: 0 both channels get the Mix; full, left Out and right Aux" },
+    { M2_KNOB_SMALL, M2_ACT_PARAM, M2_OUT_AUX,      118.37f, 314.91f, 8.6f, "Mix: crossfades from Out to Aux" },
+    { M2_KNOB_SMALL, M2_ACT_PARAM, M2_OUTPUT_LEVEL, 150.82f, 314.91f, 8.6f, "Volume: the output level; full is the module's own level" },
 
     // MIDI switches under the jacks they drive (not on the hardware).
     { M2_LIT_LABEL, M2_ACT_TOGGLE, M2_MIDI_TRIGGER, 21.03f, 328.0f, 6.0f, "MIDI notes fire the Trigger input (off: Trigger is only its jack)" },
@@ -114,7 +114,7 @@ static const m2_control m2_controls[] = {
 
     // Plugin-only settings, in the strip under the jacks.
     { M2_VALUE_BOX, M2_ACT_PARAM, M2_VOICES,     18.5f, M2_STRIP_Y, M2_BOX_HALF, "Voices: 1 is the module; more play chords, one Plaits voice each" },
-    { M2_VALUE_BOX, M2_ACT_PARAM, M2_OUTPUT_LEVEL, 45.5f, M2_STRIP_Y, M2_BOX_HALF, "Output level: an attenuator; full is the module's level" },
+    { M2_VALUE_BOX, M2_ACT_PARAM, M2_SPREAD,     45.5f, M2_STRIP_Y, M2_BOX_HALF, "Stereo: fades from the Mix on both channels to left Out, right Aux (full: the Mix knob does nothing)" },
     { M2_VALUE_BOX, M2_ACT_PARAM, M2_RANGE,      72.5f, M2_STRIP_Y, M2_BOX_HALF, "Frequency range (the hardware's right button + Frequency)" },
     { M2_VALUE_BOX, M2_ACT_PARAM, M2_FINE_TUNE,  99.5f, M2_STRIP_Y, M2_BOX_HALF, "Fine tune, in the octaves range (the hardware's right button + Harmonics)" },
     { M2_VALUE_BOX, M2_ACT_PARAM, M2_DECAY,     126.5f, M2_STRIP_Y, M2_BOX_HALF, "Decay of the low-pass gate and envelope (the hardware's left button + Morph)" },
@@ -406,7 +406,10 @@ protected:
         label(53.48f, 297.0f, "LEVEL", 7.0f);
         label(85.93f, 297.0f, "V/OCT", 7.0f);
         label(118.37f, 297.0f, "MIX", 7.0f, Color(240, 240, 240));
-        label(150.82f, 297.0f, "SPREAD", 7.0f, Color(240, 240, 240));
+        label(150.82f, 297.0f, "VOLUME", 7.0f, Color(240, 240, 240));
+        // The Mix knob's ends, as the attenuverters' - and +.
+        label(108.6f, 304.5f, "OUT", 4.2f, Color(240, 240, 240));
+        label(128.1f, 304.5f, "AUX", 4.2f, Color(240, 240, 240));
         dotted(31.0f, 314.91f, 43.5f, 314.91f);
     }
 
@@ -463,9 +466,9 @@ protected:
         case M2_VOICES:
             snprintf(t, sizeof(t), "%d VOICE%s", (int)v, (int)v == 1 ? "" : "S");
             break;
-        case M2_OUTPUT_LEVEL:
-            if (v < 0.001f) snprintf(t, sizeof(t), "OUT OFF");
-            else snprintf(t, sizeof(t), "OUT %.1f dB", 40.0f * log10f(v));
+        case M2_SPREAD:
+            if (v < 0.005f) snprintf(t, sizeof(t), "MONO");
+            else snprintf(t, sizeof(t), "STEREO %.0f%%", v * 100.0f);
             break;
         case M2_RANGE: {
             int r = (int)v;
@@ -490,6 +493,13 @@ protected:
         roundedRect(c->x - c->r, c->y - 3.2f, c->r * 2.0f, 6.4f, 1.5f);
         fillColor(dragging == c ? Color(190, 190, 188) : Color(208, 208, 206));
         fill();
+        if (c->param == M2_SPREAD && v > 0.0f) {
+            // A slider: the box fills with the amount.
+            beginPath();
+            roundedRect(c->x - c->r, c->y - 3.2f, c->r * 2.0f * v, 6.4f, 1.5f);
+            fillColor(Color(170, 196, 214));
+            fill();
+        }
         fontFaceId(font_bold);
         fontSize(4.0f);
         textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
@@ -805,10 +815,17 @@ protected:
                 hint = buf;
             } else if (c->param == M2_OUT_AUX) {
                 const float v = values[M2_OUT_AUX];
-                snprintf(buf, sizeof(buf), "Mix  Out %.0f%%, Aux %.0f%%", (1.0f - v) * 100.0f, v * 100.0f);
+                if (values[M2_SPREAD] >= 0.999f)
+                    snprintf(buf, sizeof(buf), "Mix: no effect while Stereo is full (left Out, right Aux)");
+                else
+                    snprintf(buf, sizeof(buf), "Mix  Out %.0f%%, Aux %.0f%%", (1.0f - v) * 100.0f, v * 100.0f);
                 hint = buf;
-            } else if (c->param == M2_SPREAD) {
-                snprintf(buf, sizeof(buf), "%s  %.0f%%", c->hint, values[M2_SPREAD] * 100.0f);
+            } else if (c->param == M2_OUTPUT_LEVEL) {
+                const float v = values[M2_OUTPUT_LEVEL];
+                if (v < 0.001f)
+                    snprintf(buf, sizeof(buf), "Volume  off");
+                else
+                    snprintf(buf, sizeof(buf), "Volume  %.1f dB", 40.0f * log10f(v));
                 hint = buf;
             } else if (c->kind == M2_KNOB_SMALL) {
                 snprintf(buf, sizeof(buf), "%s  %+.0f%%", c->hint, (values[c->param] * 2.0f - 1.0f) * 100.0f);
@@ -1169,8 +1186,8 @@ protected:
             break;
         case M2_SPREAD:
             mb_menu_add(&menu, "Stereo: left Out, right Aux", 1.0f);
-            mb_menu_add(&menu, "Half", 0.5f);
-            mb_menu_add(&menu, "Mono: the Mix on both", 0.0f);
+            mb_menu_add(&menu, "Half way", 0.5f);
+            mb_menu_add(&menu, "Mono: the Mix on both channels", 0.0f);
             break;
         case M2_OUTPUT_LEVEL:
             mb_menu_add(&menu, "0 dB (the module)", 1.0f);

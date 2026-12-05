@@ -186,8 +186,8 @@ protected:
         case M2_TRIGGER_CV:   jack(p, "Trigger", "trigger_cv");        break;
         case M2_LEVEL_CV:     jack(p, "Level CV", "level_cv");         break;
         case M2_VOCT_CV:      jack(p, "V/Oct CV", "voct_cv");          break;
-        case M2_SPREAD: p.name = "Spread"; p.symbol = "spread"; p.ranges.def = 0.0f; break;
-        case M2_OUTPUT_LEVEL: p.name = "Output Level"; p.symbol = "output_level"; p.ranges.def = 1.0f; break;
+        case M2_SPREAD: p.name = "Stereo"; p.symbol = "spread"; p.ranges.def = 0.0f; break;
+        case M2_OUTPUT_LEVEL: p.name = "Volume"; p.symbol = "output_level"; p.ranges.def = 1.0f; break;
         }
     }
 

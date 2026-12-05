@@ -85,17 +85,17 @@ attenuverters).
 ## Output section
 
 The OUT and AUX jacks are replaced by two knobs, and the strip has a
-level box:
+slider:
 
-- **Mix**: OUT to AUX; the centre of the stereo image.
-- **Spread**: at 0 both channels get the Mix (mono). Raising it moves
-  the left channel towards OUT and the right towards AUX; at full, left
-  is OUT and right is AUX whatever the Mix, as patching both jacks to a
-  stereo input.
-- **Output Level**: an attenuator, gain = value squared (half is
+- **Mix** (knob): crossfades from OUT to AUX.
+- **Volume** (knob): an attenuator, gain = value squared (half is
   -12 dB), ramped per block. Full is the module's own level.
+- **Stereo** (strip slider): fades from the Mix on both channels (mono)
+  to left OUT, right AUX, as patching both jacks to a stereo input. At
+  full the Mix knob does nothing; its hint says so.
 
-Defaults (OUT only, mono, 0 dB) sound as the module's OUT jack.
+Defaults (OUT only, mono, 0 dB) sound as the module's OUT jack. The
+parameters keep their symbols (`out_aux`, `spread`, `output_level`).
 
 ## Panel
 
