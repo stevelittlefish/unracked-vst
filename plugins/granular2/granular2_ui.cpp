@@ -482,9 +482,13 @@ protected:
                 on = Color(g2_quality_rgb[q][0], g2_quality_rgb[q][1], g2_quality_rgb[q][2]);
                 level = sh ? sh->reserve.load(std::memory_order_relaxed) : 1.0f;
             } else if (c->y > 290.0f && sh) {
-                // VU, as the hardware: 192 * level^2 of 255, full above 0 dBFS.
+                // VU, as the hardware.
                 const float p = sh->input_peak.load(std::memory_order_relaxed);
-                level = p >= 1.0f ? 1.0f : 0.75f * p * p;
+                // Hardware: intensity 192 * p^2 (255 at clip), then the
+                // white-LED PWM law (drivers/leds.cc): 64 + intensity / 2
+                // once lit, so a quiet signal still shows at a quarter.
+                const int i = p >= 1.0f ? 255 : (int)(192.0f * p * p);
+                level = i > 0 ? (64 + (i >> 1)) / 255.0f : 0.0f;
                 on = Color(255, 255, 248);   // white, as on the hardware
             }
             draw_led(c->x, c->y, c->r, on, level);
