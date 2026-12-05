@@ -14,6 +14,8 @@
 
 #include "granular2_params.h"
 #include "fish_logo_png.h"
+#include "font_bold_ttf.h"
+#include "font_regular_ttf.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -108,7 +110,7 @@ static const int G2_CONTROL_COUNT = (int)(sizeof(g2_controls) / sizeof(g2_contro
 // The granular/oscillator switch, in the title strip (the hardware
 // switches by itself when nothing is patched in; a plugin always has
 // an input, so it gets a switch).
-static const float G2_MODE_X = 150.0f, G2_MODE_Y = 13.0f, G2_MODE_W = 34.0f, G2_MODE_H = 9.0f;
+static const float G2_MODE_X = 140.0f, G2_MODE_Y = 13.0f, G2_MODE_W = 31.0f, G2_MODE_H = 8.5f;
 
 // Quality colours, from the hardware's media LED palette (ui.cc), by
 // quality index (dirty tape, clean tape, vintage digital, digital).
@@ -131,16 +133,20 @@ public:
     {
         for (int i = 0; i < G2_PARAM_COUNT; ++i)
             values[i] = 0.0f;
-        loadSharedResources();
-        font = findFont(NANOVG_DEJAVU_SANS_TTF);
+        // Bold condensed for the panel's labels (the module uses a bold
+        // DIN-like face), regular for the title and hints.
+        font_bold = createFontFromMemory("bold", g2_font_bold_ttf, g2_font_bold_ttf_size, false);
+        font = createFontFromMemory("regular", g2_font_regular_ttf, g2_font_regular_ttf_size, false);
         logo = createImageFromMemory((const uchar*)g2_fish_logo_png,
                                      g2_fish_logo_png_size, IMAGE_GENERATE_MIPMAPS);
 
         const double scale = getScaleFactor();
         const uint w = (uint)(G2_PANEL_W * G2_UI_SCALE * scale);
         const uint h = (uint)(G2_PANEL_H * G2_UI_SCALE * scale);
+        // Keep the aspect, but don't let DPF scale the drawing: we scale
+        // it ourselves from the window width, and mouse positions match.
         setGeometryConstraints((uint)(G2_PANEL_W * 1.2f * scale),
-                               (uint)(G2_PANEL_H * 1.2f * scale), true, true);
+                               (uint)(G2_PANEL_H * 1.2f * scale), true, false);
         if (scale != 1.0)
             setSize(w, h);
     }
@@ -224,11 +230,11 @@ protected:
         stroke();
 
         // Title: our logo and name where the module has its own.
-        draw_logo(44.0f, 4.0f, 22.0f);
+        draw_logo(43.0f, 5.5f, 21.0f);
         fillColor(Color(35, 31, 32));
         textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
-        fontSize(15.0f);
-        text(70.0f, 13.0f, "Granular 2", NULL);
+        fontSize(13.5f);
+        text(68.0f, 13.0f, "Granular 2", NULL);
 
         // Footer rule and maker.
         beginPath();
@@ -261,12 +267,12 @@ protected:
 
     void label(float x, float y, const char* t, float size = 7.6f, Color c = Color(35, 31, 32))
     {
+        fontFaceId(font_bold);
         fontSize(size);
         textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
         fillColor(c);
-        // A faint double strike stands in for the panel's bold face.
         text(x, y, t, NULL);
-        text(x + 0.18f, y, t, NULL);
+        fontFaceId(font);
     }
 
     void dotted(float x0, float y0, float x1, float y1)
@@ -347,7 +353,7 @@ protected:
         label(68.72f, 200.0f, "SIZE");
         label(131.67f, 200.0f, "SHAPE");
         label(91.0f, 204.0f, "\xe2\x88\x9e", 7.0f, Color(90, 90, 90));        // infinity
-        label(181.17f, 252.5f, "DENSITY", 7.0f);
+        label(181.17f, 255.0f, "DENSITY", 7.0f);
         label(19.22f, 295.5f, "IN L", 7.0f);
         label(51.61f, 295.5f, "IN R", 7.0f);
         label(84.00f, 295.5f, "FREEZE", 7.0f);
@@ -367,7 +373,7 @@ protected:
         // Mix pills.
         pill(19.22f, 176.0f, 205.0f, Color(3, 163, 172));
         pill(181.17f, 176.0f, 205.0f, Color(230, 160, 18));
-        pill(181.17f, 221.0f, 251.0f, Color(219, 40, 93));
+        pill(181.17f, 221.0f, 248.5f, Color(219, 40, 93));
         // ...and the assign destinations under the assign button.
         dotted(19.22f, 226.0f, 19.22f, 244.0f);
         label(12.5f, 250.0f, "\xe2\x86\xba", 7.0f, Color(3, 163, 172));       // feedback
@@ -787,6 +793,7 @@ private:
 
     float values[G2_PARAM_COUNT];
     FontId font = -1;
+    FontId font_bold = -1;
     NanoImage logo;
 
     const g2_control* hovered = NULL;
