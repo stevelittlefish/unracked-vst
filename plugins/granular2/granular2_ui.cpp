@@ -651,7 +651,7 @@ protected:
 
         // Right click on Seed toggles the latch (the hardware uses a long
         // press; the user chose right click, 2026-12-05).
-        if (ev.button == 3 && ev.press) {
+        if (ev.button == kMouseButtonRight && ev.press) {
             const g2_control* c = hit(px, py);
             if (c && c->action == G2_ACT_SEED) {
                 tap_param(G2_SEED_LOCK, values[G2_SEED_LOCK] > 0.5f ? 0.0f : 1.0f);
@@ -660,7 +660,7 @@ protected:
             }
             return false;
         }
-        if (ev.button != 1)
+        if (ev.button != kMouseButtonLeft)
             return false;
 
         if (!ev.press) {
