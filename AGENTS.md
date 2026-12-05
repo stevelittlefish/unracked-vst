@@ -40,9 +40,10 @@ workarounds.
   the decision in the table below.
 - **Thin platform layer** for windowing and anything OS-specific, so
   Windows and macOS remain possible.
-- **Keep upstream DSP pristine.** Don't edit vendored Mutable code;
-  patch around it, or keep a clearly marked, minimal patch and note it
-  in [docs/upstream.md](docs/upstream.md).
+- **Copied DSP stays close to upstream.** Mutable code is copied into
+  `third_party/eurorack/` (same paths as upstream, MIT licence beside
+  it). Change it only when needed, keep changes minimal and marked, and
+  record each one in [docs/upstream.md](docs/upstream.md).
 - **Licences are tracked.** Every vendored file's licence is recorded;
   nothing GPL goes into a plugin without asking the user.
 
@@ -63,9 +64,21 @@ workarounds.
 | Build | CMake, wrapped by `build_and_run.sh` | User shouldn't need to think about it; keep CMakeLists flat |
 | Platforms | Linux first; Windows/macOS later | |
 | Plugin formats | TBD | No AAX, ever |
-| DSP source | Mutable Instruments `eurorack` repo | Vendored as git submodule, pinned to a commit |
+| DSP source | Mutable Instruments `eurorack` repo | Copied (not a submodule) into `third_party/eurorack/`, upstream commit recorded in docs/upstream.md (user, 2026-12-05) |
 | First plugin | Granular 2, based on Beads | User, 2026-12-05 |
 | Licence | Closed for now, open source planned | Upstream MI code is MIT (check each module) |
+
+## Reference projects
+
+- `references/` holds other projects' repositories, cloned by
+  `references/pull.sh` and gitignored. See `references/README.md` for
+  what's there and why.
+- **The build never reads from `references/`.** Code we use is copied
+  into our tree (see the DSP rule above).
+- Only MIT (or similarly permissive) code may be copied, and only from
+  `eurorack`. **Never copy from AudibleInstruments** or other GPL
+  projects: read them for ideas only, and never translate them line by
+  line.
 
 ## Build and run
 
