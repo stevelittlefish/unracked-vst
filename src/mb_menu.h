@@ -13,7 +13,7 @@
 
 #include <algorithm>
 
-enum { MB_MENU_MAX = 24 };
+enum { MB_MENU_MAX = 32 };
 
 struct mb_menu {
     const char* items[MB_MENU_MAX];   // NULL is a separator

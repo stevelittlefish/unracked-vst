@@ -1,0 +1,93 @@
+# Macro 2 (Plaits)
+
+Macro 2 is Mutable Instruments Plaits (firmware 1.2, all 24 models) as an
+instrument plugin. The DSP is upstream's `plaits/dsp` used unchanged;
+`plugins/macro2/macro2.cpp` does what the hardware's `ui.cc` and
+`plaits.cc` do around it.
+
+## Running the DSP
+
+- Plaits renders 12 frames at a time at **47872.34 Hz**, the hardware's
+  real sample rate (`kCorrectedSampleRate` in `dsp/dsp.h`). Its
+  frequency tables are computed for that rate, so running it at 48 kHz
+  would play about 4.6 cents sharp. The output is resampled to the
+  host's rate by `mb_resample`. The latency (one block plus the
+  converter, about 40 frames at 48 kHz) is reported to the host.
+- Knobs and CVs are read once per block, as the firmware polls them.
+  Pots go through `PotController`'s one-pole filters (coefficients from
+  `ui.cc`). The V/oct input goes through its 0.7 one-pole.
+- Plaits writes its output negated (the hardware's DAC stage inverts it
+  back); the plugin negates it again.
+- The plugin clips its output to ±1 after resampling, as a safety:
+  several voices can sum past full scale, and the converter overshoots
+  slightly on full-scale spikes (particle noise).
+
+## Hidden settings
+
+The hardware's button-and-knob settings are plain parameters, edited in
+the strip under the jacks. While one is dragged, the LEDs show it as the
+hardware does while its button is held:
+
+| Parameter | Hardware |
+|---|---|
+| Decay | left button + Morph |
+| LPG Colour | left button + Timbre |
+| Range (11 settings: LFO, C0..C7 ±7 st, octaves + fine tune, full) | right button + Frequency |
+| Fine Tune (only in the octaves range) | right button + Harmonics |
+| Step All Models | both buttons: buttons step through all 24 instead of picking a bank |
+
+The defaults are those of a new module: model 8 (the first green one),
+full range, decay 50%, colour 0.
+
+## Inputs as voltages
+
+Every input jack is a -5..+5 V parameter; 0 V exactly is unplugged.
+Units per volt come from the calibration defaults in `settings.cc`,
+assuming the ADC reads ±5 V as ±1 (inverted, as the V/oct calibration
+shows):
+
+| Jack | Per volt | Notes |
+|---|---|---|
+| Model | 0.206 of the model range | about 4.9 V sweeps all 24 |
+| Timbre, Morph | 0.32 | |
+| Harmonics | 0.2 | |
+| FM | 12 semitones | |
+| V/Oct | 12 semitones | plus the MIDI note |
+| Level | 0.12 | **assumed**: 5 V gives 0.6, not full; to check against the hardware |
+| Trigger | 0.3 | high above 1 V, low below 0.33 V (the project's 1 V gate rule; the hardware's own trigger scaling is unknown) |
+
+Patched state matters as on the hardware: Trigger or Level patched
+engages the low-pass gate; with Trigger patched, unpatched FM, Timbre
+and Morph jacks bring in the internal decay envelope (through their
+attenuverters).
+
+## MIDI and voices
+
+- A note sets V/oct (C4 = 0 V) and, with **MIDI Trigger** on (default),
+  fires the trigger. With **MIDI Level** on (default), velocity is the
+  Level input while the note is held, so the low-pass gate follows the
+  note and the accent follows the velocity. With MIDI Level off, the
+  gate pings on each trigger (Decay sets its length), as with only
+  Trigger patched.
+- With both off, MIDI only sets the pitch and the plugin drones like the
+  unpatched module.
+- Notes land on the next Plaits block (0.25 ms). Pitch bend is
+  ±2 semitones.
+- **Voices** (default 1, the module): last-note priority. A new note
+  over a held one retriggers; releasing it returns to the held note
+  without retriggering.
+- More voices: each is a whole Plaits voice with its own trigger, level,
+  pitch and model CV sampling; the knobs are shared. A note takes the
+  voice already on that key, else the longest-released one, else the
+  oldest playing one. Gain staging, stealing and sustain are still to
+  do (TODO.md).
+
+## Panel
+
+Hole positions are from `plaits/hardware_design/panel/plaits_v50.ai`
+(red circles in the drawing, extracted from its vector data). The glyphs
+beside the LEDs are little waveforms of our own, not the module's icons.
+LEDs: the model playing (after the Model CV) is solid, the one selected
+pulses (512 ms triangle), in the bank's colour (yellow, green, red).
+Clicking a glyph picks its model; clicking an LED picks that row in the
+current bank; a right click on the buttons or LEDs lists every model.

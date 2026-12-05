@@ -8,6 +8,7 @@
 //   --rate R                            sample rate (default 48000)
 //   --block N                           frames per process call (default 256)
 //   --note N                            hold MIDI note N from the start
+//   --notes K:START:LEN[:VEL],...       play notes (seconds; velocity 0..1)
 //
 // Parameters are set by name (as the plugin lists them) before the first
 // block, e.g. "Dry/Wet=1" "Mode=1". Prints the parameter list, the
@@ -25,6 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -107,6 +109,9 @@ int main(int argc, char** argv)
     std::string input = "sine:220";
     double seconds = 4.0, rate = 48000.0;
     int block = 256, note = -1;
+    struct timed_note { long frame; bool on; int key; double velocity; };
+    std::vector<timed_note> notes;
+    std::string notes_arg;
     std::vector<std::pair<std::string, double>> settings;
 
     for (int i = 3; i < argc; ++i) {
@@ -116,6 +121,7 @@ int main(int argc, char** argv)
         else if (a == "--rate" && i + 1 < argc) rate = atof(argv[++i]);
         else if (a == "--block" && i + 1 < argc) block = atoi(argv[++i]);
         else if (a == "--note" && i + 1 < argc) note = atoi(argv[++i]);
+        else if (a == "--notes" && i + 1 < argc) notes_arg = argv[++i];
         else {
             size_t eq = a.find('=');
             if (eq == std::string::npos) {
@@ -125,6 +131,23 @@ int main(int argc, char** argv)
             settings.push_back({ a.substr(0, eq), atof(a.c_str() + eq + 1) });
         }
     }
+
+    // Note list, now that the rate is known.
+    for (size_t pos = 0; pos < notes_arg.size();) {
+        size_t end = notes_arg.find(',', pos);
+        if (end == std::string::npos) end = notes_arg.size();
+        int key = 60;
+        double start = 0, len = 1, vel = 1;
+        if (sscanf(notes_arg.substr(pos, end - pos).c_str(), "%d:%lf:%lf:%lf", &key, &start, &len, &vel) < 3) {
+            fprintf(stderr, "bad --notes entry\n");
+            return 2;
+        }
+        notes.push_back({ (long)(start * rate), true, key, vel });
+        notes.push_back({ (long)((start + len) * rate), false, key, 0.0 });
+        pos = end + 1;
+    }
+    std::stable_sort(notes.begin(), notes.end(),
+                     [](const timed_note& a, const timed_note& b) { return a.frame < b.frame; });
 
     void* lib = dlopen(plugin_path, RTLD_NOW | RTLD_LOCAL);
     if (!lib) {
@@ -225,7 +248,21 @@ int main(int argc, char** argv)
         float* outs[2] = { out_l.data(), out_r.data() };
         clap_audio_buffer_t ain = { ins, NULL, 2, 0, 0 };
         clap_audio_buffer_t aout = { outs, NULL, 2, 0, 0 };
-        in_list.ctx = done == 0 ? &in_events : &empty;
+        event_list block_events = done == 0 ? in_events : empty;
+        for (const timed_note& tn : notes) {
+            if (tn.frame < done || tn.frame >= done + (long)n)
+                continue;
+            clap_event_note_t e = {};
+            e.header.size = sizeof(e);
+            e.header.space_id = CLAP_CORE_EVENT_SPACE_ID;
+            e.header.type = tn.on ? CLAP_EVENT_NOTE_ON : CLAP_EVENT_NOTE_OFF;
+            e.header.time = (uint32_t)(tn.frame - done);
+            e.note_id = -1;
+            e.key = (int16_t)tn.key;
+            e.velocity = tn.velocity;
+            add_event(&block_events, e);
+        }
+        in_list.ctx = &block_events;
 
         clap_process_t proc = {};
         proc.steady_time = done;

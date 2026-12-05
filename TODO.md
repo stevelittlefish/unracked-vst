@@ -23,6 +23,14 @@
 - [x] Granular 2: some way to sequence Freeze: the Freeze Gate jack parameter
 - [ ] Granular 2 panel: grain "scope" showing grains as they play (later)
 
+## Macro 2 (Plaits)
+
+- [x] **Macro 2** (Plaits) v1: all 24 models at the hardware's rate, MIDI as V/oct, trigger and level, panel from the hardware drawing, LEDs as the hardware, hidden settings as parameters, Voices (1–8, default 1), Out/Aux mix
+- [ ] Macro 2: review and test (user): every model by ear in Reaper, panel, MIDI, automation, save/reload; check the Harmonics/Timbre/Morph hints against the manual
+- [ ] Macro 2: confirm the Level and Trigger input scaling against the hardware (assumed from the calibration defaults; see docs/macro2.md)
+- [ ] Macro 2 polyphony: gain staging (four voices already reach the safety clip), stealing with a fade, sustain pedal, per-voice random seeds
+- [ ] Macro 2: load user wavetables and six-op patch banks (the hardware's data transfer)
+
 ## Future plugins
 
 - [x] **Granular 1** (Clouds) v1: DSP at 32 kHz (all four modes, all four qualities), panel from the hardware drawing, LEDs and Blend button as the hardware, MIDI as trigger and V/oct

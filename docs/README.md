@@ -6,6 +6,7 @@ this folder holds the detail and the reasoning behind decisions.
 
 | Document | Contents |
 |---|---|
+| [macro2.md](macro2.md) | Macro 2 (Plaits): how the hardware maps to the plugin, and what is our own |
 | [references.md](references.md) | Reference material the user has pointed to, and why each matters |
 | [upstream.md](upstream.md) | Vendored Mutable Instruments code: pinned commit, licences, any patches |
 

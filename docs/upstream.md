@@ -5,6 +5,7 @@
 | DPF (with pugl) | `third_party/dpf/` | `4238e1c7` (`main`, 2025-10-23; pugl `5e2621d`) | ISC | Two, below |
 | Beads (`dsp/`, `resources.*`) | `third_party/eurorack/beads/` | eurorack `f4cfa76` | MIT | — |
 | Clouds (`dsp/`, `resources.*`, `drivers/debug_pin.h`) | `third_party/eurorack/clouds/` | eurorack `f4cfa76` | MIT | Two, below |
+| Plaits (`dsp/`, `resources.*`, `user_data.h`) | `third_party/eurorack/plaits/` | eurorack `f4cfa76` | MIT | — |
 | stmlib (`dsp/`, `fft/shy_fft.h`, `utils/`, `stmlib.h`) | `third_party/eurorack/stmlib/` | stmlib `e3bd7c9` (2023-05-30) | MIT; checked no GPL in the copied parts | — |
 
 Code is copied from `references/eurorack` (see
@@ -22,7 +23,7 @@ stmlib is a submodule of eurorack; `references/pull.sh` checks it out.
 
 `third_party/eurorack/CMakeLists.txt` builds it with `TEST` defined, which
 selects stmlib's portable code instead of ARM assembly. `TEST` also
-enables debug `printf` calls in Beads and Clouds (e.g. grain stealing in
+enables debug `printf` calls in Beads, Clouds and Plaits (e.g. grain stealing in
 `wavetable_granular_player.h`); `third_party/eurorack/mb_shim.h` is
 force-included to compile them out.
 
@@ -55,6 +56,11 @@ way without editing the source.
   shifts by 32: 0 on ARM, undefined in C++ (x86 leaves `x` unchanged,
   which corrupts the stretch mode's correlation search). Guarded to give
   0, as on the hardware.
+
+Plaits' `user_data.h` reads custom wavetables and six-op patches from
+flash on the hardware; with `TEST` it returns none, so the six-op
+models use their built-in patch banks (`fm_patches_table`), as a module
+that was never sent user data.
 
 Known upstream quirk, handled in our wrapper rather than patched: at
 Dry/Wet exactly 1, `GranularProcessor::Process` reads one element past

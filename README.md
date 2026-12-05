@@ -8,7 +8,7 @@ suck a dick.
 
 ## Status
 
-Granular 2 (Beads) and Granular 1 (Clouds) build as VST3 and CLAP with their own panels. Granular 2 works in Reaper on Linux; Granular 1 is new and not yet tried in Reaper. See [TODO.md](TODO.md) for the plan.
+Granular 2 (Beads), Granular 1 (Clouds) and Macro 2 (Plaits) build as VST3 and CLAP with their own panels. Granular 2 works in Reaper on Linux; Granular 1 and Macro 2 are new and not yet tried in Reaper. See [TODO.md](TODO.md) for the plan.
 
 ## Plugins
 
@@ -16,6 +16,7 @@ Granular 2 (Beads) and Granular 1 (Clouds) build as VST3 and CLAP with their own
 |---|---|---|
 | Granular 2 | Beads (granular texture synthesizer) | Working: DSP, panel |
 | Granular 1 | Clouds (granular texture processor) | v1: DSP, panel; Monsoon mode later |
+| Macro 2 | Plaits (macro oscillator), instrument | v1: all 24 models, panel, MIDI; polyphony (1–8 voices) to be refined |
 | Resonator | Rings (resonator) | Future |
 | Physical Synth | Elements (modal synthesis voice) | Future |
 

@@ -80,6 +80,11 @@ workarounds.
 | Granular 1 Blend | Dry/wet, stereo spread, feedback and reverb are four automatable parameters; the panel's Blend knob and button select and edit one at a time, as the hardware (no knob pickup needed: the knob jumps to the selected value) | User, 2026-12-05 |
 | Granular 1 hidden settings | Playback mode (the hardware's long-press secret) is a plain parameter with a selector in the strip under the jacks; quality and mode also on the Blend button's long presses and right-click menu | 2026-12-05 |
 | Recording buffer | Not saved in the plugin state: a project reopens with an empty buffer (Freeze stays on, but holds nothing until audio comes in) | User, 2026-12-05: too big for project files, little benefit; bounce to audio to keep a frozen texture |
+| Macro 2 | Plaits, firmware 1.2 (all 24 models, three banks); instrument only (no audio input) | User, 2026-12-05 |
+| Macro 2 MIDI | A note sets V/oct (C4 = 0 V, summed with the jack) and fires Trigger; velocity is the Level input while the note is held. Each is a switch (MIDI Trigger, MIDI Level), on by default; both off, the plugin drones like the unpatched module. Pitch bend ±2 semitones | 2026-12-05 |
+| Macro 2 voices | Polyphonic by design, default 1 voice (the module): a Voices setting (1–8), each voice a whole Plaits voice, knobs shared. Real polyphony work (gain staging, voice stealing, sustain) comes later | User, 2026-12-05 |
+| Macro 2 outputs | One stereo output; a mix setting blends OUT and AUX (default OUT only) | User, 2026-12-05 |
+| Macro 2 rate | Plaits runs at 47872.34 Hz, the hardware's real rate (its tuning assumes it), blocks of 12, resampled to the host | 2026-12-05 |
 | Licence | Closed for now, open source planned | Upstream MI code is MIT (check each module) |
 
 ## Reference projects

@@ -23,6 +23,7 @@ add_test(NAME resample COMMAND test_resample)
 
 add_subdirectory(plugins/granular1)
 add_subdirectory(plugins/granular2)
+add_subdirectory(plugins/macro2)
 
 # Offline CLAP host for tests (see tests/clap_render.cpp).
 add_executable(clap_render tests/clap_render.cpp)
