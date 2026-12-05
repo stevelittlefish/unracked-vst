@@ -38,6 +38,7 @@ enum g2_kind {
     G2_JACK,
     G2_LED,
     G2_VALUE_BOX,       // plugin-only setting under the jacks, shows its value
+    G2_LIT_LABEL,       // a word that lights up when its switch is on
 };
 
 enum g2_action {
@@ -46,6 +47,7 @@ enum g2_action {
     G2_ACT_FREEZE,      // toggles Freeze
     G2_ACT_SEED,        // press = grain(s); right click = latch
     G2_ACT_QUALITY,     // steps through the quality modes
+    G2_ACT_TOGGLE,      // flips a boolean parameter
 };
 
 struct g2_control {
@@ -89,6 +91,9 @@ static const g2_control g2_controls[] = {
     { G2_LED, G2_ACT_NONE, -1, 181.17f, 197.45f, 3.6f, "Assigned to reverb (not used yet)", NULL },
     { G2_LED, G2_ACT_NONE, -1, 181.17f, 243.28f, 3.6f, "Assigned to dry/wet (not used yet)", NULL },
     { G2_LED, G2_ACT_NONE, -1, 35.49f, 296.32f, 3.6f, "Input level (not lit yet)", "Input level: not used by the oscillator" },
+
+    // Time Sync, beside the TIME label (not on the hardware).
+    { G2_LIT_LABEL, G2_ACT_TOGGLE, G2_TIME_SYNC, 13.0f, 144.5f, 8.0f, "Sync: Time steps through note values at the host's tempo", "Sync: only in granular mode" },
 
     // Plugin-only settings, in the strip under the jacks.
     { G2_VALUE_BOX, G2_ACT_PARAM, G2_INPUT_GAIN, 57.0f, 337.0f, 9.0f, "Input gain: drag, scroll or right click", "Input gain: not used by the oscillator" },
@@ -434,6 +439,19 @@ protected:
         case G2_JACK:
             draw_jack(c->x, c->y, c->r);
             break;
+        case G2_LIT_LABEL: {
+            const bool on = values[c->param] > 0.5f;
+            const Color lit(226, 118, 0);
+            if (on) {
+                beginPath();
+                roundedRect(c->x - c->r - 2.0f, c->y - 5.0f, c->r * 2.0f + 4.0f, 10.0f, 5.0f);
+                fillPaint(radialGradient(c->x, c->y, 2.0f, c->r + 2.0f,
+                                         Color(255, 190, 60, 55), Color(255, 190, 60, 0)));
+                fill();
+            }
+            label(c->x, c->y, "SYNC", 5.0f, on ? lit : Color(168, 168, 166));
+            break;
+        }
         case G2_VALUE_BOX: {
             const bool osc = values[G2_MODE] > 0.5f;
             beginPath();
@@ -647,6 +665,17 @@ protected:
                 else
                     snprintf(buf, sizeof(buf), "%s  (right click for intervals)", hint);
                 hint = buf;
+            } else if (c->param == G2_TIME && time_is_buffer_position() && synced()) {
+                const int d = g2_division_index(values[G2_TIME]);
+                const float sec = g2_divisions[d].beats * 60.0f / host_bpm();
+                const float max = g2_time_seconds((int)values[G2_QUALITY], 1.0f);
+                if (sec > max)
+                    snprintf(buf, sizeof(buf), "Time (sync): %s, longer than the recording (%.1f s); the oldest audio",
+                             g2_divisions[d].name, max);
+                else
+                    snprintf(buf, sizeof(buf), "Time (sync): grains start %s back (%.0f ms at %.0f BPM)",
+                             g2_divisions[d].name, sec * 1000.0f, host_bpm());
+                hint = buf;
             } else if (c->param == G2_TIME && time_is_buffer_position()) {
                 snprintf(buf, sizeof(buf), "Time: grains start %.2f s back (right click for note values)",
                          g2_time_seconds((int)values[G2_QUALITY], values[G2_TIME]));
@@ -698,7 +727,7 @@ protected:
     {
         for (int i = 0; i < G2_CONTROL_COUNT; ++i) {
             const g2_control* c = &g2_controls[i];
-            if (c->kind == G2_VALUE_BOX) {
+            if (c->kind == G2_VALUE_BOX || c->kind == G2_LIT_LABEL) {
                 if (fabsf(px - c->x) <= c->r && fabsf(py - c->y) <= 3.5f)
                     return c;
             } else if (hypotf(px - c->x, py - c->y) <= c->r)
@@ -828,6 +857,9 @@ protected:
             }
             break;
         }
+        case G2_ACT_TOGGLE:
+            tap_param(c->param, values[c->param] > 0.5f ? 0.0f : 1.0f);
+            break;
         case G2_ACT_FREEZE:
             tap_param(G2_FREEZE, values[G2_FREEZE] > 0.5f ? 0.0f : 1.0f);
             break;
@@ -974,27 +1006,26 @@ protected:
     }
 
     // Note values at the host's tempo, as far back as the recording goes.
+    bool synced() const { return values[G2_TIME_SYNC] > 0.5f; }
+
+    // Note values at the host's tempo. Unsynced, they set the knob for
+    // today's tempo, as far back as the recording goes; synced, they
+    // pick the note value, which follows the tempo.
     void add_time_divisions()
     {
-        static const struct { const char* name; float beats; } div[] = {
-            { "1/32", 0.125f }, { "1/16", 0.25f }, { "1/8 triplet", 1.0f / 3.0f },
-            { "1/16 dotted", 0.375f }, { "1/8", 0.5f }, { "1/4 triplet", 2.0f / 3.0f },
-            { "1/8 dotted", 0.75f }, { "1/4", 1.0f }, { "1/2 triplet", 4.0f / 3.0f },
-            { "1/4 dotted", 1.5f }, { "1/2", 2.0f }, { "1/2 dotted", 3.0f },
-            { "1 bar", 4.0f }, { "2 bars", 8.0f }, { "4 bars", 16.0f },
-        };
         const int q = (int)values[G2_QUALITY];
         const float beat = 60.0f / host_bpm();
+        const float max = g2_time_seconds(q, 1.0f);
         int n = 0;
-        for (size_t i = 0; i < sizeof(div) / sizeof(div[0]) && n < G2_MENU_LABELS; ++i) {
-            const float sec = div[i].beats * beat;
-            const float k = g2_time_knob(q, sec);
-            if (k < 0.0f)
+        for (int i = 0; i < G2_DIVISION_COUNT && n < G2_MENU_LABELS; ++i) {
+            const float sec = g2_divisions[i].beats * beat;
+            const float k = synced() ? g2_division_knob(i) : g2_time_knob(q, sec);
+            if (k < 0.0f || (synced() && sec > max))
                 continue;
             if (sec < 1.0f)
-                snprintf(menu_labels[n], sizeof(menu_labels[n]), "%s back  (%.0f ms)", div[i].name, sec * 1000.0f);
+                snprintf(menu_labels[n], sizeof(menu_labels[n]), "%s back  (%.0f ms)", g2_divisions[i].name, sec * 1000.0f);
             else
-                snprintf(menu_labels[n], sizeof(menu_labels[n]), "%s back  (%.2f s)", div[i].name, sec);
+                snprintf(menu_labels[n], sizeof(menu_labels[n]), "%s back  (%.2f s)", g2_divisions[i].name, sec);
             mb_menu_add(&menu, menu_labels[n++], k);
         }
         mb_menu_add(&menu, NULL, 0.0f);
@@ -1005,7 +1036,9 @@ protected:
     {
         switch (param) {
         case G2_TIME:
-            if (values[G2_MODE] < 0.5f) {
+            if (synced() && time_is_buffer_position()) {
+                return;
+            } else if (values[G2_MODE] < 0.5f) {
                 mb_menu_add(&menu, "Newest audio (fully left)", 0.0f);
                 mb_menu_add(&menu, "Oldest audio (fully right)", 1.0f);
             } else {

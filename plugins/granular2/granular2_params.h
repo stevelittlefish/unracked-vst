@@ -26,6 +26,7 @@ enum g2_param {
     G2_QUALITY,
     G2_MODE,
     G2_INPUT_GAIN,      // dB, before Beads (the hardware has a level control)
+    G2_TIME_SYNC,       // Time steps through note values at the host tempo
     G2_PARAM_COUNT
 };
 
@@ -61,6 +62,39 @@ static inline float g2_time_knob(int quality, float seconds)
     const float k = (seconds * g2_line_rate[quality] - G2_TIME_SAFETY)
         / (g2_line_samples[quality] - 2.0f * G2_TIME_SAFETY);
     return k < 0.0f || k > 1.0f ? -1.0f : k;
+}
+
+// Note values for Time Sync, shortest first. With sync on, the Time
+// knob picks one of these (evenly spread over its travel) and the DSP
+// turns it into a start point at the host's tempo.
+struct g2_division { const char* name; float beats; };
+static const g2_division g2_divisions[] = {
+    { "1/32", 0.125f }, { "1/16", 0.25f }, { "1/8 triplet", 1.0f / 3.0f },
+    { "1/16 dotted", 0.375f }, { "1/8", 0.5f }, { "1/4 triplet", 2.0f / 3.0f },
+    { "1/8 dotted", 0.75f }, { "1/4", 1.0f }, { "1/2 triplet", 4.0f / 3.0f },
+    { "1/4 dotted", 1.5f }, { "1/2", 2.0f }, { "1/2 dotted", 3.0f },
+    { "1 bar", 4.0f }, { "2 bars", 8.0f }, { "4 bars", 16.0f },
+};
+static const int G2_DIVISION_COUNT = (int)(sizeof(g2_divisions) / sizeof(g2_divisions[0]));
+
+static inline int g2_division_index(float knob)
+{
+    int i = (int)(knob * (G2_DIVISION_COUNT - 1) + 0.5f);
+    return i < 0 ? 0 : (i >= G2_DIVISION_COUNT ? G2_DIVISION_COUNT - 1 : i);
+}
+
+static inline float g2_division_knob(int i)
+{
+    return (float)i / (G2_DIVISION_COUNT - 1);
+}
+
+// The Time knob position Beads gets for a synced division: as far back
+// as the note value, or the whole recording if that is shorter.
+static inline float g2_synced_time(int quality, float knob, float bpm)
+{
+    const float sec = g2_divisions[g2_division_index(knob)].beats * 60.0f / bpm;
+    const float k = g2_time_knob(quality, sec);
+    return k < 0.0f ? (sec > 0.1f ? 1.0f : 0.0f) : k;
 }
 
 // Size above this is the delay mode (processor.cc).

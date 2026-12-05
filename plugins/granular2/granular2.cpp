@@ -234,6 +234,11 @@ protected:
             p.enumValues.deleteLater = false;
             break;
         }
+        case G2_TIME_SYNC:
+            p.name = "Time Sync"; p.symbol = "time_sync";
+            p.hints |= kParameterIsBoolean | kParameterIsInteger;
+            p.ranges.def = 0.0f;
+            break;
         case G2_INPUT_GAIN:
             p.name = "Input Gain"; p.symbol = "input_gain"; p.unit = "dB";
             p.ranges.min = G2_INPUT_GAIN_MIN;
@@ -403,9 +408,20 @@ private:
         const int n = block_size;
 
         // Knobs, at the hardware's 4 kHz block rate.
+        // Time Sync (granular mode, not the delay mode): the knob picks a
+        // note value, held at the host's tempo.
+        float knobs[G2_DENSITY + 1];
+        for (int i = 0; i <= G2_DENSITY; ++i)
+            knobs[i] = values[i];
+        if (values[G2_TIME_SYNC] > 0.5f && configured_mode == G2_MODE_GRANULAR
+            && values[G2_SIZE] <= G2_SIZE_DELAY) {
+            float bpm = shared.bpm.load(std::memory_order_relaxed);
+            knobs[G2_TIME] = g2_synced_time(configured_media, values[G2_TIME],
+                                            bpm > 0.0f ? bpm : 120.0f);
+        }
         float pot[G2_DENSITY + 1];
         for (int i = 0; i <= G2_DENSITY; ++i)
-            pot[i] = g2_pot_process(&pots[i], values[i]);
+            pot[i] = g2_pot_process(&pots[i], knobs[i]);
 
         beads::Parameters p;
         beads::RandomizedParameter* rp[4] = { &p.time, &p.size, &p.shape, &p.pitch };
