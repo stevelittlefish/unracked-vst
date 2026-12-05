@@ -8,5 +8,6 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 add_subdirectory(third_party/dpf)
+add_subdirectory(third_party/eurorack)
 
 add_subdirectory(plugins/granular2)

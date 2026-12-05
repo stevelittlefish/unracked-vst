@@ -16,3 +16,11 @@ GPL files in upstream that must not be copied: `rings/test/rings_test.cc`,
 AVR projects are GPL too.
 
 stmlib is a submodule of eurorack; `references/pull.sh` checks it out.
+
+## Building upstream code
+
+`third_party/eurorack/CMakeLists.txt` builds it with `TEST` defined, which
+selects stmlib's portable code instead of ARM assembly. `TEST` also
+enables debug `printf` calls in Beads (e.g. grain stealing in
+`wavetable_granular_player.h`); `third_party/eurorack/mb_shim.h` is
+force-included to compile them out, so no upstream file is edited.
