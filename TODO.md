@@ -10,7 +10,7 @@
 - [x] Granular 2 loads and works in Reaper on Linux (user, 2026-12-05)
 - [x] Granular 2: Beads DSP running (all four quality modes, any host rate)
 - [x] Granular 2: MIDI sets the oscillator pitch (last note wins, held after release)
-- [x] Granular 2: Input Gain parameter (-24..+12 dB, trim knob between the input jacks)
+- [x] Granular 2: Input Gain parameter (-24..+12 dB), with the source switch in a strip under the jacks
 - [ ] Granular 2: soft clipping per quality mode (hardware `gain_control`)?
 - [ ] Granular 2: assignable CV (feedback, dry/wet, reverb) once the modulation helper exists
 - [ ] Granular 2: save the recording buffer in the plugin state? (hardware backs it up)

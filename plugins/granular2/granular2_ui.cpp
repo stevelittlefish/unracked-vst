@@ -37,6 +37,7 @@ enum g2_kind {
     G2_BUTTON_BLACK,    // quality, assign
     G2_JACK,
     G2_LED,
+    G2_VALUE_BOX,       // plugin-only setting under the jacks, shows its value
 };
 
 enum g2_action {
@@ -89,8 +90,8 @@ static const g2_control g2_controls[] = {
     { G2_LED, G2_ACT_NONE, -1, 181.17f, 243.28f, 3.6f, "Assigned to dry/wet (not used yet)", NULL },
     { G2_LED, G2_ACT_NONE, -1, 35.49f, 296.32f, 3.6f, "Input level (not lit yet)", "Input level: not used by the oscillator" },
 
-    // Input gain trim, between the input jacks (not on the hardware).
-    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_INPUT_GAIN, 35.49f, 314.28f, 4.8f, "Input gain (right click for presets)", "Input gain: not used by the oscillator" },
+    // Plugin-only settings, in the strip under the jacks.
+    { G2_VALUE_BOX, G2_ACT_PARAM, G2_INPUT_GAIN, 57.0f, 337.0f, 9.0f, "Input gain: drag, scroll or right click", "Input gain: not used by the oscillator" },
 
     // Jacks: CV inputs, then audio and gates. Shown for the layout; the
     // CV inputs will come with the modulation helper.
@@ -110,12 +111,14 @@ static const g2_control g2_controls[] = {
 
 static const int G2_CONTROL_COUNT = (int)(sizeof(g2_controls) / sizeof(g2_controls[0]));
 
-// The input block around the input jacks, and its source selector: the
-// track's audio or the built-in oscillator. (The hardware switches by
-// itself when nothing is patched in; a plugin always has an input, so
-// it gets a switch.)
-static const float G2_IN_X = 4.5f, G2_IN_Y = 284.5f, G2_IN_W = 62.0f, G2_IN_H = 45.0f;
-static const float G2_MODE_X = 8.5f, G2_MODE_Y = 289.0f, G2_MODE_W = 54.0f, G2_MODE_H = 6.4f;
+// Plugin-only settings live in a strip between the jacks and the footer
+// rule, so the hardware layout above stays as it is (user, 2026-12-05).
+// The source selector: the track's audio or the built-in oscillator.
+// (The hardware switches by itself when nothing is patched in; a plugin
+// always has an input, so it gets a switch.)
+static const float G2_STRIP_Y = 337.0f;     // centre line of the strip
+static const float G2_RULE_Y = 345.0f;      // footer rule, below the strip
+static const float G2_MODE_X = 10.0f, G2_MODE_Y = G2_STRIP_Y, G2_MODE_W = 36.0f, G2_MODE_H = 6.4f;
 
 // Pitch knob plateaus: the hardware's detune law (cv_reader.h) holds
 // these intervals over the first third of each sixth of a half-turn.
@@ -201,7 +204,7 @@ protected:
             fontFaceId(font);
 
         draw_panel();
-        draw_input_block();
+        draw_source_switch();
         draw_markings();
         for (int i = 0; i < G2_CONTROL_COUNT; ++i)
             draw_control(&g2_controls[i]);
@@ -255,7 +258,7 @@ protected:
 
         // Footer rule and maker.
         beginPath();
-        rect(8.0f, 337.0f, G2_PANEL_W - 16.0f, 1.2f);
+        rect(8.0f, G2_RULE_Y, G2_PANEL_W - 16.0f, 1.2f);
         fillColor(Color(196, 196, 194));
         fill();
         draw_logo(60.0f, 348.5f, 17.0f);
@@ -371,8 +374,8 @@ protected:
         label(131.67f, 200.0f, "SHAPE");
         label(91.0f, 204.0f, "\xe2\x88\x9e", 7.0f, Color(90, 90, 90));        // infinity
         label(181.17f, 255.0f, "DENSITY", 7.0f);
-        label(19.22f, 298.0f, "L", 7.0f, Color(240, 240, 240));
-        label(51.61f, 298.0f, "R", 7.0f, Color(240, 240, 240));
+        label(19.22f, 295.5f, "IN L", 7.0f);
+        label(51.61f, 295.5f, "IN R", 7.0f);
         label(84.00f, 295.5f, "FREEZE", 7.0f);
         label(116.39f, 295.5f, "SEED", 7.0f);
         label(148.78f, 297.0f, "L", 7.0f, Color(240, 240, 240));
@@ -402,6 +405,7 @@ protected:
         dotted(167.59f, 151.0f, 148.78f, 218.0f);
         for (int i = 0; i < 4; ++i)
             dotted(51.61f + i * 32.39f, 238.0f, 51.61f + i * 32.39f, 262.0f);
+        dotted(26.0f, 314.28f, 45.0f, 314.28f);
         dotted(155.5f, 314.28f, 174.5f, 314.28f);
     }
 
@@ -430,6 +434,22 @@ protected:
         case G2_JACK:
             draw_jack(c->x, c->y, c->r);
             break;
+        case G2_VALUE_BOX: {
+            const bool osc = values[G2_MODE] > 0.5f;
+            beginPath();
+            roundedRect(c->x - c->r, c->y - 3.2f, c->r * 2.0f, 6.4f, 1.5f);
+            fillColor(Color(208, 208, 206));
+            fill();
+            char t[16];
+            snprintf(t, sizeof(t), "%+.1f dB", values[c->param]);
+            fontFaceId(font_bold);
+            fontSize(4.8f);
+            textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
+            fillColor(osc ? Color(140, 140, 140) : Color(35, 31, 32));
+            text(c->x, c->y + 0.2f, t, NULL);
+            fontFaceId(font);
+            break;
+        }
         case G2_LED: {
             Color on(255, 230, 60);
             float level = 0.0f;
@@ -586,31 +606,25 @@ protected:
         stroke();
     }
 
-    // Dark block like the output's, with the source selector on top.
-    void draw_input_block()
+    void draw_source_switch()
     {
         const bool osc = values[G2_MODE] > 0.5f;
         beginPath();
-        roundedRect(G2_IN_X, G2_IN_Y, G2_IN_W, G2_IN_H, 3.0f);
-        fillColor(Color(100, 98, 99));
-        fill();
-
-        beginPath();
         roundedRect(G2_MODE_X, G2_MODE_Y - G2_MODE_H * 0.5f, G2_MODE_W, G2_MODE_H, G2_MODE_H * 0.5f);
-        fillColor(Color(70, 68, 69));
+        fillColor(Color(208, 208, 206));
         fill();
         beginPath();
         const float half = G2_MODE_W * 0.5f;
         roundedRect(G2_MODE_X + (osc ? half : 0.0f), G2_MODE_Y - G2_MODE_H * 0.5f,
                     half, G2_MODE_H, G2_MODE_H * 0.5f);
-        fillColor(Color(240, 240, 238));
+        fillColor(Color(35, 31, 32));
         fill();
         fontFaceId(font_bold);
         fontSize(4.8f);
         textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
-        fillColor(osc ? Color(170, 170, 170) : Color(35, 31, 32));
+        fillColor(osc ? Color(110, 110, 110) : Color(240, 240, 240));
         text(G2_MODE_X + half * 0.5f, G2_MODE_Y + 0.2f, "INPUT", NULL);
-        fillColor(osc ? Color(35, 31, 32) : Color(170, 170, 170));
+        fillColor(osc ? Color(240, 240, 240) : Color(110, 110, 110));
         text(G2_MODE_X + half * 1.5f, G2_MODE_Y + 0.2f, "OSC", NULL);
         fontFaceId(font);
     }
@@ -625,8 +639,7 @@ protected:
         if (c) {
             hint = osc && c->hint_osc ? c->hint_osc : c->hint;
             if (c->param == G2_INPUT_GAIN) {
-                snprintf(buf, sizeof(buf), "%s  %+.1f dB", hint, values[c->param]);
-                hint = buf;
+                // The box shows the value already.
             } else if (c->param == G2_PITCH) {
                 const float st = g2_pitch_plateau(values[G2_PITCH]);
                 if (st > -50.0f)
@@ -656,13 +669,22 @@ protected:
         textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
         Rectangle<float> bounds;
         textBounds(0, 0, hint, NULL, bounds);
-        const float w = std::min(bounds.getWidth() + 8.0f, G2_PANEL_W - 4.0f);
+        // Over the strip, centred; beside the strip's own controls when
+        // one of them is under the mouse, so it stays visible.
+        const bool in_strip = hover_mode || (c && c->kind == G2_VALUE_BOX);
+        const float left = in_strip ? 70.0f : 2.0f;
+        const float room = G2_PANEL_W - 2.0f - left;
+        const float w = std::min(bounds.getWidth() + 8.0f, room);
+        const float x = in_strip ? left : (G2_PANEL_W - w) * 0.5f;
         beginPath();
-        roundedRect((G2_PANEL_W - w) * 0.5f, 340.5f, w, 8.0f, 2.0f);
+        roundedRect(x, G2_STRIP_Y - 4.0f, w, 8.0f, 2.0f);
         fillColor(Color(35, 31, 32, 230));
         fill();
         fillColor(Color(245, 245, 245));
-        text(G2_PANEL_W * 0.5f, 344.6f, hint, NULL);
+        save();
+        scissor(x, G2_STRIP_Y - 4.0f, w, 8.0f);
+        text(x + w * 0.5f, G2_STRIP_Y + 0.1f, hint, NULL);
+        restore();
     }
 
     // -----------------------------------------------------------------------
@@ -672,7 +694,10 @@ protected:
     {
         for (int i = 0; i < G2_CONTROL_COUNT; ++i) {
             const g2_control* c = &g2_controls[i];
-            if (hypotf(px - c->x, py - c->y) <= c->r)
+            if (c->kind == G2_VALUE_BOX) {
+                if (fabsf(px - c->x) <= c->r && fabsf(py - c->y) <= 3.5f)
+                    return c;
+            } else if (hypotf(px - c->x, py - c->y) <= c->r)
                 return c;
         }
         return NULL;
