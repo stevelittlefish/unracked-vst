@@ -299,6 +299,9 @@ protected:
              const MidiEvent* midi, uint32_t midi_count) override
     {
         read_midi(midi, midi_count);
+        const TimePosition& tp = getTimePosition();
+        if (tp.bbt.valid && tp.bbt.beatsPerMinute > 0.0)
+            shared.bpm.store((float)tp.bbt.beatsPerMinute, std::memory_order_relaxed);
         configure_if_changed();
 
         const int r = rate_index;
@@ -493,6 +496,11 @@ private:
     int block_size = 12;
     int transition_blocks = 0;
     int latency = 0;
+
+public:
+    g2_shared shared;
+
+private:
     float input_gain = 1.0f;
 
     bool held[128] = {};
@@ -503,5 +511,14 @@ private:
 };
 
 Plugin* createPlugin() { return new Granular2(); }
+
+END_NAMESPACE_DISTRHO
+
+g2_shared* g2_shared_of(void* plugin)
+{
+    return plugin ? &static_cast<DISTRHO::Granular2*>((DISTRHO::Plugin*)plugin)->shared : nullptr;
+}
+
+START_NAMESPACE_DISTRHO
 
 END_NAMESPACE_DISTRHO

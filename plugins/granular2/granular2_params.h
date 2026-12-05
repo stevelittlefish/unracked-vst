@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include <atomic>
+
 enum g2_param {
     G2_TIME,
     G2_SIZE,
@@ -32,3 +34,43 @@ enum g2_mode { G2_MODE_GRANULAR, G2_MODE_OSCILLATOR };
 // Input gain range, in dB.
 static const float G2_INPUT_GAIN_MIN = -24.0f;
 static const float G2_INPUT_GAIN_MAX = 12.0f;
+
+// How far back the recording goes, by quality (index = the Quality
+// parameter): Beads' delay line length over its rate (processor.h, with
+// ENABLE_HARDWARE_24K): dirty tape 384000 at 24 kHz, clean tape 256000
+// at 24 kHz (48 kHz run, 2x decimated), vintage 256000 at 32 kHz,
+// digital 192000 at 48 kHz.
+static const float g2_line_samples[4] = { 384000.0f, 256000.0f, 256000.0f, 192000.0f };
+static const float g2_line_rate[4] = { 24000.0f, 24000.0f, 32000.0f, 48000.0f };
+// delay_granular_player.h: start = time * (length - 2 * safety) + safety,
+// safety = 257 samples.
+static const float G2_TIME_SAFETY = 257.0f;
+
+static inline float g2_time_seconds(int quality, float knob)
+{
+    quality &= 3;
+    return (knob * (g2_line_samples[quality] - 2.0f * G2_TIME_SAFETY) + G2_TIME_SAFETY)
+        / g2_line_rate[quality];
+}
+
+// The knob position for a start this many seconds back, or -1 if the
+// recording is too short.
+static inline float g2_time_knob(int quality, float seconds)
+{
+    quality &= 3;
+    const float k = (seconds * g2_line_rate[quality] - G2_TIME_SAFETY)
+        / (g2_line_samples[quality] - 2.0f * G2_TIME_SAFETY);
+    return k < 0.0f || k > 1.0f ? -1.0f : k;
+}
+
+// Size above this is the delay mode (processor.cc).
+static const float G2_SIZE_DELAY = 0.99f;   // leaving it: below 0.98
+
+// What the DSP shares with the panel (DPF direct access). Written by the
+// audio thread, read by the panel; plain atomics, no locks.
+struct g2_shared {
+    std::atomic<float> bpm { 0.0f };    // host tempo, 0 if unknown
+};
+
+// The shared block of a plugin instance (from getPluginInstancePointer).
+g2_shared* g2_shared_of(void* plugin);

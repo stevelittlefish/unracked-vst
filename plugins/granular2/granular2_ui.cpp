@@ -647,6 +647,10 @@ protected:
                 else
                     snprintf(buf, sizeof(buf), "%s  (right click for intervals)", hint);
                 hint = buf;
+            } else if (c->param == G2_TIME && time_is_buffer_position()) {
+                snprintf(buf, sizeof(buf), "Time: grains start %.2f s back (right click for note values)",
+                         g2_time_seconds((int)values[G2_QUALITY], values[G2_TIME]));
+                hint = buf;
             } else if (c->action == G2_ACT_PARAM) {
                 snprintf(buf, sizeof(buf), "%s  %.0f%%", hint, values[c->param] * 100.0f);
                 hint = buf;
@@ -936,11 +940,15 @@ protected:
                         menu.checked = i;
                 }
             } else {
+                if (c->param == G2_TIME && time_is_buffer_position())
+                    add_time_divisions();
+                add_special_positions(c->param);
                 mb_menu_add(&menu, "Reset to default", default_value(c->param));
-                if (c->param == G2_DENSITY)
-                    mb_menu_add(&menu, "No grains (noon)", 0.5f);
-                else if (c->param >= G2_TIME_AMOUNT && c->param <= G2_PITCH_AMOUNT)
-                    mb_menu_add(&menu, "Off (noon)", 0.5f);
+                for (int i = 0; i < menu.count; ++i)
+                    if (menu.items[i] && fabsf(menu.values[i] - values[c->param]) < 0.0005f) {
+                        menu.checked = i;
+                        break;
+                    }
             }
         } else {
             return false;
@@ -949,6 +957,96 @@ protected:
         mb_menu_open(&menu, this, px, py, G2_PANEL_W, G2_PANEL_H, 6.5f);
         hovered = NULL;
         return true;
+    }
+
+    // In granular mode (not the delay mode, not the oscillator), Time is
+    // how far back in the recording grains start.
+    bool time_is_buffer_position() const
+    {
+        return values[G2_MODE] < 0.5f && values[G2_SIZE] <= G2_SIZE_DELAY;
+    }
+
+    float host_bpm() const
+    {
+        const g2_shared* sh = g2_shared_of(getPluginInstancePointer());
+        const float bpm = sh ? sh->bpm.load(std::memory_order_relaxed) : 0.0f;
+        return bpm > 0.0f ? bpm : 120.0f;
+    }
+
+    // Note values at the host's tempo, as far back as the recording goes.
+    void add_time_divisions()
+    {
+        static const struct { const char* name; float beats; } div[] = {
+            { "1/32", 0.125f }, { "1/16", 0.25f }, { "1/8 triplet", 1.0f / 3.0f },
+            { "1/16 dotted", 0.375f }, { "1/8", 0.5f }, { "1/4 triplet", 2.0f / 3.0f },
+            { "1/8 dotted", 0.75f }, { "1/4", 1.0f }, { "1/2 triplet", 4.0f / 3.0f },
+            { "1/4 dotted", 1.5f }, { "1/2", 2.0f }, { "1/2 dotted", 3.0f },
+            { "1 bar", 4.0f }, { "2 bars", 8.0f }, { "4 bars", 16.0f },
+        };
+        const int q = (int)values[G2_QUALITY];
+        const float beat = 60.0f / host_bpm();
+        int n = 0;
+        for (size_t i = 0; i < sizeof(div) / sizeof(div[0]) && n < G2_MENU_LABELS; ++i) {
+            const float sec = div[i].beats * beat;
+            const float k = g2_time_knob(q, sec);
+            if (k < 0.0f)
+                continue;
+            if (sec < 1.0f)
+                snprintf(menu_labels[n], sizeof(menu_labels[n]), "%s back  (%.0f ms)", div[i].name, sec * 1000.0f);
+            else
+                snprintf(menu_labels[n], sizeof(menu_labels[n]), "%s back  (%.2f s)", div[i].name, sec);
+            mb_menu_add(&menu, menu_labels[n++], k);
+        }
+        mb_menu_add(&menu, NULL, 0.0f);
+    }
+
+    // The positions where a knob does something special.
+    void add_special_positions(int param)
+    {
+        switch (param) {
+        case G2_TIME:
+            if (values[G2_MODE] < 0.5f) {
+                mb_menu_add(&menu, "Newest audio (fully left)", 0.0f);
+                mb_menu_add(&menu, "Oldest audio (fully right)", 1.0f);
+            } else {
+                mb_menu_add(&menu, "First wave (fully left)", 0.0f);
+                mb_menu_add(&menu, "Last wave (fully right)", 1.0f);
+            }
+            break;
+        case G2_SIZE:
+            if (values[G2_MODE] < 0.5f)
+                mb_menu_add(&menu, "Delay mode (fully right)", 1.0f);
+            mb_menu_add(&menu, "Longest grains, forward", 0.975f);
+            mb_menu_add(&menu, "Shortest grains (one third)", 1.0f / 3.0f + 0.0005f);
+            mb_menu_add(&menu, "Longest grains, reversed (fully left)", 0.0f);
+            break;
+        case G2_DENSITY:
+            mb_menu_add(&menu, "Fastest random grains (fully right)", 1.0f);
+            mb_menu_add(&menu, "No grains (noon)", 0.5f);
+            mb_menu_add(&menu, "Fastest regular grains (fully left)", 0.0f);
+            break;
+        case G2_TIME_AMOUNT:
+        case G2_SIZE_AMOUNT:
+        case G2_SHAPE_AMOUNT:
+        case G2_PITCH_AMOUNT:
+            mb_menu_add(&menu, "Full CV (fully right)", 1.0f);
+            mb_menu_add(&menu, "Off (noon)", 0.5f);
+            mb_menu_add(&menu, "Most random (fully left)", 0.0f);
+            break;
+        case G2_DRY_WET:
+            mb_menu_add(&menu, "Wet only (fully right)", 1.0f);
+            mb_menu_add(&menu, "Even mix (noon)", 0.5f);
+            mb_menu_add(&menu, "Dry only (fully left)", 0.0f);
+            break;
+        case G2_FEEDBACK:
+        case G2_REVERB:
+            mb_menu_add(&menu, "Full (fully right)", 1.0f);
+            mb_menu_add(&menu, "Off (fully left)", 0.0f);
+            break;
+        default:
+            return;
+        }
+        mb_menu_add(&menu, NULL, 0.0f);
     }
 
     void menu_chosen(int i)
@@ -988,6 +1086,8 @@ private:
     bool seed_down = false;
 
     mb_menu menu = {};
+    enum { G2_MENU_LABELS = 16 };
+    char menu_labels[G2_MENU_LABELS][48];
     int menu_param = 0;
     bool menu_swallow_release = false;
 

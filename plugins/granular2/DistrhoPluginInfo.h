@@ -24,6 +24,9 @@
 #define DISTRHO_PLUGIN_NUM_OUTPUTS      2
 #define DISTRHO_PLUGIN_WANT_MIDI_INPUT  1
 #define DISTRHO_PLUGIN_WANT_LATENCY     1
+#define DISTRHO_PLUGIN_WANT_TIMEPOS     1
+// The panel reads tempo (and later meters) from the DSP; see g2_shared.
+#define DISTRHO_PLUGIN_WANT_DIRECT_ACCESS 1
 
 // Notes only: no VST3 MIDI CC parameters (our DPF patch, docs/upstream.md).
 #define DPF_VST3_NO_MIDI_CC_PARAMETERS
