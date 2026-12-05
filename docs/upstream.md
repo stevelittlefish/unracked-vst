@@ -2,6 +2,7 @@
 
 | Code | Where | Pinned to | Licence | Patches |
 |---|---|---|---|---|
+| DPF (with pugl) | `third_party/dpf/` | `4238e1c7` (`main`, 2025-10-23; pugl `5e2621d`) | ISC | — |
 | Beads + stmlib | `third_party/eurorack/` (not copied yet) | `f4cfa76` | MIT (checked: no GPL in `beads/` or `stmlib/`) | — |
 
 Code is copied from `references/eurorack` (see

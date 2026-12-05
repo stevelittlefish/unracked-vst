@@ -2,8 +2,9 @@
 
 ## Setup
 
-- [ ] Choose plugin format(s) and framework
-- [ ] Vendor `pichenettes/eurorack` as a pinned submodule
+- [x] Choose plugin formats and framework (VST3 + CLAP, DPF)
+- [x] Copy DPF into `third_party/dpf/`
+- [ ] Copy Beads and stmlib into `third_party/eurorack/`
 - [ ] CMake skeleton and `build_and_run.sh`
 - [ ] First plugin: **Granular 2** (Beads), end to end, loading in Reaper on Linux
 
