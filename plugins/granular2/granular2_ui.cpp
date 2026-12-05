@@ -43,7 +43,7 @@ enum g2_action {
     G2_ACT_NONE,
     G2_ACT_PARAM,       // knob for a parameter
     G2_ACT_FREEZE,      // toggles Freeze
-    G2_ACT_SEED,        // press = grain(s); hold 4 s = latch (hardware)
+    G2_ACT_SEED,        // press = grain(s); hold 1 s = latch
     G2_ACT_QUALITY,     // steps through the quality modes
     G2_ACT_MODE,        // granular / oscillator switch (not on the hardware)
 };
