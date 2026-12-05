@@ -1,0 +1,116 @@
+# Macro 1 (Braids)
+
+Macro 1 is Mutable Instruments Braids (firmware 1.9, all 47 shapes) as
+an instrument plugin. The DSP is upstream's oscillators, envelope,
+quantizer, drift and signature code, used unchanged;
+`plugins/macro1/macro1.cpp` does what the hardware's `braids.cc` does
+around them, step by step.
+
+Built on 2026-12-05 while the user was away. The choices marked
+**(question)** below are the agent's guesses and are waiting for review.
+
+## Running the DSP
+
+- Braids renders 24 frames at a time at 96 kHz, as the hardware. The
+  output is resampled to the host's rate by `mb_resample`; the latency
+  (one block plus the converter, about 38 frames at 48 kHz) is reported.
+- Each block follows `RenderBlock`: envelope, shape (with Meta), timbre
+  and color (with the envelope), pitch (quantizer, FM, auto-trigger,
+  drift, envelope FM, Flatten, Octave), trigger, render, then sample
+  rate and bit reduction, the VCA, and the signature waveshaper.
+- The firmware negates its samples for the DAC, whose stage inverts
+  back; the plugin uses them as they are.
+- The output is clipped to ±1 after resampling, as a safety. Many
+  shapes run at full scale, as the module does.
+- The signature waveshaper is seeded on the hardware by the chip's
+  serial number; here each voice has its own fixed seed, so a project
+  sounds the same every time.
+- Not carried over: the Range setting (below), the display brightness,
+  calibration, the CV tester, the marquee and its easter egg.
+
+## The analog sums
+
+On the module the knobs and jacks are summed in analog before the ADC.
+The plugin sums them in the same places:
+
+| ADC channel | What is summed | Plugin scaling |
+|---|---|---|
+| Pitch | MIDI note, V/Oct jack, pitch bend, Coarse, Fine | 1 V/oct; Coarse ±4 octaves, Fine ±1 semitone **(question)** |
+| FM | FM jack × FM attenuverter | 6 semitones per volt (from `adc_to_fm`, assuming a 10 V span as the V/Oct calibration implies) **(question)** |
+| Timbre | Timbre knob + Timbre jack × Modulation attenuverter | 0.1 of the range per volt (same assumption) **(question)** |
+| Color | Color knob + Color jack | 0.1 of the range per volt **(question)** |
+
+With **Meta** on, the FM channel moves the shape instead of the pitch:
+9.6 shapes per volt, from the set shape, up to QPSK.
+
+The quantizer works on the whole pitch channel, so it quantizes the
+MIDI note plus Coarse and Fine, as the module quantizes the knobs and
+V/Oct together. FM is added after it.
+
+## Settings
+
+Every editable setting in the hardware's menu is a parameter, with the
+hardware's defaults: Shape, Meta, Bits, Rate, Trigger source, Trigger
+delay, envelope attack, decay and amounts (FM, Timbre, Color, VCA),
+Octave, Quantizer scale and root, Flatten, Drift, Signature.
+
+**Range is dropped** **(question)**: as with Macro 2's Range, the MIDI
+note sets the pitch, so the plugin always works as EXT. (FREE and XTND
+change the knobs' range; 440 pins the pitch to A4.)
+
+The trigger delay is counted in blocks (250 µs), as the firmware checks
+the trigger once per block.
+
+## MIDI and voices
+
+- A note sets the pitch (C4 = 0 V, added to the V/Oct jack) and, with
+  **MIDI Trigger** on (default), fires the trigger: Strike, the
+  envelope, and (when the envelope is not in use) a hard sync, as the
+  module's TRIG input.
+- **MIDI Gate** (plugin-only, on by default) **(question)**: a held note
+  opens a VCA at its velocity (2 ms ramps). Braids itself has no VCA but
+  the envelope's, so without the gate it drones, as the module does.
+  For plucks, turn on **Env to VCA** and set the decay; with the gate
+  on too, releasing the note cuts the sound.
+- **Voices** (1–8, default 1) as Macro 2: last-note priority with one
+  voice; more voices each get a whole Braids voice (oscillator,
+  envelope, quantizer, drift, signature). The knobs and settings are
+  shared. Gain staging is still to do.
+- The Trigger jack (high above 1 V) strikes every sounding voice.
+
+## Output
+
+Braids has one output: both channels get it. A **Volume** knob sits
+where the OUT jack is, as Macro 2's (gain = value squared, 0 dB at
+full). The MIDI GATE switch is under it.
+
+## Panel
+
+Hole positions are from `braids/hardware_design/panel/braids.ai` (red
+circles in the drawing, extracted from its vector data). The panel is
+our own drawing; the module's paisley artwork is left out.
+
+- The **display** shows four characters, as the module's. Shapes whose
+  hardware names use waveform glyphs are spelt in ASCII (MRPH, S/SQ,
+  SUBQ, SAW3...). With Meta on it shows the shape playing.
+- The **encoder** works as the hardware's: drag or scroll to turn, click
+  to switch between editing and the menu. A right click lists every
+  setting with its value and jumps to the one picked.
+- A click on the display lists what it shows: the values of the setting
+  being edited (in pages of 24 for the shapes and scales), or, in the
+  menu, the settings.
+- The strip under the jacks holds Voices and the envelope's most-used
+  settings: Attack, Decay and Env VCA. The rest are in the menu.
+
+## Open questions for the user
+
+1. Coarse ±4 octaves and Fine ±1 semitone around the MIDI note: right
+   ranges?
+2. MIDI Gate on by default, so a note in a DAW behaves like a note. Or
+   should the default be the module (drone) with Env VCA?
+3. Drop Range entirely, as on Macro 2?
+4. The CV scalings (FM 6 st/V, Timbre/Color 0.1 per volt) are read from
+   the firmware with an assumed 10 V ADC span; check against the
+   hardware if possible.
+5. The display is green; the module's colour is to confirm.
+6. The strip's choice (Voices, Attack, Decay, Env VCA): the right ones?

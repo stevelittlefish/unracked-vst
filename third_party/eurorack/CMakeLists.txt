@@ -86,3 +86,17 @@ set_target_properties(eurorack_plaits PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_options(eurorack_plaits PRIVATE -w)
 target_compile_options(eurorack_plaits PUBLIC
   -include ${CMAKE_CURRENT_SOURCE_DIR}/mb_shim.h)
+
+add_library(eurorack_braids STATIC
+  braids/analog_oscillator.cc
+  braids/digital_oscillator.cc
+  braids/macro_oscillator.cc
+  braids/quantizer.cc
+  braids/resources.cc)
+target_link_libraries(eurorack_braids PUBLIC eurorack_stmlib)
+set_target_properties(eurorack_braids PROPERTIES POSITION_INDEPENDENT_CODE ON)
+# -fwrapv: Braids is fixed-point code written for ARM, where signed
+# overflow wraps.
+target_compile_options(eurorack_braids PRIVATE -w -fwrapv)
+target_compile_options(eurorack_braids PUBLIC
+  -include ${CMAKE_CURRENT_SOURCE_DIR}/mb_shim.h)

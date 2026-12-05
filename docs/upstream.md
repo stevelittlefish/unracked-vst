@@ -5,6 +5,7 @@
 | DPF (with pugl) | `third_party/dpf/` | `4238e1c7` (`main`, 2025-10-23; pugl `5e2621d`) | ISC | Two, below |
 | Beads (`dsp/`, `resources.*`) | `third_party/eurorack/beads/` | eurorack `f4cfa76` | MIT | — |
 | Clouds (`dsp/`, `resources.*`, `drivers/debug_pin.h`) | `third_party/eurorack/clouds/` | eurorack `f4cfa76` | MIT | Two, below |
+| Braids (oscillators, envelope, quantizer, signature, jitter, `resources.*`, `settings.h`) | `third_party/eurorack/braids/` | eurorack `f4cfa76` | MIT | — |
 | Plaits (`dsp/`, `resources.*`, `user_data.h`) | `third_party/eurorack/plaits/` | eurorack `f4cfa76` | MIT | — |
 | stmlib (`dsp/`, `fft/shy_fft.h`, `utils/`, `stmlib.h`) | `third_party/eurorack/stmlib/` | stmlib `e3bd7c9` (2023-05-30) | MIT; checked no GPL in the copied parts | — |
 
@@ -26,6 +27,12 @@ selects stmlib's portable code instead of ARM assembly. `TEST` also
 enables debug `printf` calls in Beads, Clouds and Plaits (e.g. grain stealing in
 `wavetable_granular_player.h`); `third_party/eurorack/mb_shim.h` is
 force-included to compile them out.
+
+Braids is built with `-fwrapv` too: it is fixed-point code written for
+an ARM core, where signed arithmetic wraps. Only `settings.h` is taken
+from its settings (for the shape enum the oscillator uses); the
+hardware-only files (`braids.cc`, `ui.*`, `settings.cc`, `drivers/`)
+are not copied.
 
 Clouds is built with `-fwrapv`: its looping player shifts signed
 integers past their range, which wraps on the hardware's ARM core but is

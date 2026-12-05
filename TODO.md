@@ -23,6 +23,13 @@
 - [x] Granular 2: some way to sequence Freeze: the Freeze Gate jack parameter
 - [ ] Granular 2 panel: grain "scope" showing grains as they play (later)
 
+## Macro 1 (Braids)
+
+- [x] **Macro 1** (Braids) v1: all 47 shapes at 96 kHz, every menu setting as a parameter, display and encoder working as the hardware's menu, panel from the hardware drawing, MIDI (trigger, gate, voices 1–8), Volume
+- [ ] Macro 1: review and test (user): every shape by ear in Reaper, the display and encoder, MIDI Gate, save/reload; answer the open questions in docs/macro1.md
+- [ ] Macro 1: check the Timbre/Color hints against the manual, and the CV scaling (FM 6 st/V, Timbre/Color 0.1 per volt, assumed from the firmware)
+- [ ] Macro 1 polyphony: gain staging, as Macro 2
+
 ## Macro 2 (Plaits)
 
 - [x] **Macro 2** (Plaits) v1: all 24 models at the hardware's rate, MIDI as V/oct, trigger and level, panel from the hardware drawing, LEDs as the hardware, hidden settings as parameters, Voices (1–8, default 1), Out/Aux mix
