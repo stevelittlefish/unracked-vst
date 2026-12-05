@@ -58,7 +58,7 @@ workarounds.
 
 | Area | Decision | Notes |
 |---|---|---|
-| Brand | Little Fish Audio | Vendor name in plugin metadata and UI |
+| Brand | Little Fish Audio | Vendor name in plugin metadata and UI; logo in `assets/brand/` |
 | Repo | Monorepo, one folder per plugin under `plugins/` | Shared code in `src/` |
 | Language | C++, C-like style | Upstream MI code kept in its own style |
 | Build | CMake, wrapped by `build_and_run.sh` | User shouldn't need to think about it; keep CMakeLists flat |
