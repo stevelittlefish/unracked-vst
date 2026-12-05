@@ -98,6 +98,12 @@ our own drawing; the module's paisley artwork is left out.
 - The **encoder** works as the hardware's: drag or scroll to turn, click
   to switch between editing and the menu. A right click lists every
   setting with its value and jumps to the one picked.
+- **Buttons under the display** (not on the hardware): Left and Right
+  turn the encoder, Enter clicks it, and Back goes up a level (a setting
+  opened from the menu returns to the menu; the menu returns to the
+  shape, where the module starts). The Left and Right arrow keys, Enter
+  and Escape do the same when the panel has keyboard focus; Escape also
+  closes an open list.
 - A click on the display lists what it shows: the values of the setting
   being edited (in pages of 24 for the shapes and scales), or, in the
   menu, the settings.

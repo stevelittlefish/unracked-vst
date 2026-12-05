@@ -9,7 +9,9 @@
 // The display and the encoder work as the hardware's: turn to change the
 // shape, click to get the settings menu, turn to pick a setting, click
 // to edit it, click to go back. A click on the display lists what it
-// shows; a right click on the encoder lists every setting.
+// shows; a right click on the encoder lists every setting. Buttons under
+// the display (and the arrow keys, Enter and Escape) do the same as the
+// encoder, plus Back, which goes up a level.
 //
 // Everything is drawn in panel points and scaled to the window, so the
 // panel can be resized freely.
@@ -44,7 +46,13 @@ enum m1_kind {
     M1_JACK,
     M1_VALUE_BOX,       // plugin-only setting in the strip, shows its value
     M1_LIT_LABEL,       // a word that lights up when its switch is on
+    M1_NAV_BUTTON,      // under the display (not on the hardware); param: m1_nav
 };
+
+// The buttons under the display, alternates to the encoder.
+enum m1_nav { M1_NAV_LEFT, M1_NAV_RIGHT, M1_NAV_ENTER, M1_NAV_BACK };
+static const float M1_NAV_Y = 118.0f;
+static const float M1_NAV_HALF_H = 4.6f;
 
 struct m1_control {
     m1_kind kind;
@@ -66,6 +74,10 @@ static const m1_control m1_controls[] = {
     { M1_DISPLAY, -1, (M1_DISP_X0 + M1_DISP_X1) * 0.5f, (M1_DISP_Y0 + M1_DISP_Y1) * 0.5f,
       (M1_DISP_X1 - M1_DISP_X0) * 0.5f, NULL },
     { M1_ENCODER, -1, 190.04f, 77.24f, 12.5f, NULL },
+    { M1_NAV_BUTTON, M1_NAV_LEFT,   26.0f, M1_NAV_Y, 10.0f, "Left: as turning the encoder left (key: Left arrow)" },
+    { M1_NAV_BUTTON, M1_NAV_RIGHT,  50.0f, M1_NAV_Y, 10.0f, "Right: as turning the encoder right (key: Right arrow)" },
+    { M1_NAV_BUTTON, M1_NAV_ENTER, 100.0f, M1_NAV_Y, 16.0f, "Enter: as clicking the encoder (key: Enter)" },
+    { M1_NAV_BUTTON, M1_NAV_BACK,  138.0f, M1_NAV_Y, 16.0f, "Back: up a level, from a setting to the menu, from the menu to the shape (key: Escape)" },
 
     { M1_KNOB, M1_FINE,       39.02f, 154.54f, 14.0f, "Fine tune" },
     { M1_KNOB, M1_COARSE,    114.53f, 154.54f, 14.0f, "Coarse tune" },
@@ -363,6 +375,42 @@ protected:
         case M1_VALUE_BOX:
             draw_value_box(c);
             break;
+        case M1_NAV_BUTTON:
+            draw_nav_button(c);
+            break;
+        }
+    }
+
+    void draw_nav_button(const m1_control* c)
+    {
+        const bool down = pressed == c;
+        const float y = c->y + (down ? 0.4f : 0.0f);
+        beginPath();
+        roundedRect(c->x - c->r + 0.3f, c->y - M1_NAV_HALF_H + 0.8f, c->r * 2.0f, M1_NAV_HALF_H * 2.0f, 2.0f);
+        fillColor(Color(0, 0, 0, 50));
+        fill();
+        beginPath();
+        roundedRect(c->x - c->r, y - M1_NAV_HALF_H, c->r * 2.0f, M1_NAV_HALF_H * 2.0f, 2.0f);
+        fillPaint(linearGradient(0, y - M1_NAV_HALF_H, 0, y + M1_NAV_HALF_H,
+                                 down ? Color(30, 30, 32) : Color(66, 66, 68),
+                                 down ? Color(40, 40, 42) : Color(24, 24, 26)));
+        fill();
+        if (hovered == c) {
+            strokeColor(Color(120, 118, 119));
+            strokeWidth(0.5f);
+            stroke();
+        }
+        if (c->param == M1_NAV_LEFT || c->param == M1_NAV_RIGHT) {
+            const float d = c->param == M1_NAV_LEFT ? -1.0f : 1.0f;
+            beginPath();
+            moveTo(c->x + d * 2.4f, y);
+            lineTo(c->x - d * 1.8f, y - 2.6f);
+            lineTo(c->x - d * 1.8f, y + 2.6f);
+            closePath();
+            fillColor(Color(235, 235, 235));
+            fill();
+        } else {
+            label(c->x, y + 0.2f, c->param == M1_NAV_ENTER ? "ENTER" : "BACK", 5.0f, Color(235, 235, 235));
         }
     }
 
@@ -738,8 +786,54 @@ protected:
 
     void encoder_click()
     {
-        disp_mode = disp_mode == M1_DISP_EDIT ? M1_DISP_MENU : M1_DISP_EDIT;
+        if (disp_mode == M1_DISP_EDIT) {
+            disp_mode = M1_DISP_MENU;
+        } else {
+            disp_mode = M1_DISP_EDIT;
+            from_menu = true;
+        }
         repaint();
+    }
+
+    // Back (not on the hardware): up a level. A setting opened from the
+    // menu goes back to the menu; the menu goes back to the shape, where
+    // the module starts.
+    void nav_back()
+    {
+        if (menu.open) {
+            menu.open = false;
+        } else if (disp_mode == M1_DISP_MENU) {
+            disp_mode = M1_DISP_EDIT;
+            disp_setting = 0;
+            from_menu = false;
+        } else if (from_menu) {
+            disp_mode = M1_DISP_MENU;
+            from_menu = false;
+        }
+        repaint();
+    }
+
+    void nav(int which)
+    {
+        switch (which) {
+        case M1_NAV_LEFT:  encoder_turn_by(-1); break;
+        case M1_NAV_RIGHT: encoder_turn_by(1); break;
+        case M1_NAV_ENTER: encoder_click(); break;
+        case M1_NAV_BACK:  nav_back(); break;
+        }
+    }
+
+    bool onKeyboard(const KeyboardEvent& ev) override
+    {
+        if (!ev.press)
+            return false;
+        switch (ev.key) {
+        case kKeyLeft:   if (menu.open) return false; nav(M1_NAV_LEFT); return true;
+        case kKeyRight:  if (menu.open) return false; nav(M1_NAV_RIGHT); return true;
+        case kKeyEnter:  if (menu.open) return false; nav(M1_NAV_ENTER); return true;
+        case kKeyEscape: nav(M1_NAV_BACK); return true;
+        default: return false;
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -751,6 +845,9 @@ protected:
             const m1_control* c = &m1_controls[i];
             if (c->kind == M1_VALUE_BOX || c->kind == M1_LIT_LABEL) {
                 if (fabsf(px - c->x) <= c->r && fabsf(py - c->y) <= 3.3f)
+                    return c;
+            } else if (c->kind == M1_NAV_BUTTON) {
+                if (fabsf(px - c->x) <= c->r && fabsf(py - c->y) <= M1_NAV_HALF_H)
                     return c;
             } else if (c->kind == M1_DISPLAY) {
                 if (px >= M1_DISP_X0 && px <= M1_DISP_X1 && py >= M1_DISP_Y0 && py <= M1_DISP_Y1)
@@ -873,7 +970,9 @@ protected:
             return false;
         pressed = c;
 
-        if (c->kind == M1_DISPLAY) {
+        if (c->kind == M1_NAV_BUTTON) {
+            nav(c->param);
+        } else if (c->kind == M1_DISPLAY) {
             open_display_menu(px, py, 0);
         } else if (c->kind == M1_ENCODER) {
             dragging = c;
@@ -951,7 +1050,7 @@ protected:
     {
         const float s = getWidth() / M1_PANEL_W;
         const m1_control* c = hit(ev.pos.getX() / s, ev.pos.getY() / s);
-        if (!c || c->kind == M1_LIT_LABEL)
+        if (!c || c->kind == M1_LIT_LABEL || c->kind == M1_NAV_BUTTON)
             return false;
         const int dir = ev.delta.getY() > 0 ? 1 : -1;
         if (c->kind == M1_ENCODER || c->kind == M1_DISPLAY) {
@@ -1031,6 +1130,8 @@ protected:
 
     bool open_menu(const m1_control* c, float px, float py)
     {
+        if (c->kind == M1_NAV_BUTTON)
+            return false;
         if (c->kind == M1_ENCODER) {
             open_settings_menu(px, py);
             return true;
@@ -1159,6 +1260,7 @@ protected:
             // in the hardware's menu.
             disp_setting = (int)v;
             disp_mode = M1_DISP_EDIT;
+            from_menu = true;
         } else if (v >= M1_MENU_PAGE) {
             open_display_menu(menu.x, menu.y, (int)(v - M1_MENU_PAGE));
             (void)px; (void)py;
@@ -1219,6 +1321,7 @@ private:
 
     m1_disp_mode disp_mode = M1_DISP_EDIT;
     int disp_setting = 0;       // index in m1_settings; 0 is the shape
+    bool from_menu = false;     // the setting shown was opened from the menu
 
     mb_menu menu = {};
     char menu_labels[MB_MENU_MAX][64];
