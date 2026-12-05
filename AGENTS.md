@@ -1,0 +1,93 @@
+# Agent Instructions — Mutabubble
+
+Read this before changing anything. Where this file and anything in
+[docs/](docs/README.md) disagree, **this file wins** (it records the
+latest decisions).
+
+**`CLAUDE.md` is a symlink to this file (`AGENTS.md`).** Always edit
+`AGENTS.md`, never `CLAUDE.md`: tools that rewrite a file in place
+(`sed -i`, some editors) replace the link with a copy. Before committing,
+check that `git status` shows no `T` (type change) for `CLAUDE.md`.
+
+## Project in one paragraph
+
+Mutabubble, by Little Fish Audio, is a monorepo of audio plugins based on Mutable Instruments
+Eurorack modules (Émilie Gillet's open-source DSP). Each module becomes
+its own plugin; they share one build, one platform layer and one set of
+UI widgets. Closed source for now, planned to go open source and
+cross-platform later, so write everything as if it will be published.
+
+**Linux is first class.** Every plugin must build, load and sound right
+on Linux before anything else. Windows and macOS come later; keep them
+possible (thin platform layer), never let them block Linux.
+
+**Default to what Reaper does.** It is the user's DAW. Test in Reaper
+on Linux first. Pro Tools can suck a dick: no AAX, no Pro Tools
+workarounds.
+
+## Coding conventions
+
+- **C++ written C-like.** Plain structs and free functions. Avoid OO and
+  RAII unless they greatly simplify things (e.g. wrapping a plugin API).
+  Upstream Mutable Instruments DSP code is used as-is in its own style;
+  our wrappers around it follow ours.
+- **Prefix** public functions and types with `mb_`.
+- **The audio thread never allocates, locks or does I/O.** Allocate at
+  instantiation; use arenas.
+- **Roll our own** for simple things (containers, widgets). Third-party
+  code only when necessary.
+- **No new dependency without discussion.** Ask the user first; record
+  the decision in the table below.
+- **Thin platform layer** for windowing and anything OS-specific, so
+  Windows and macOS remain possible.
+- **Keep upstream DSP pristine.** Don't edit vendored Mutable code;
+  patch around it, or keep a clearly marked, minimal patch and note it
+  in [docs/upstream.md](docs/upstream.md).
+- **Licences are tracked.** Every vendored file's licence is recorded;
+  nothing GPL goes into a plugin without asking the user.
+
+## Audio safety
+
+- Tell the user before running anything that plays sound. Check levels
+  with offline renders first.
+- Resonant/feedback modules (filters, reverbs, physical models) get an
+  output safety clip; don't remove it without asking.
+
+## Decisions
+
+| Area | Decision | Notes |
+|---|---|---|
+| Brand | Little Fish Audio | Vendor name in plugin metadata and UI |
+| Repo | Monorepo, one folder per plugin under `plugins/` | Shared code in `src/` |
+| Language | C++, C-like style | Upstream MI code kept in its own style |
+| Build | CMake, wrapped by `build_and_run.sh` | User shouldn't need to think about it; keep CMakeLists flat |
+| Platforms | Linux first; Windows/macOS later | |
+| Plugin formats | TBD | No AAX, ever |
+| DSP source | Mutable Instruments `eurorack` repo | Vendored as git submodule, pinned to a commit |
+| Licence | Closed for now, open source planned | Upstream MI code is MIT (check each module) |
+
+## Build and run
+
+```sh
+./build_and_run.sh
+```
+
+Keep this script working at every commit.
+
+## Git
+
+- Commit to `main`. Commit often. Push to `origin` after each commit.
+- Commit message format: imperative summary ≤72 chars, blank line,
+  optional body wrapped at 72, then a `Co-Authored-By:` trailer naming
+  the model.
+- Prefer merge over rebase. Prefer follow-up commits over reverts; never
+  rewrite history unless asked.
+
+## Keeping docs current
+
+- Update [TODO.md](TODO.md) as work is done or plans change.
+- Put in-depth documentation (design reasoning, per-plugin docs) in
+  [docs/](docs/README.md) and list it in its index.
+- Record new decisions in the table above.
+- Keep [README.md](README.md) accurate about status, the plugin list and
+  build requirements.

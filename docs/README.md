@@ -1,0 +1,12 @@
+# Mutabubble documentation
+
+In-depth documentation. Short, always-current summaries live in the root
+[README.md](../README.md), [AGENTS.md](../AGENTS.md) and [TODO.md](../TODO.md);
+this folder holds the detail and the reasoning behind decisions.
+
+| Document | Contents |
+|---|---|
+| [references.md](references.md) | Reference material the user has pointed to, and why each matters |
+| [upstream.md](upstream.md) | Vendored Mutable Instruments code: pinned commit, licences, any patches |
+
+Add a row here when adding a document.
