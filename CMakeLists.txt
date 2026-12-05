@@ -10,4 +10,15 @@ endif()
 add_subdirectory(third_party/dpf)
 add_subdirectory(third_party/eurorack)
 
+
+# Shared code for all plugins.
+add_library(mb_common STATIC src/mb_resample.cpp)
+target_include_directories(mb_common PUBLIC src)
+set_target_properties(mb_common PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+enable_testing()
+add_executable(test_resample tests/test_resample.cpp)
+target_link_libraries(test_resample mb_common)
+add_test(NAME resample COMMAND test_resample)
+
 add_subdirectory(plugins/granular2)

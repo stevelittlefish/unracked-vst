@@ -14,6 +14,7 @@ type=Release
 
 cmake -S . -B build -DCMAKE_BUILD_TYPE="$type" >/dev/null
 cmake --build build -j"$(nproc)"
+ctest --test-dir build --output-on-failure
 
 mkdir -p ~/.vst3 ~/.clap
 for p in build/bin/*.vst3; do
