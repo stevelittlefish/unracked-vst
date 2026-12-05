@@ -54,54 +54,55 @@ struct g2_control {
     float x, y;         // centre
     float r;            // drawn radius
     const char* hint;
+    const char* hint_osc;   // in oscillator mode, when different (else NULL)
 };
 
 static const g2_control g2_controls[] = {
     // Buttons
-    { G2_BUTTON_LIT,   G2_ACT_FREEZE,  G2_FREEZE, 24.74f,  50.21f, 11.4f, "Freeze: stop recording, grains play the frozen buffer" },
-    { G2_BUTTON_LIT,   G2_ACT_SEED,    G2_SEED,  175.65f,  50.21f, 11.4f, "Seed: press for grains; right click to latch (grains flow at the Density rate)" },
-    { G2_BUTTON_BLACK, G2_ACT_QUALITY, G2_QUALITY,100.18f, 127.44f, 7.2f, "Quality: digital, vintage digital, clean tape, dirty tape" },
-    { G2_BUTTON_BLACK, G2_ACT_NONE,    -1,        19.22f, 217.25f,  7.2f, "Assign: chooses what the assignable CV controls (not used yet)" },
+    { G2_BUTTON_LIT,   G2_ACT_FREEZE,  G2_FREEZE, 24.74f,  50.21f, 11.4f, "Freeze: stop recording, grains play the frozen buffer", "Freeze: hold the sounding grains; no new ones start" },
+    { G2_BUTTON_LIT,   G2_ACT_SEED,    G2_SEED,  175.65f,  50.21f, 11.4f, "Seed: press for grains; right click to latch (grains flow at the Density rate)", NULL },
+    { G2_BUTTON_BLACK, G2_ACT_QUALITY, G2_QUALITY,100.18f, 127.44f, 7.2f, "Quality: digital, vintage digital, clean tape, dirty tape", "Quality: the oscillator's bit depth" },
+    { G2_BUTTON_BLACK, G2_ACT_NONE,    -1,        19.22f, 217.25f,  7.2f, "Assign: chooses what the assignable CV controls (not used yet)", NULL },
 
     // Big knobs
-    { G2_KNOB_LARGE,  G2_ACT_PARAM, G2_DENSITY, 100.18f,  68.17f, 26.0f, "Density: left of noon, regular grains; right, random; noon, none" },
-    { G2_KNOB_LARGE,  G2_ACT_PARAM, G2_TIME,     32.80f, 108.62f, 24.5f, "Time: how far back in the recording grains start" },
-    { G2_KNOB_LARGE,  G2_ACT_PARAM, G2_PITCH,   167.59f, 108.62f, 24.5f, "Pitch: transposition of the grains, -24 to +24 semitones" },
-    { G2_KNOB_MEDIUM, G2_ACT_PARAM, G2_SIZE,     68.72f, 171.43f, 19.5f, "Size: grain length; fully right is the delay mode" },
-    { G2_KNOB_MEDIUM, G2_ACT_PARAM, G2_SHAPE,   131.67f, 171.43f, 19.5f, "Shape: grain envelope" },
+    { G2_KNOB_LARGE,  G2_ACT_PARAM, G2_DENSITY, 100.18f,  68.17f, 26.0f, "Density: left of noon, regular grains; right, random; noon, none", "Density: left of noon, regular grains; right, random; noon, no grains (only the plain oscillator)" },
+    { G2_KNOB_LARGE,  G2_ACT_PARAM, G2_TIME,     32.80f, 108.62f, 24.5f, "Time: how far back in the recording grains start", "Time: position in the wavetable" },
+    { G2_KNOB_LARGE,  G2_ACT_PARAM, G2_PITCH,   167.59f, 108.62f, 24.5f, "Pitch: transposition of the grains, -24 to +24 semitones", "Pitch: oscillator pitch, -24 to +24 semitones, added to the MIDI note" },
+    { G2_KNOB_MEDIUM, G2_ACT_PARAM, G2_SIZE,     68.72f, 171.43f, 19.5f, "Size: grain length; fully right is the delay mode", "Size: grain length" },
+    { G2_KNOB_MEDIUM, G2_ACT_PARAM, G2_SHAPE,   131.67f, 171.43f, 19.5f, "Shape: grain envelope", NULL },
 
     // Attenurandomizers: right adds CV, left adds random modulation
-    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_TIME_AMOUNT,   51.61f, 228.00f, 9.6f, "Time amount: left, random; right, CV (none yet)" },
-    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_SIZE_AMOUNT,   84.00f, 228.00f, 9.6f, "Size amount: left, random; right, CV (none yet)" },
-    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_SHAPE_AMOUNT, 116.39f, 228.00f, 9.6f, "Shape amount: left, random; right, CV (none yet)" },
-    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_PITCH_AMOUNT, 148.78f, 228.00f, 9.6f, "Pitch amount: left, random; right, CV (none yet)" },
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_TIME_AMOUNT,   51.61f, 228.00f, 9.6f, "Time amount: left, random; right, CV (none yet)", "Time amount: left, random wavetable position; right, CV (none yet)" },
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_SIZE_AMOUNT,   84.00f, 228.00f, 9.6f, "Size amount: left, random; right, CV (none yet)", NULL },
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_SHAPE_AMOUNT, 116.39f, 228.00f, 9.6f, "Shape amount: left, random; right, CV (none yet)", NULL },
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_PITCH_AMOUNT, 148.78f, 228.00f, 9.6f, "Pitch amount: left, random; right, CV (none yet)", NULL },
 
     // Mix knobs, in their coloured pills
-    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_FEEDBACK,  19.22f, 171.43f, 9.6f, "Feedback" },
-    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_REVERB,   181.17f, 171.43f, 9.6f, "Reverb" },
-    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_DRY_WET,  181.17f, 217.25f, 9.6f, "Dry/wet" },
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_FEEDBACK,  19.22f, 171.43f, 9.6f, "Feedback", "Wavetable bank (12 banks)" },
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_REVERB,   181.17f, 171.43f, 9.6f, "Reverb", NULL },
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_DRY_WET,  181.17f, 217.25f, 9.6f, "Dry/wet", "Dry/wet: plain oscillator to grains of it" },
 
     // LEDs
-    { G2_LED, G2_ACT_NONE, -1,  82.16f, 127.44f, 3.6f, "Quality" },
-    { G2_LED, G2_ACT_NONE, -1,  19.22f, 197.45f, 3.6f, "Assigned to feedback (not used yet)" },
-    { G2_LED, G2_ACT_NONE, -1, 181.17f, 197.45f, 3.6f, "Assigned to reverb (not used yet)" },
-    { G2_LED, G2_ACT_NONE, -1, 181.17f, 243.28f, 3.6f, "Assigned to dry/wet (not used yet)" },
-    { G2_LED, G2_ACT_NONE, -1, 35.49f, 296.32f, 3.6f, "Input level (not lit yet)" },
+    { G2_LED, G2_ACT_NONE, -1,  82.16f, 127.44f, 3.6f, "Quality", NULL },
+    { G2_LED, G2_ACT_NONE, -1,  19.22f, 197.45f, 3.6f, "Assigned to feedback (not used yet)", NULL },
+    { G2_LED, G2_ACT_NONE, -1, 181.17f, 197.45f, 3.6f, "Assigned to reverb (not used yet)", NULL },
+    { G2_LED, G2_ACT_NONE, -1, 181.17f, 243.28f, 3.6f, "Assigned to dry/wet (not used yet)", NULL },
+    { G2_LED, G2_ACT_NONE, -1, 35.49f, 296.32f, 3.6f, "Input level (not lit yet)", "Input level: not used by the oscillator" },
 
     // Jacks: CV inputs, then audio and gates. Shown for the layout; the
     // CV inputs will come with the modulation helper.
-    { G2_JACK, G2_ACT_NONE, -1,  19.22f, 272.98f, 10.6f, "Assignable CV input (not used yet)" },
-    { G2_JACK, G2_ACT_NONE, -1,  51.61f, 272.98f, 10.6f, "Time CV input (not used yet)" },
-    { G2_JACK, G2_ACT_NONE, -1,  84.00f, 272.98f, 10.6f, "Size CV input (not used yet)" },
-    { G2_JACK, G2_ACT_NONE, -1, 116.39f, 272.98f, 10.6f, "Shape CV input (not used yet)" },
-    { G2_JACK, G2_ACT_NONE, -1, 148.78f, 272.98f, 10.6f, "Pitch CV input (MIDI notes in oscillator mode)" },
-    { G2_JACK, G2_ACT_NONE, -1, 181.17f, 272.98f, 10.6f, "Density CV input (not used yet)" },
-    { G2_JACK, G2_ACT_NONE, -1,  19.22f, 314.28f, 10.6f, "Left input: the track's audio" },
-    { G2_JACK, G2_ACT_NONE, -1,  51.61f, 314.28f, 10.6f, "Right input: the track's audio" },
-    { G2_JACK, G2_ACT_NONE, -1,  84.00f, 314.28f, 10.6f, "Freeze gate input (not used yet)" },
-    { G2_JACK, G2_ACT_NONE, -1, 116.39f, 314.28f, 10.6f, "Seed trigger input (not used yet)" },
-    { G2_JACK, G2_ACT_NONE, -1, 148.78f, 314.28f, 10.6f, "Left output" },
-    { G2_JACK, G2_ACT_NONE, -1, 181.17f, 314.28f, 10.6f, "Right output" },
+    { G2_JACK, G2_ACT_NONE, -1,  19.22f, 272.98f, 10.6f, "Assignable CV input (not used yet)", NULL },
+    { G2_JACK, G2_ACT_NONE, -1,  51.61f, 272.98f, 10.6f, "Time CV input (not used yet)", NULL },
+    { G2_JACK, G2_ACT_NONE, -1,  84.00f, 272.98f, 10.6f, "Size CV input (not used yet)", NULL },
+    { G2_JACK, G2_ACT_NONE, -1, 116.39f, 272.98f, 10.6f, "Shape CV input (not used yet)", NULL },
+    { G2_JACK, G2_ACT_NONE, -1, 148.78f, 272.98f, 10.6f, "Pitch CV input (MIDI notes in oscillator mode)", NULL },
+    { G2_JACK, G2_ACT_NONE, -1, 181.17f, 272.98f, 10.6f, "Density CV input (not used yet)", NULL },
+    { G2_JACK, G2_ACT_NONE, -1,  19.22f, 314.28f, 10.6f, "Left input: the track's audio", "Left input: not used by the oscillator" },
+    { G2_JACK, G2_ACT_NONE, -1,  51.61f, 314.28f, 10.6f, "Right input: the track's audio", "Right input: not used by the oscillator" },
+    { G2_JACK, G2_ACT_NONE, -1,  84.00f, 314.28f, 10.6f, "Freeze gate input (not used yet)", NULL },
+    { G2_JACK, G2_ACT_NONE, -1, 116.39f, 314.28f, 10.6f, "Seed trigger input (not used yet)", NULL },
+    { G2_JACK, G2_ACT_NONE, -1, 148.78f, 314.28f, 10.6f, "Left output", NULL },
+    { G2_JACK, G2_ACT_NONE, -1, 181.17f, 314.28f, 10.6f, "Right output", NULL },
 };
 
 static const int G2_CONTROL_COUNT = (int)(sizeof(g2_controls) / sizeof(g2_controls[0]));
@@ -582,14 +583,20 @@ protected:
         const char* hint = NULL;
         char buf[160];
         const g2_control* c = dragging ? dragging : hovered;
+        const bool osc = values[G2_MODE] > 0.5f;
         if (c) {
-            hint = c->hint;
+            hint = osc && c->hint_osc ? c->hint_osc : c->hint;
             if (c->action == G2_ACT_PARAM) {
-                snprintf(buf, sizeof(buf), "%s  %.0f%%", c->hint, values[c->param] * 100.0f);
+                snprintf(buf, sizeof(buf), "%s  %.0f%%", hint, values[c->param] * 100.0f);
                 hint = buf;
             } else if (c->action == G2_ACT_QUALITY) {
                 static const char* names[4] = { "dirty tape", "clean tape", "vintage digital", "digital" };
-                snprintf(buf, sizeof(buf), "Quality: %s (click for the next)", names[(int)values[G2_QUALITY] & 3]);
+                static const char* bits[4] = { "4-bit", "6-bit", "7-bit", "16-bit" };
+                const int q = (int)values[G2_QUALITY] & 3;
+                if (osc)
+                    snprintf(buf, sizeof(buf), "Quality: %s oscillator (click for the next)", bits[q]);
+                else
+                    snprintf(buf, sizeof(buf), "Quality: %s (click for the next)", names[q]);
                 hint = buf;
             }
         } else if (hover_mode) {
