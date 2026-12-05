@@ -31,4 +31,4 @@ target_link_libraries(clap_render ${CMAKE_DL_LIBS})
 # Opens a plugin's window for screenshots on Xvfb (see tests/shot.sh).
 add_executable(clap_gui_shot tests/clap_gui_shot.cpp)
 target_include_directories(clap_gui_shot PRIVATE third_party/dpf/distrho/src)
-target_link_libraries(clap_gui_shot ${CMAKE_DL_LIBS})
+target_link_libraries(clap_gui_shot ${CMAKE_DL_LIBS} X11)

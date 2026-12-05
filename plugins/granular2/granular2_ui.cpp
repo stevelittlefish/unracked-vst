@@ -15,6 +15,7 @@
 #include "fish_logo_png.h"
 #include "font_bold_ttf.h"
 #include "font_regular_ttf.h"
+#include "mb_menu.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -44,7 +45,6 @@ enum g2_action {
     G2_ACT_FREEZE,      // toggles Freeze
     G2_ACT_SEED,        // press = grain(s); right click = latch
     G2_ACT_QUALITY,     // steps through the quality modes
-    G2_ACT_MODE,        // granular / oscillator switch (not on the hardware)
 };
 
 struct g2_control {
@@ -89,6 +89,9 @@ static const g2_control g2_controls[] = {
     { G2_LED, G2_ACT_NONE, -1, 181.17f, 243.28f, 3.6f, "Assigned to dry/wet (not used yet)", NULL },
     { G2_LED, G2_ACT_NONE, -1, 35.49f, 296.32f, 3.6f, "Input level (not lit yet)", "Input level: not used by the oscillator" },
 
+    // Input gain trim, between the input jacks (not on the hardware).
+    { G2_KNOB_SMALL, G2_ACT_PARAM, G2_INPUT_GAIN, 35.49f, 314.28f, 4.8f, "Input gain (right click for presets)", "Input gain: not used by the oscillator" },
+
     // Jacks: CV inputs, then audio and gates. Shown for the layout; the
     // CV inputs will come with the modulation helper.
     { G2_JACK, G2_ACT_NONE, -1,  19.22f, 272.98f, 10.6f, "Assignable CV input (not used yet)", NULL },
@@ -107,10 +110,35 @@ static const g2_control g2_controls[] = {
 
 static const int G2_CONTROL_COUNT = (int)(sizeof(g2_controls) / sizeof(g2_controls[0]));
 
-// The granular/oscillator switch, in the title strip (the hardware
-// switches by itself when nothing is patched in; a plugin always has
-// an input, so it gets a switch).
-static const float G2_MODE_X = 140.0f, G2_MODE_Y = 13.0f, G2_MODE_W = 31.0f, G2_MODE_H = 8.5f;
+// The input block around the input jacks, and its source selector: the
+// track's audio or the built-in oscillator. (The hardware switches by
+// itself when nothing is patched in; a plugin always has an input, so
+// it gets a switch.)
+static const float G2_IN_X = 4.5f, G2_IN_Y = 284.5f, G2_IN_W = 62.0f, G2_IN_H = 45.0f;
+static const float G2_MODE_X = 8.5f, G2_MODE_Y = 289.0f, G2_MODE_W = 54.0f, G2_MODE_H = 6.4f;
+
+// Pitch knob plateaus: the hardware's detune law (cv_reader.h) holds
+// these intervals over the first third of each sixth of a half-turn.
+static const float g2_intervals[7] = { 0, 1, 3, 4, 7, 12, 24 };
+
+static float g2_pitch_knob(int k, float sign)
+{
+    if (k == 0) return 0.5f;
+    if (k == 6) return sign > 0 ? 1.0f : 0.0f;
+    return 0.5f + sign * (k + 1.0f / 6.0f) / 12.0f;
+}
+
+// The interval the knob is resting on, or -100 between plateaus.
+static float g2_pitch_plateau(float v)
+{
+    const float d = fabsf(2.0f * v - 1.0f) * 6.0f;
+    const int k = std::min((int)d, 6);
+    if (k < 6 && d - k > 0.3333f)
+        return -100.0f;
+    return v < 0.5f ? -g2_intervals[k] : g2_intervals[k];
+}
+
+enum g2_menu_tag { G2_MENU_PARAM, G2_MENU_QUALITY };
 
 // Quality colours, from the hardware's media LED palette (ui.cc), by
 // quality index (dirty tape, clean tape, vintage digital, digital).
@@ -173,11 +201,12 @@ protected:
             fontFaceId(font);
 
         draw_panel();
+        draw_input_block();
         draw_markings();
         for (int i = 0; i < G2_CONTROL_COUNT; ++i)
             draw_control(&g2_controls[i]);
-        draw_mode_switch();
         draw_hint();
+        mb_menu_draw(&menu, this);
         restore();
     }
 
@@ -340,8 +369,8 @@ protected:
         label(131.67f, 200.0f, "SHAPE");
         label(91.0f, 204.0f, "\xe2\x88\x9e", 7.0f, Color(90, 90, 90));        // infinity
         label(181.17f, 255.0f, "DENSITY", 7.0f);
-        label(19.22f, 295.5f, "IN L", 7.0f);
-        label(51.61f, 295.5f, "IN R", 7.0f);
+        label(19.22f, 298.0f, "L", 7.0f, Color(240, 240, 240));
+        label(51.61f, 298.0f, "R", 7.0f, Color(240, 240, 240));
         label(84.00f, 295.5f, "FREEZE", 7.0f);
         label(116.39f, 295.5f, "SEED", 7.0f);
         label(148.78f, 297.0f, "L", 7.0f, Color(240, 240, 240));
@@ -371,7 +400,6 @@ protected:
         dotted(167.59f, 151.0f, 148.78f, 218.0f);
         for (int i = 0; i < 4; ++i)
             dotted(51.61f + i * 32.39f, 238.0f, 51.61f + i * 32.39f, 262.0f);
-        dotted(26.0f, 314.28f, 45.0f, 314.28f);
         dotted(155.5f, 314.28f, 174.5f, 314.28f);
     }
 
@@ -380,10 +408,10 @@ protected:
         switch (c->kind) {
         case G2_KNOB_LARGE:
         case G2_KNOB_MEDIUM:
-            draw_capped_knob(c->x, c->y, c->r, values[c->param]);
+            draw_capped_knob(c->x, c->y, c->r, knob_value(c->param));
             break;
         case G2_KNOB_SMALL:
-            draw_small_knob(c->x, c->y, c->r, values[c->param]);
+            draw_small_knob(c->x, c->y, c->r, knob_value(c->param));
             break;
         case G2_BUTTON_LIT: {
             float glow = 0.0f;
@@ -556,25 +584,33 @@ protected:
         stroke();
     }
 
-    void draw_mode_switch()
+    // Dark block like the output's, with the source selector on top.
+    void draw_input_block()
     {
         const bool osc = values[G2_MODE] > 0.5f;
         beginPath();
+        roundedRect(G2_IN_X, G2_IN_Y, G2_IN_W, G2_IN_H, 3.0f);
+        fillColor(Color(100, 98, 99));
+        fill();
+
+        beginPath();
         roundedRect(G2_MODE_X, G2_MODE_Y - G2_MODE_H * 0.5f, G2_MODE_W, G2_MODE_H, G2_MODE_H * 0.5f);
-        fillColor(Color(208, 208, 206));
+        fillColor(Color(70, 68, 69));
         fill();
         beginPath();
         const float half = G2_MODE_W * 0.5f;
         roundedRect(G2_MODE_X + (osc ? half : 0.0f), G2_MODE_Y - G2_MODE_H * 0.5f,
                     half, G2_MODE_H, G2_MODE_H * 0.5f);
-        fillColor(Color(35, 31, 32));
+        fillColor(Color(240, 240, 238));
         fill();
-        fontSize(5.2f);
+        fontFaceId(font_bold);
+        fontSize(4.8f);
         textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
-        fillColor(osc ? Color(90, 90, 90) : Color(240, 240, 240));
-        text(G2_MODE_X + half * 0.5f, G2_MODE_Y, "GRAIN", NULL);
-        fillColor(osc ? Color(240, 240, 240) : Color(90, 90, 90));
-        text(G2_MODE_X + half * 1.5f, G2_MODE_Y, "OSC", NULL);
+        fillColor(osc ? Color(170, 170, 170) : Color(35, 31, 32));
+        text(G2_MODE_X + half * 0.5f, G2_MODE_Y + 0.2f, "INPUT", NULL);
+        fillColor(osc ? Color(35, 31, 32) : Color(170, 170, 170));
+        text(G2_MODE_X + half * 1.5f, G2_MODE_Y + 0.2f, "OSC", NULL);
+        fontFaceId(font);
     }
 
     // The control under the mouse (or being dragged) says what it is.
@@ -586,7 +622,17 @@ protected:
         const bool osc = values[G2_MODE] > 0.5f;
         if (c) {
             hint = osc && c->hint_osc ? c->hint_osc : c->hint;
-            if (c->action == G2_ACT_PARAM) {
+            if (c->param == G2_INPUT_GAIN) {
+                snprintf(buf, sizeof(buf), "%s  %+.1f dB", hint, values[c->param]);
+                hint = buf;
+            } else if (c->param == G2_PITCH) {
+                const float st = g2_pitch_plateau(values[G2_PITCH]);
+                if (st > -50.0f)
+                    snprintf(buf, sizeof(buf), "%s  %+.0f st (right click for intervals)", hint, st);
+                else
+                    snprintf(buf, sizeof(buf), "%s  (right click for intervals)", hint);
+                hint = buf;
+            } else if (c->action == G2_ACT_PARAM) {
                 snprintf(buf, sizeof(buf), "%s  %.0f%%", hint, values[c->param] * 100.0f);
                 hint = buf;
             } else if (c->action == G2_ACT_QUALITY) {
@@ -600,9 +646,9 @@ protected:
                 hint = buf;
             }
         } else if (hover_mode) {
-            hint = "Mode: grains from the input, or the built-in oscillator (pitch from MIDI notes)";
+            hint = "Source: the track's audio, or the oscillator (MIDI sets its pitch)";
         }
-        if (!hint)
+        if (!hint || menu.open)
             return;
         fontSize(5.6f);
         textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
@@ -636,6 +682,21 @@ protected:
                fabsf(py - G2_MODE_Y) <= G2_MODE_H * 0.5f;
     }
 
+    // Knobs draw and drag 0..1; Input Gain is stored in dB.
+    float knob_value(int param) const
+    {
+        if (param == G2_INPUT_GAIN)
+            return (values[param] - G2_INPUT_GAIN_MIN) / (G2_INPUT_GAIN_MAX - G2_INPUT_GAIN_MIN);
+        return values[param];
+    }
+
+    static float knob_to_param(int param, float v)
+    {
+        if (param == G2_INPUT_GAIN)
+            return G2_INPUT_GAIN_MIN + v * (G2_INPUT_GAIN_MAX - G2_INPUT_GAIN_MIN);
+        return v;
+    }
+
     void set_param(int index, float value)
     {
         values[index] = value;
@@ -655,12 +716,35 @@ protected:
         const float s = getWidth() / G2_PANEL_W;
         const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
 
-        // Right click on Seed toggles the latch (the hardware uses a long
-        // press; the user chose right click, 2026-12-05).
+        // An open menu takes every click: an item, or anywhere to close.
+        if (menu.open) {
+            if (ev.press) {
+                const int i = mb_menu_item_at(&menu, px, py);
+                if (i >= 0)
+                    menu_chosen(i);
+                menu.open = false;
+                menu_swallow_release = true;
+                repaint();
+            } else if (menu_swallow_release) {
+                menu_swallow_release = false;
+            }
+            return true;
+        }
+        if (!ev.press && menu_swallow_release) {
+            menu_swallow_release = false;
+            return true;
+        }
+
         if (ev.button == kMouseButtonRight && ev.press) {
             const g2_control* c = hit(px, py);
+            // Right click on Seed toggles the latch (the hardware uses a
+            // long press; the user chose right click, 2026-12-05).
             if (c && c->action == G2_ACT_SEED) {
                 tap_param(G2_SEED_LOCK, values[G2_SEED_LOCK] > 0.5f ? 0.0f : 1.0f);
+                repaint();
+                return true;
+            }
+            if (c && open_menu(c, px, py)) {
                 repaint();
                 return true;
             }
@@ -708,7 +792,7 @@ protected:
             } else {
                 dragging = c;
                 drag_y = py;
-                drag_value = values[c->param];
+                drag_value = knob_value(c->param);
                 editParameter(c->param, true);
             }
             break;
@@ -747,8 +831,17 @@ protected:
             const float range = (ev.mod & kModifierShift) ? 1500.0f : 150.0f;
             float v = drag_value + (drag_y - py) / range;
             v = std::max(0.0f, std::min(1.0f, v));
-            set_param(dragging->param, v);
+            set_param(dragging->param, knob_to_param(dragging->param, v));
             repaint();
+            return true;
+        }
+
+        if (menu.open) {
+            const int i = mb_menu_item_at(&menu, px, py);
+            if (i != menu.hover) {
+                menu.hover = i;
+                repaint();
+            }
             return true;
         }
 
@@ -769,11 +862,74 @@ protected:
         if (!c || c->action != G2_ACT_PARAM)
             return false;
         const float step = (ev.mod & kModifierShift) ? 0.002f : 0.02f;
-        float v = values[c->param] + (float)ev.delta.getY() * step;
+        float v = knob_value(c->param) + (float)ev.delta.getY() * step;
         v = std::max(0.0f, std::min(1.0f, v));
-        tap_param(c->param, v);
+        tap_param(c->param, knob_to_param(c->param, v));
         repaint();
         return true;
+    }
+
+    // -----------------------------------------------------------------------
+    // Right-click menus
+
+    bool open_menu(const g2_control* c, float px, float py)
+    {
+        if (c->action == G2_ACT_QUALITY) {
+            mb_menu_clear(&menu, G2_MENU_QUALITY);
+            // Best first, as the hardware steps.
+            mb_menu_add(&menu, "Digital (48 kHz, 16-bit)", 3.0f);
+            mb_menu_add(&menu, "Vintage digital (32 kHz, 12-bit)", 2.0f);
+            mb_menu_add(&menu, "Clean tape (24 kHz, 12-bit)", 1.0f);
+            mb_menu_add(&menu, "Dirty tape (24 kHz, 8-bit)", 0.0f);
+            menu.checked = 3 - ((int)values[G2_QUALITY] & 3);
+        } else if (c->action == G2_ACT_PARAM) {
+            mb_menu_clear(&menu, G2_MENU_PARAM);
+            menu_param = c->param;
+            if (c->param == G2_PITCH) {
+                static const char* up[7] = { "Unison", "+1 semitone", "+3 minor third",
+                    "+4 major third", "+7 fifth", "+12 octave", "+24 two octaves" };
+                static const char* down[7] = { "", "-1 semitone", "-3 minor third",
+                    "-4 major third", "-7 fifth", "-12 octave", "-24 two octaves" };
+                for (int k = 6; k >= 1; --k)
+                    mb_menu_add(&menu, up[k], g2_pitch_knob(k, 1.0f));
+                mb_menu_add(&menu, up[0], 0.5f);
+                for (int k = 1; k <= 6; ++k)
+                    mb_menu_add(&menu, down[k], g2_pitch_knob(k, -1.0f));
+                const float st = g2_pitch_plateau(values[G2_PITCH]);
+                for (int i = 0; i < menu.count; ++i)
+                    if (g2_pitch_plateau(menu.values[i]) == st)
+                        menu.checked = i;
+            } else if (c->param == G2_INPUT_GAIN) {
+                static const char* names[] = { "+12 dB", "+6 dB", "0 dB", "-6 dB",
+                                               "-12 dB", "-18 dB", "-24 dB" };
+                static const float db[] = { 12, 6, 0, -6, -12, -18, -24 };
+                for (int i = 0; i < 7; ++i) {
+                    mb_menu_add(&menu, names[i], db[i]);
+                    if (fabsf(values[G2_INPUT_GAIN] - db[i]) < 0.05f)
+                        menu.checked = i;
+                }
+            } else {
+                mb_menu_add(&menu, "Reset to default", default_value(c->param));
+                if (c->param == G2_DENSITY)
+                    mb_menu_add(&menu, "No grains (noon)", 0.5f);
+                else if (c->param >= G2_TIME_AMOUNT && c->param <= G2_PITCH_AMOUNT)
+                    mb_menu_add(&menu, "Off (noon)", 0.5f);
+            }
+        } else {
+            return false;
+        }
+        fontFaceId(font);
+        mb_menu_open(&menu, this, px, py, G2_PANEL_W, G2_PANEL_H, 6.5f);
+        hovered = NULL;
+        return true;
+    }
+
+    void menu_chosen(int i)
+    {
+        if (menu.tag == G2_MENU_QUALITY)
+            tap_param(G2_QUALITY, menu.values[i]);
+        else
+            tap_param(menu_param, menu.values[i]);
     }
 
 private:
@@ -783,6 +939,7 @@ private:
         case G2_DENSITY: return 0.75f;
         case G2_FEEDBACK:
         case G2_REVERB: return 0.0f;
+        case G2_INPUT_GAIN: return 0.0f;
         default: return 0.5f;
         }
     }
@@ -802,6 +959,10 @@ private:
     uint32_t last_click_ms = 0;
 
     bool seed_down = false;
+
+    mb_menu menu = {};
+    int menu_param = 0;
+    bool menu_swallow_release = false;
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Granular2UI)
 };

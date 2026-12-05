@@ -16,4 +16,4 @@ mb_embed(${gen}/font_bold_ttf.h g2_font_bold_ttf
          ${PROJECT_SOURCE_DIR}/assets/fonts/DejaVuSansCondensed-Bold.ttf)
 mb_embed(${gen}/font_regular_ttf.h g2_font_regular_ttf
          ${PROJECT_SOURCE_DIR}/assets/fonts/DejaVuSans.ttf)
-target_include_directories(granular2-ui PRIVATE ${gen})
+target_include_directories(granular2-ui PRIVATE ${gen} ${PROJECT_SOURCE_DIR}/src)

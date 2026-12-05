@@ -234,6 +234,12 @@ protected:
             p.enumValues.deleteLater = false;
             break;
         }
+        case G2_INPUT_GAIN:
+            p.name = "Input Gain"; p.symbol = "input_gain"; p.unit = "dB";
+            p.ranges.min = G2_INPUT_GAIN_MIN;
+            p.ranges.max = G2_INPUT_GAIN_MAX;
+            p.ranges.def = 0.0f;
+            break;
         }
     }
 
@@ -433,11 +439,16 @@ private:
         for (int i = 0; i < n; ++i)
             freeze[i] = values[G2_FREEZE] > 0.5f;
 
+        // Input gain, ramped across the block so changes don't click.
+        const float gain_target = powf(10.0f, values[G2_INPUT_GAIN] / 20.0f);
+        const float gain_step = (gain_target - input_gain) / n;
         beads::FloatFrame fin[G2_MAX_BLOCK], fout[G2_MAX_BLOCK];
         for (int i = 0; i < n; ++i) {
-            fin[i].l = in[0][i];
-            fin[i].r = in[1][i];
+            input_gain += gain_step;
+            fin[i].l = in[0][i] * input_gain;
+            fin[i].r = in[1][i] * input_gain;
         }
+        input_gain = gain_target;
 
         if (oscillator)
             synth->Render(seed, NULL, freeze, beads::Synth::Resolution(beads_media),
@@ -482,6 +493,7 @@ private:
     int block_size = 12;
     int transition_blocks = 0;
     int latency = 0;
+    float input_gain = 1.0f;
 
     bool held[128] = {};
     int last_note = 60;

@@ -23,7 +23,12 @@ enum g2_param {
     G2_SEED_LOCK,
     G2_QUALITY,
     G2_MODE,
+    G2_INPUT_GAIN,      // dB, before Beads (the hardware has a level control)
     G2_PARAM_COUNT
 };
 
 enum g2_mode { G2_MODE_GRANULAR, G2_MODE_OSCILLATOR };
+
+// Input gain range, in dB.
+static const float G2_INPUT_GAIN_MIN = -24.0f;
+static const float G2_INPUT_GAIN_MAX = 12.0f;

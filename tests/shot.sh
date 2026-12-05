@@ -21,7 +21,7 @@ sleep 0.5
 
 DISPLAY=$display build/clap_gui_shot "$plugin" 3 "$@" &
 host=$!
-sleep 2
+sleep ${SHOT_WAIT:-2}
 DISPLAY=$display import -window root "$out"
 wait $host || true
 

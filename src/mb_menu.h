@@ -1,0 +1,155 @@
+// Right-click menu for plugin panels, drawn with NanoVG.
+//
+// A plain struct: the panel fills it, opens it at the mouse, draws it
+// last, and passes mouse events to it while it is open. Coordinates are
+// in whatever units the panel draws in (its own transform applies).
+
+#pragma once
+
+#include "NanoVG.hpp"
+
+#include <string.h>
+
+enum { MB_MENU_MAX = 24 };
+
+struct mb_menu {
+    const char* items[MB_MENU_MAX];   // NULL is a separator
+    float values[MB_MENU_MAX];        // what each item sets, for the caller
+    int count;
+    int checked;                      // item drawn with a tick, or -1
+    int tag;                          // what the menu is for, for the caller
+    bool open;
+    int hover;
+    float x, y, w;                    // top-left and width
+    float font_size;
+};
+
+static const float MB_MENU_ROW = 1.7f;       // row height, in font sizes
+static const float MB_MENU_SEP = 0.7f;       // separator height, in font sizes
+
+static inline void mb_menu_clear(mb_menu* m, int tag)
+{
+    memset(m, 0, sizeof(*m));
+    m->checked = -1;
+    m->hover = -1;
+    m->tag = tag;
+}
+
+static inline void mb_menu_add(mb_menu* m, const char* item, float value)
+{
+    if (m->count < MB_MENU_MAX) {
+        m->items[m->count] = item;
+        m->values[m->count] = value;
+        ++m->count;
+    }
+}
+
+static inline float mb_menu_row_h(const mb_menu* m, int i)
+{
+    return m->font_size * (m->items[i] ? MB_MENU_ROW : MB_MENU_SEP);
+}
+
+static inline float mb_menu_height(const mb_menu* m)
+{
+    float h = m->font_size * 0.4f;
+    for (int i = 0; i < m->count; ++i)
+        h += mb_menu_row_h(m, i);
+    return h;
+}
+
+// Opens at (x, y), sized to its items, kept inside 0..area_w, 0..area_h.
+static inline void mb_menu_open(mb_menu* m, DGL::NanoVG* vg, float x, float y,
+                                float area_w, float area_h, float font_size)
+{
+    m->font_size = font_size;
+    vg->fontSize(font_size);
+    float w = 0.0f;
+    for (int i = 0; i < m->count; ++i) {
+        if (!m->items[i])
+            continue;
+        DGL::Rectangle<float> b;
+        vg->textBounds(0, 0, m->items[i], NULL, b);
+        if (b.getWidth() > w)
+            w = b.getWidth();
+    }
+    m->w = w + font_size * 3.0f;
+    const float h = mb_menu_height(m);
+    m->x = x + m->w > area_w ? area_w - m->w : x;
+    m->y = y + h > area_h ? area_h - h : y;
+    if (m->x < 0.0f) m->x = 0.0f;
+    if (m->y < 0.0f) m->y = 0.0f;
+    m->hover = -1;
+    m->open = true;
+}
+
+// The item at (px, py), or -1 (separators and outside).
+static inline int mb_menu_item_at(const mb_menu* m, float px, float py)
+{
+    if (px < m->x || px > m->x + m->w)
+        return -1;
+    float y = m->y + m->font_size * 0.2f;
+    for (int i = 0; i < m->count; ++i) {
+        const float h = mb_menu_row_h(m, i);
+        if (py >= y && py < y + h)
+            return m->items[i] ? i : -1;
+        y += h;
+    }
+    return -1;
+}
+
+static inline bool mb_menu_contains(const mb_menu* m, float px, float py)
+{
+    return px >= m->x && px <= m->x + m->w &&
+           py >= m->y && py <= m->y + mb_menu_height(m);
+}
+
+static inline void mb_menu_draw(const mb_menu* m, DGL::NanoVG* vg)
+{
+    using DGL::Color;
+    if (!m->open)
+        return;
+    const float fs = m->font_size;
+    const float h = mb_menu_height(m);
+
+    vg->beginPath();
+    vg->roundedRect(m->x + fs * 0.15f, m->y + fs * 0.3f, m->w, h, fs * 0.3f);
+    vg->fillColor(Color(0, 0, 0, 70));
+    vg->fill();
+    vg->beginPath();
+    vg->roundedRect(m->x, m->y, m->w, h, fs * 0.3f);
+    vg->fillColor(Color(35, 31, 32, 245));
+    vg->fill();
+
+    vg->fontSize(fs);
+    vg->textAlign(DGL::NanoVG::ALIGN_LEFT | DGL::NanoVG::ALIGN_MIDDLE);
+    float y = m->y + fs * 0.2f;
+    for (int i = 0; i < m->count; ++i) {
+        const float rh = mb_menu_row_h(m, i);
+        if (!m->items[i]) {
+            vg->beginPath();
+            vg->rect(m->x + fs * 0.5f, y + rh * 0.5f, m->w - fs, fs * 0.06f);
+            vg->fillColor(Color(90, 88, 88));
+            vg->fill();
+        } else {
+            if (i == m->hover) {
+                vg->beginPath();
+                vg->rect(m->x, y, m->w, rh);
+                vg->fillColor(Color(80, 78, 80));
+                vg->fill();
+            }
+            vg->fillColor(Color(242, 242, 242));
+            if (i == m->checked) {
+                const float cx = m->x + fs * 0.9f, cy = y + rh * 0.5f;
+                vg->beginPath();
+                vg->moveTo(cx - fs * 0.3f, cy);
+                vg->lineTo(cx - fs * 0.05f, cy + fs * 0.25f);
+                vg->lineTo(cx + fs * 0.35f, cy - fs * 0.3f);
+                vg->strokeColor(Color(242, 242, 242));
+                vg->strokeWidth(fs * 0.12f);
+                vg->stroke();
+            }
+            vg->text(m->x + fs * 1.8f, y + rh * 0.5f, m->items[i], NULL);
+        }
+        y += rh;
+    }
+}

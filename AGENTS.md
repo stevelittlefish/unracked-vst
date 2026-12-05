@@ -105,7 +105,9 @@ workarounds.
   `build_and_run.sh` runs it when they're installed. Every plugin must
   pass. Logs go to `build/validate/`.
 - `tests/shot.sh PLUGIN OUT.png [Param=value ...]` screenshots a
-  plugin's panel on a private Xvfb display (via `build/clap_gui_shot`):
+  plugin's panel on a private Xvfb display (via `build/clap_gui_shot`;
+  `--click X,Y,BUTTON` sends clicks in window pixels, `SHOT_WAIT=S`
+  waits longer before the shot):
   nothing appears on the user's desktop, no focus is taken, no sound is
   played. Use it after every panel change and look at the result. Never
   open plugin windows on the user's desktop or send it clicks/keys.

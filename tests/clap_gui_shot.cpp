@@ -5,6 +5,13 @@
 //   clap_gui_shot PLUGIN.clap SECONDS [Param=value ...]
 //
 // Parameters are set by name before the window opens.
+//
+//   --click X,Y,BUTTON   one second in, press and release BUTTON (1 left,
+//                        3 right) at window pixel X,Y, then hover there;
+//                        may be given more than once (half a second apart)
+//
+// Clicks are synthetic X events sent to the plugin's window, so this
+// too must only run on a private X server.
 
 #include "clap/entry.h"
 #include "clap/plugin-factory.h"
@@ -13,6 +20,7 @@
 #include "clap/ext/timer-support.h"
 
 #include <dlfcn.h>
+#include <X11/Xlib.h>
 #include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -73,6 +81,61 @@ static clap_host_t host = {
     host_get_extension, host_request, host_request, host_request,
 };
 
+struct shot_click { int x, y, button; };
+
+// The deepest window under (x, y) of the newest top-level window.
+static Window shot_target(Display* d, int x, int y, int* wx, int* wy)
+{
+    Window root = DefaultRootWindow(d), parent, *kids = NULL;
+    unsigned n = 0;
+    XQueryTree(d, root, &root, &parent, &kids, &n);
+    if (!n) return 0;
+    Window top = kids[n - 1];
+    XFree(kids);
+    Window w = top, child = 0;
+    int cx = x, cy = y;
+    for (;;) {
+        int nx, ny;
+        if (!XTranslateCoordinates(d, w, w, cx, cy, &nx, &ny, &child))
+            break;
+        XTranslateCoordinates(d, top, w, x, y, &cx, &cy, &child);
+        if (!child) break;
+        w = child;
+    }
+    XTranslateCoordinates(d, top, w, x, y, wx, wy, &child);
+    return w;
+}
+
+static void shot_send(Display* d, const shot_click& c)
+{
+    int wx, wy;
+    Window w = shot_target(d, c.x, c.y, &wx, &wy);
+    if (!w) return;
+    XEvent e = {};
+    e.xmotion.type = MotionNotify;
+    e.xmotion.display = d;
+    e.xmotion.window = w;
+    e.xmotion.root = DefaultRootWindow(d);
+    e.xmotion.x = wx;
+    e.xmotion.y = wy;
+    e.xmotion.same_screen = True;
+    XSendEvent(d, w, True, PointerMotionMask, &e);
+    for (int press = 1; press >= 0; --press) {
+        XEvent b = {};
+        b.xbutton.type = press ? ButtonPress : ButtonRelease;
+        b.xbutton.display = d;
+        b.xbutton.window = w;
+        b.xbutton.root = DefaultRootWindow(d);
+        b.xbutton.x = wx;
+        b.xbutton.y = wy;
+        b.xbutton.button = c.button;
+        b.xbutton.same_screen = True;
+        XSendEvent(d, w, True, press ? ButtonPressMask : ButtonReleaseMask, &b);
+    }
+    XSendEvent(d, w, True, PointerMotionMask, &e);
+    XFlush(d);
+}
+
 int main(int argc, char** argv)
 {
     if (argc < 3) {
@@ -96,8 +159,15 @@ int main(int argc, char** argv)
     const clap_plugin_params_t* params =
         (const clap_plugin_params_t*)plugin->get_extension(plugin, CLAP_EXT_PARAMS);
     std::vector<clap_event_param_value_t> events;
+    std::vector<shot_click> clicks;
     for (int i = 3; i < argc; ++i) {
         std::string a = argv[i];
+        if (a == "--click" && i + 1 < argc) {
+            shot_click c = { 0, 0, 1 };
+            sscanf(argv[++i], "%d,%d,%d", &c.x, &c.y, &c.button);
+            clicks.push_back(c);
+            continue;
+        }
         size_t eq = a.find('=');
         bool found = false;
         for (uint32_t p = 0; params && eq != std::string::npos && p < params->count(plugin); ++p) {
@@ -141,8 +211,13 @@ int main(int argc, char** argv)
 
     const clap_plugin_timer_support_t* ptimer =
         (const clap_plugin_timer_support_t*)plugin->get_extension(plugin, CLAP_EXT_TIMER_SUPPORT);
-    const double end = now_ms() + seconds * 1000.0;
+    const double start = now_ms();
+    const double end = start + seconds * 1000.0;
+    Display* xd = clicks.empty() ? NULL : XOpenDisplay(NULL);
+    size_t next_click = 0;
     while (now_ms() < end) {
+        if (xd && next_click < clicks.size() && now_ms() > start + 1000.0 + 500.0 * next_click)
+            shot_send(xd, clicks[next_click++]);
         poll(NULL, 0, 5);
         const double t = now_ms();
         for (auto& tm : timers)
@@ -152,6 +227,7 @@ int main(int argc, char** argv)
             }
     }
 
+    if (xd) XCloseDisplay(xd);
     gui->hide(plugin);
     gui->destroy(plugin);
     plugin->destroy(plugin);
