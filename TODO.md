@@ -25,7 +25,6 @@
 - [ ] Granular 2: Freeze keeps its state but not the buffer; decide how frozen audio survives save/reload
 - [ ] Granular 2: some way to sequence Freeze (MIDI notes? a host-automatable gate?), to be designed
 - [ ] Granular 2 panel: grain "scope" showing grains as they play (later)
-- [ ] Granular 2 panel: colour themes (e.g. the cream aftermarket panel)
 
 ## Future plugins
 
