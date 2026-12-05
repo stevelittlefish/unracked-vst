@@ -8,7 +8,7 @@ suck a dick.
 
 ## Status
 
-Granular 2 runs the Beads DSP as VST3 and CLAP (all quality modes, MIDI-pitched oscillator), with host parameters but no panel yet. Not yet tried in a DAW. See [TODO.md](TODO.md) for the plan.
+Granular 2 runs the Beads DSP as VST3 and CLAP (all quality modes, MIDI-pitched oscillator), with host parameters but no panel yet. Works in Reaper on Linux. See [TODO.md](TODO.md) for the plan.
 
 ## Plugins
 

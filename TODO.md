@@ -7,7 +7,7 @@
 - [x] Copy Beads and stmlib into `third_party/eurorack/`
 - [x] CMake skeleton and `build_and_run.sh` (installs symlinks into ~/.vst3 and ~/.clap)
 - [x] Granular 2 builds as VST3 and CLAP (stereo passthrough)
-- [ ] Granular 2 loads in Reaper on Linux (user to check)
+- [x] Granular 2 loads and works in Reaper on Linux (user, 2026-12-05)
 - [x] Granular 2: Beads DSP running (all four quality modes, any host rate)
 - [x] Granular 2: MIDI sets the oscillator pitch (last note wins, held after release)
 - [ ] Granular 2: input gain and soft clipping per quality mode (hardware `gain_control`)
