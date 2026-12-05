@@ -70,6 +70,8 @@ workarounds.
 | First plugin | Granular 2, based on Beads | User, 2026-12-05 |
 | Granular 2 I/O | Stereo audio effect that also takes MIDI; MIDI notes set the built-in oscillator's pitch (the hardware's pitch control-voltage input) | User, 2026-12-05; the oscillator is a mode, as on Beads with nothing patched in |
 | Modulation (CV) | For now: attenurandomizers drawn and working as on the hardware (random half live), no CV sources; host automation drives the knobs | User, 2026-12-05: an optional helper modulation module, toggled on and off, comes later. Basics first |
+| Running Mutable DSP | At its own rate and block size (Beads: 24/32/48 kHz by quality, 48 kHz oscillator; blocks of rate/4000), resampled to and from the host's rate by `src/mb_resample` (windowed sinc); latency reported to the host | Faithful sound beats zero latency. No resampling when the rates match |
+| Hardware knobs | Plugin parameters go through the hardware's pot laws, smoothing and hysteresis (from each module's `cv_reader`) | Hidden hardware settings and button combos become plain parameters (e.g. Granular 2's Seed Lock) |
 | Licence | Closed for now, open source planned | Upstream MI code is MIT (check each module) |
 
 ## Reference projects
@@ -83,6 +85,21 @@ workarounds.
   `eurorack`. **Never copy from AudibleInstruments** or other GPL
   projects: read them for ideas only, and never translate them line by
   line.
+
+## Testing without a DAW
+
+- `build/clap_render PLUGIN.clap OUT.wav [options] [Param=value ...]`
+  is a tiny offline CLAP host (`tests/clap_render.cpp`): it feeds a
+  sine, noise or silence, can hold a MIDI note, sets parameters by
+  name, and prints the parameter list, latency, and output peak/RMS.
+  It never plays sound. Use it to check every change; write renders to
+  the scratchpad, not the repo.
+- Beads only makes grains while its Seed gate is high or latched (the
+  hardware boots latched), and Time reads from up to 4–20 s back
+  depending on quality, so a short render with a high Time can be
+  silent for good reason. Use `Time=0.05` for quick checks.
+- `ctest --test-dir build` runs the unit tests; `build_and_run.sh`
+  runs them on every build.
 
 ## Build and run
 

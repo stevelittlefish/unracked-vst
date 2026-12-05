@@ -8,8 +8,11 @@
 - [x] CMake skeleton and `build_and_run.sh` (installs symlinks into ~/.vst3 and ~/.clap)
 - [x] Granular 2 builds as VST3 and CLAP (stereo passthrough)
 - [ ] Granular 2 loads in Reaper on Linux (user to check)
-- [ ] Granular 2: port the Beads DSP
-- [ ] Granular 2: MIDI sets the oscillator pitch
+- [x] Granular 2: Beads DSP running (all four quality modes, any host rate)
+- [x] Granular 2: MIDI sets the oscillator pitch (last note wins, held after release)
+- [ ] Granular 2: input gain and soft clipping per quality mode (hardware `gain_control`)
+- [ ] Granular 2: assignable CV (feedback, dry/wet, reverb) once the modulation helper exists
+- [ ] Granular 2: save the recording buffer in the plugin state? (hardware backs it up)
 - [ ] Granular 2: panel UI
 
 ## Future plugins

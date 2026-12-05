@@ -19,6 +19,7 @@
 #define DISTRHO_PLUGIN_NUM_INPUTS       2
 #define DISTRHO_PLUGIN_NUM_OUTPUTS      2
 #define DISTRHO_PLUGIN_WANT_MIDI_INPUT  1
+#define DISTRHO_PLUGIN_WANT_LATENCY     1
 
 #define DISTRHO_PLUGIN_VST3_CATEGORIES "Fx|Delay|Stereo"
 #define DISTRHO_PLUGIN_CLAP_FEATURES   "audio-effect", "granular", "delay", "stereo"

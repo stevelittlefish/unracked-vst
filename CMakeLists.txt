@@ -22,3 +22,8 @@ target_link_libraries(test_resample mb_common)
 add_test(NAME resample COMMAND test_resample)
 
 add_subdirectory(plugins/granular2)
+
+# Offline CLAP host for tests (see tests/clap_render.cpp).
+add_executable(clap_render tests/clap_render.cpp)
+target_include_directories(clap_render PRIVATE third_party/dpf/distrho/src)
+target_link_libraries(clap_render ${CMAKE_DL_LIBS})

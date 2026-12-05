@@ -1,0 +1,267 @@
+// clap_render: a tiny offline CLAP host for testing our plugins without a
+// DAW and without playing sound.
+//
+//   clap_render PLUGIN.clap OUT.wav [options] [Param=value ...]
+//
+//   --input sine:HZ | noise | silence   what to feed in (default sine:220)
+//   --seconds S                         length (default 4)
+//   --rate R                            sample rate (default 48000)
+//   --block N                           frames per process call (default 256)
+//   --note N                            hold MIDI note N from the start
+//
+// Parameters are set by name (as the plugin lists them) before the first
+// block, e.g. "Dry/Wet=1" "Mode=1". Prints the parameter list, the
+// reported latency, and the output's peak and RMS in dBFS.
+
+#include "clap/entry.h"
+#include "clap/plugin-factory.h"
+#include "clap/ext/audio-ports.h"
+#include "clap/ext/latency.h"
+#include "clap/ext/params.h"
+
+#include <dlfcn.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <string>
+#include <vector>
+
+// ---------------------------------------------------------------------------
+// Host
+
+static const void* host_get_extension(const clap_host_t*, const char*) { return NULL; }
+static void host_request(const clap_host_t*) {}
+
+static clap_host_t host = {
+    CLAP_VERSION, NULL, "clap_render", "Little Fish Audio", "", "0.1",
+    host_get_extension, host_request, host_request, host_request,
+};
+
+// ---------------------------------------------------------------------------
+// Event lists
+
+struct event_list {
+    std::vector<std::vector<uint8_t>> events;
+};
+
+static uint32_t in_size(const clap_input_events_t* l)
+{
+    return (uint32_t)((event_list*)l->ctx)->events.size();
+}
+
+static const clap_event_header_t* in_get(const clap_input_events_t* l, uint32_t i)
+{
+    return (const clap_event_header_t*)((event_list*)l->ctx)->events[i].data();
+}
+
+static bool out_push(const clap_output_events_t*, const clap_event_header_t*) { return true; }
+
+template <typename T>
+static void add_event(event_list* l, const T& e)
+{
+    std::vector<uint8_t> bytes(sizeof(T));
+    memcpy(bytes.data(), &e, sizeof(T));
+    l->events.push_back(bytes);
+}
+
+// ---------------------------------------------------------------------------
+
+static void write_wav(const char* path, const std::vector<float>& interleaved, int rate)
+{
+    FILE* f = fopen(path, "wb");
+    if (!f) {
+        perror(path);
+        exit(1);
+    }
+    uint32_t data_bytes = (uint32_t)(interleaved.size() * sizeof(float));
+    uint32_t u32;
+    uint16_t u16;
+    fwrite("RIFF", 1, 4, f);
+    u32 = 36 + data_bytes; fwrite(&u32, 4, 1, f);
+    fwrite("WAVEfmt ", 1, 8, f);
+    u32 = 16; fwrite(&u32, 4, 1, f);
+    u16 = 3; fwrite(&u16, 2, 1, f);              // IEEE float
+    u16 = 2; fwrite(&u16, 2, 1, f);
+    u32 = (uint32_t)rate; fwrite(&u32, 4, 1, f);
+    u32 = (uint32_t)rate * 8; fwrite(&u32, 4, 1, f);
+    u16 = 8; fwrite(&u16, 2, 1, f);
+    u16 = 32; fwrite(&u16, 2, 1, f);
+    fwrite("data", 1, 4, f);
+    fwrite(&data_bytes, 4, 1, f);
+    fwrite(interleaved.data(), sizeof(float), interleaved.size(), f);
+    fclose(f);
+}
+
+static double to_db(double x) { return x > 0 ? 20.0 * log10(x) : -999.0; }
+
+int main(int argc, char** argv)
+{
+    if (argc < 3) {
+        fprintf(stderr, "usage: clap_render PLUGIN.clap OUT.wav [options] [Param=value ...]\n");
+        return 2;
+    }
+    const char* plugin_path = argv[1];
+    const char* out_path = argv[2];
+    std::string input = "sine:220";
+    double seconds = 4.0, rate = 48000.0;
+    int block = 256, note = -1;
+    std::vector<std::pair<std::string, double>> settings;
+
+    for (int i = 3; i < argc; ++i) {
+        std::string a = argv[i];
+        if (a == "--input" && i + 1 < argc) input = argv[++i];
+        else if (a == "--seconds" && i + 1 < argc) seconds = atof(argv[++i]);
+        else if (a == "--rate" && i + 1 < argc) rate = atof(argv[++i]);
+        else if (a == "--block" && i + 1 < argc) block = atoi(argv[++i]);
+        else if (a == "--note" && i + 1 < argc) note = atoi(argv[++i]);
+        else {
+            size_t eq = a.find('=');
+            if (eq == std::string::npos) {
+                fprintf(stderr, "unknown argument: %s\n", a.c_str());
+                return 2;
+            }
+            settings.push_back({ a.substr(0, eq), atof(a.c_str() + eq + 1) });
+        }
+    }
+
+    void* lib = dlopen(plugin_path, RTLD_NOW | RTLD_LOCAL);
+    if (!lib) {
+        fprintf(stderr, "dlopen: %s\n", dlerror());
+        return 1;
+    }
+    const clap_plugin_entry_t* entry = (const clap_plugin_entry_t*)dlsym(lib, "clap_entry");
+    if (!entry || !entry->init(plugin_path)) {
+        fprintf(stderr, "no usable clap_entry\n");
+        return 1;
+    }
+    const clap_plugin_factory_t* factory =
+        (const clap_plugin_factory_t*)entry->get_factory(CLAP_PLUGIN_FACTORY_ID);
+    const clap_plugin_descriptor_t* desc = factory->get_plugin_descriptor(factory, 0);
+    printf("plugin: %s (%s) by %s\n", desc->name, desc->id, desc->vendor);
+
+    const clap_plugin_t* plugin = factory->create_plugin(factory, &host, desc->id);
+    if (!plugin || !plugin->init(plugin)) {
+        fprintf(stderr, "plugin init failed\n");
+        return 1;
+    }
+
+    // Parameters, by name.
+    const clap_plugin_params_t* params =
+        (const clap_plugin_params_t*)plugin->get_extension(plugin, CLAP_EXT_PARAMS);
+    event_list in_events;
+    if (params) {
+        uint32_t count = params->count(plugin);
+        printf("parameters:\n");
+        for (uint32_t i = 0; i < count; ++i) {
+            clap_param_info_t info;
+            params->get_info(plugin, i, &info);
+            printf("  %-14s %g .. %g (default %g)\n", info.name,
+                   info.min_value, info.max_value, info.default_value);
+            for (auto& s : settings) {
+                if (s.first != info.name)
+                    continue;
+                clap_event_param_value_t e = {};
+                e.header.size = sizeof(e);
+                e.header.space_id = CLAP_CORE_EVENT_SPACE_ID;
+                e.header.type = CLAP_EVENT_PARAM_VALUE;
+                e.param_id = info.id;
+                e.note_id = e.port_index = e.channel = e.key = -1;
+                e.value = s.second;
+                add_event(&in_events, e);
+                s.first = "";   // mark used
+            }
+        }
+    }
+    for (auto& s : settings)
+        if (!s.first.empty()) {
+            fprintf(stderr, "no parameter named \"%s\"\n", s.first.c_str());
+            return 2;
+        }
+    if (note >= 0) {
+        clap_event_note_t e = {};
+        e.header.size = sizeof(e);
+        e.header.space_id = CLAP_CORE_EVENT_SPACE_ID;
+        e.header.type = CLAP_EVENT_NOTE_ON;
+        e.note_id = -1;
+        e.port_index = 0;
+        e.channel = 0;
+        e.key = (int16_t)note;
+        e.velocity = 1.0;
+        add_event(&in_events, e);
+    }
+
+    if (!plugin->activate(plugin, rate, 1, (uint32_t)block) || !plugin->start_processing(plugin)) {
+        fprintf(stderr, "activate failed\n");
+        return 1;
+    }
+
+    const long total = (long)(seconds * rate);
+    std::vector<float> in_l(block), in_r(block), out_l(block), out_r(block);
+    std::vector<float> rendered;
+    rendered.reserve(total * 2);
+    uint32_t seed = 1;
+    double peak = 0.0, sum = 0.0;
+    double sine_hz = input.rfind("sine:", 0) == 0 ? atof(input.c_str() + 5) : 0.0;
+
+    event_list empty;
+    clap_input_events_t in_list = { NULL, in_size, in_get };
+    clap_output_events_t out_list = { NULL, out_push };
+
+    for (long done = 0; done < total; done += block) {
+        uint32_t n = (uint32_t)std::min<long>(block, total - done);
+        for (uint32_t i = 0; i < n; ++i) {
+            float v = 0.0f;
+            if (sine_hz > 0.0)
+                v = 0.5f * (float)sin(2.0 * M_PI * sine_hz * (done + i) / rate);
+            else if (input == "noise") {
+                seed = seed * 1664525u + 1013904223u;
+                v = 0.25f * ((seed >> 8) / 8388608.0f - 1.0f);
+            }
+            in_l[i] = in_r[i] = v;
+        }
+        float* ins[2] = { in_l.data(), in_r.data() };
+        float* outs[2] = { out_l.data(), out_r.data() };
+        clap_audio_buffer_t ain = { ins, NULL, 2, 0, 0 };
+        clap_audio_buffer_t aout = { outs, NULL, 2, 0, 0 };
+        in_list.ctx = done == 0 ? &in_events : &empty;
+
+        clap_process_t proc = {};
+        proc.steady_time = done;
+        proc.frames_count = n;
+        proc.audio_inputs = &ain;
+        proc.audio_inputs_count = 1;
+        proc.audio_outputs = &aout;
+        proc.audio_outputs_count = 1;
+        proc.in_events = &in_list;
+        proc.out_events = &out_list;
+        plugin->process(plugin, &proc);
+
+        for (uint32_t i = 0; i < n; ++i) {
+            rendered.push_back(out_l[i]);
+            rendered.push_back(out_r[i]);
+            peak = std::max(peak, (double)std::max(fabsf(out_l[i]), fabsf(out_r[i])));
+            sum += 0.5 * (out_l[i] * out_l[i] + out_r[i] * out_r[i]);
+            if (!isfinite(out_l[i]) || !isfinite(out_r[i])) {
+                fprintf(stderr, "non-finite output at frame %ld\n", done + i);
+                return 1;
+            }
+        }
+    }
+
+    const clap_plugin_latency_t* latency =
+        (const clap_plugin_latency_t*)plugin->get_extension(plugin, CLAP_EXT_LATENCY);
+    if (latency)
+        printf("latency: %u frames\n", latency->get(plugin));
+
+    plugin->stop_processing(plugin);
+    plugin->deactivate(plugin);
+    plugin->destroy(plugin);
+    entry->deinit();
+
+    write_wav(out_path, rendered, (int)rate);
+    printf("output: peak %.1f dBFS, rms %.1f dBFS, %.1f s -> %s\n",
+           to_db(peak), to_db(sqrt(sum / total)), seconds, out_path);
+    return 0;
+}

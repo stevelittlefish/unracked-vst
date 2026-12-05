@@ -1,32 +1,500 @@
-// Granular 2: Beads as a plugin. For now a stereo passthrough, to prove
-// the build and the formats before the DSP goes in.
+// Granular 2: Mutable Instruments Beads as a plugin.
+//
+// Beads runs at its own rate (24, 32 or 48 kHz, set by the quality mode;
+// always 48 kHz for the oscillator) in blocks of rate / 4000 frames, as
+// on the hardware. Host audio is resampled to that rate, run through the
+// Beads DSP a block at a time, and resampled back. Knobs go through the
+// same response curves and smoothing as the hardware's pots.
 
 #include "DistrhoPlugin.hpp"
 
+#include "beads/dsp/processor.h"
+#include "beads/dsp/synth.h"
+#include "stmlib/dsp/hysteresis_filter.h"
+
+#include "mb_arena.h"
+#include "mb_resample.h"
+
+#include <math.h>
+
 START_NAMESPACE_DISTRHO
+
+// ---------------------------------------------------------------------------
+// Parameters
+
+enum g2_param {
+    G2_TIME,
+    G2_SIZE,
+    G2_SHAPE,
+    G2_PITCH,
+    G2_TIME_AMOUNT,
+    G2_SIZE_AMOUNT,
+    G2_SHAPE_AMOUNT,
+    G2_PITCH_AMOUNT,
+    G2_DENSITY,
+    G2_FEEDBACK,
+    G2_DRY_WET,
+    G2_REVERB,
+    G2_FREEZE,
+    G2_SEED,
+    G2_SEED_LOCK,
+    G2_QUALITY,
+    G2_MODE,
+    G2_PARAM_COUNT
+};
+
+enum g2_mode { G2_MODE_GRANULAR, G2_MODE_OSCILLATOR };
+
+// The hardware's pot response curves, from Beads' cv_reader.h.
+enum g2_law { G2_LAW_NORMAL, G2_LAW_ATTENUVERTER, G2_LAW_DETUNE };
+
+static float g2_apply_law(g2_law law, float v)
+{
+    if (law == G2_LAW_ATTENUVERTER) {
+        v -= 0.5f;
+        return (2.0f / 0.47f) * v * std::max(fabsf(v) - 0.03f, 0.0f);
+    }
+    if (law == G2_LAW_DETUNE) {
+        float detune = 2.0f * v - 1.0f;
+        float sign = detune < 0.0f ? -1.0f : 1.0f;
+        detune = detune * sign * 6.0f;
+        MAKE_INTEGRAL_FRACTIONAL(detune);
+        const float intervals[8] = { 0.0f, 1.0f, 3.0f, 4.0f, 7.0f, 12.0f, 24.0f, 24.0f };
+        detune_fractional = std::max((detune_fractional - 0.33333333f) * 1.5f, 0.0f);
+        float a = intervals[detune_integral];
+        float b = intervals[detune_integral + 1];
+        return stmlib::Crossfade(a, b, stmlib::SmoothStep(detune_fractional)) * sign;
+    }
+    return v;
+}
+
+// One knob: the law, then the hardware's one-pole smoothing and
+// hysteresis, run once per Beads block (4 kHz).
+struct g2_pot {
+    g2_law law;
+    float lp;
+    stmlib::HysteresisFilter hysteresis;
+};
+
+static void g2_pot_init(g2_pot* p, g2_law law, float hysteresis, float value)
+{
+    p->law = law;
+    p->lp = g2_apply_law(law, value);
+    p->hysteresis.Init(hysteresis);
+    p->hysteresis.Process(p->lp, 0.0f);
+}
+
+static float g2_pot_process(g2_pot* p, float value)
+{
+    ONE_POLE(p->lp, g2_apply_law(p->law, value), 0.05f);
+    return p->hysteresis.Process(p->lp);
+}
+
+// ---------------------------------------------------------------------------
+// Engine state
+
+// Beads processes this many frames per call at 48 kHz (rate / 4000).
+static const int G2_MAX_BLOCK = 12;
+// Rates Beads can run at; a converter pair is built for each.
+static const int G2_RATE_COUNT = 3;
+static const float g2_rates[G2_RATE_COUNT] = { 24000.0f, 32000.0f, 48000.0f };
+// Silence after a mode change, in Beads blocks, as the hardware does.
+static const int G2_TRANSITION_BLOCKS = 4000 / 4;
+
+struct g2_fifo {
+    float* ch[2];
+    int len;
+    int cap;
+};
+
+static void g2_fifo_push(g2_fifo* f, float* const src[2], int n)
+{
+    if (f->len + n > f->cap)
+        n = f->cap - f->len;
+    for (int c = 0; c < 2; ++c)
+        memcpy(f->ch[c] + f->len, src[c], n * sizeof(float));
+    f->len += n;
+}
+
+static void g2_fifo_pop(g2_fifo* f, float* const dst[2], int n)
+{
+    for (int c = 0; c < 2; ++c) {
+        if (dst)
+            memcpy(dst[c], f->ch[c], n * sizeof(float));
+        memmove(f->ch[c], f->ch[c] + n, (f->len - n) * sizeof(float));
+    }
+    f->len -= n;
+}
 
 class Granular2 : public Plugin {
 public:
-    Granular2() : Plugin(0, 0, 0) {}
+    Granular2()
+        : Plugin(G2_PARAM_COUNT, 0, 0)
+    {
+        for (int i = 0; i < G2_PARAM_COUNT; ++i) {
+            Parameter p;
+            initParameter(i, p);
+            values[i] = p.ranges.def;
+        }
+
+        // Beads' memory, laid out as on the hardware (beads.cc).
+        mb_arena_init(&dsp_arena, 768 * 1024 + 32768 * sizeof(uint16_t) + 256);
+        uint8_t* delay = MB_ARENA_NEW(&dsp_arena, uint8_t, 768 * 1024);
+        uint16_t* reverb = MB_ARENA_NEW(&dsp_arena, uint16_t, 32768);
+        uint8_t* buffers[3] = { delay, delay + 256 * 1024, delay + 512 * 1024 };
+        processor = new beads::Processor();
+        synth = new beads::Synth();
+        processor->Init(buffers, reverb);
+        synth->Init(reverb);
+
+        static const g2_law laws[] = {
+            G2_LAW_NORMAL, G2_LAW_NORMAL, G2_LAW_NORMAL, G2_LAW_DETUNE,
+            G2_LAW_ATTENUVERTER, G2_LAW_ATTENUVERTER,
+            G2_LAW_ATTENUVERTER, G2_LAW_ATTENUVERTER,
+            G2_LAW_NORMAL,
+        };
+        for (int i = 0; i <= G2_DENSITY; ++i)
+            g2_pot_init(&pots[i], laws[i], i == G2_TIME ? 0.001f : 0.0f, values[i]);
+
+        mb_arena_init(&io_arena, 0);
+        activate();
+    }
+
+    ~Granular2() override
+    {
+        delete processor;
+        delete synth;
+        mb_arena_free(&dsp_arena);
+        mb_arena_free(&io_arena);
+    }
 
 protected:
     const char* getLabel() const override { return "Granular2"; }
-    const char* getDescription() const override {
+    const char* getDescription() const override
+    {
         return "Granular texture processor, based on Mutable Instruments Beads.";
     }
     const char* getMaker() const override { return "Little Fish Audio"; }
     const char* getLicense() const override { return "Proprietary"; }
     uint32_t getVersion() const override { return d_version(0, 1, 0); }
 
-    void initParameter(uint32_t, Parameter&) override {}
+    void initParameter(uint32_t index, Parameter& p) override
+    {
+        p.hints = kParameterIsAutomatable;
+        p.ranges.min = 0.0f;
+        p.ranges.max = 1.0f;
+        p.ranges.def = 0.5f;
+
+        switch (index) {
+        case G2_TIME:   p.name = "Time";    p.symbol = "time";    break;
+        case G2_SIZE:   p.name = "Size";    p.symbol = "size";    break;
+        case G2_SHAPE:  p.name = "Shape";   p.symbol = "shape";   break;
+        case G2_PITCH:  p.name = "Pitch";   p.symbol = "pitch";   break;
+        case G2_TIME_AMOUNT:  p.name = "Time Amount";  p.symbol = "time_amount";  break;
+        case G2_SIZE_AMOUNT:  p.name = "Size Amount";  p.symbol = "size_amount";  break;
+        case G2_SHAPE_AMOUNT: p.name = "Shape Amount"; p.symbol = "shape_amount"; break;
+        case G2_PITCH_AMOUNT: p.name = "Pitch Amount"; p.symbol = "pitch_amount"; break;
+        case G2_DENSITY:
+            p.name = "Density"; p.symbol = "density";
+            // Noon makes no grains; start where grains flow at a steady rate.
+            p.ranges.def = 0.75f;
+            break;
+        case G2_FEEDBACK: p.name = "Feedback"; p.symbol = "feedback"; p.ranges.def = 0.0f; break;
+        case G2_DRY_WET:  p.name = "Dry/Wet";  p.symbol = "dry_wet";  break;
+        case G2_REVERB:   p.name = "Reverb";   p.symbol = "reverb";   p.ranges.def = 0.0f; break;
+        case G2_FREEZE:
+            p.name = "Freeze"; p.symbol = "freeze";
+            p.hints |= kParameterIsBoolean | kParameterIsInteger;
+            p.ranges.def = 0.0f;
+            break;
+        case G2_SEED:
+            p.name = "Seed"; p.symbol = "seed";
+            p.hints |= kParameterIsBoolean | kParameterIsInteger;
+            p.ranges.def = 0.0f;
+            break;
+        case G2_SEED_LOCK:
+            // The hardware starts latched: grains flow at the Density
+            // rate. Unlatched, grains only come while Seed is held.
+            p.name = "Seed Lock"; p.symbol = "seed_lock";
+            p.hints |= kParameterIsBoolean | kParameterIsInteger;
+            p.ranges.def = 1.0f;
+            break;
+        case G2_QUALITY: {
+            p.name = "Quality"; p.symbol = "quality";
+            p.hints |= kParameterIsInteger;
+            p.ranges.max = 3.0f;
+            p.ranges.def = 3.0f;
+            static ParameterEnumerationValue v[4] = {
+                // Upstream's media, in its order (beads/dsp/processor.h).
+                { 0.0f, "Dirty tape (24 kHz, 8-bit)" },
+                { 1.0f, "Clean tape (24 kHz, 12-bit)" },
+                { 2.0f, "Vintage digital (32 kHz, 12-bit)" },
+                { 3.0f, "Digital (48 kHz, 16-bit)" },
+            };
+            p.enumValues.count = 4;
+            p.enumValues.restrictedMode = true;
+            p.enumValues.values = v;
+            p.enumValues.deleteLater = false;
+            break;
+        }
+        case G2_MODE: {
+            p.name = "Mode"; p.symbol = "mode";
+            p.hints |= kParameterIsInteger;
+            p.ranges.max = 1.0f;
+            p.ranges.def = 0.0f;
+            static ParameterEnumerationValue v[2] = {
+                { 0.0f, "Granular" },
+                { 1.0f, "Oscillator" },
+            };
+            p.enumValues.count = 2;
+            p.enumValues.restrictedMode = true;
+            p.enumValues.values = v;
+            p.enumValues.deleteLater = false;
+            break;
+        }
+        }
+    }
+
+    float getParameterValue(uint32_t index) const override { return values[index]; }
+    void setParameterValue(uint32_t index, float value) override { values[index] = value; }
+
+    // Converters and FIFOs depend on the host's rate and block size, so
+    // they are rebuilt here, off the audio thread.
+    void activate() override
+    {
+        const double host_rate = getSampleRate();
+        const int host_block = (int)getBufferSize();
+        // Most Beads frames one host block can make (at 48 kHz), plus slack.
+        const int max_mid = (int)(host_block * 48000.0 / host_rate) + 64;
+        const int max_host = host_block + 64;
+
+        mb_arena_free(&io_arena);
+        size_t need = 2 * G2_RATE_COUNT * (4 << 20) + 16 * (max_mid + max_host + 4096) * sizeof(float);
+        mb_arena_init(&io_arena, need);
+
+        for (int r = 0; r < G2_RATE_COUNT; ++r) {
+            mb_resampler_init(&down[r], &io_arena, host_rate, g2_rates[r], host_block);
+            mb_resampler_init(&up[r], &io_arena, g2_rates[r], host_rate, max_mid + G2_MAX_BLOCK);
+        }
+        mid_cap = max_mid + G2_MAX_BLOCK;
+        for (int c = 0; c < 2; ++c) {
+            mid[c] = MB_ARENA_NEW(&io_arena, float, mid_cap);
+            host_tmp[c] = MB_ARENA_NEW(&io_arena, float, max_host * 2 + 4096);
+        }
+        in_fifo = { { MB_ARENA_NEW(&io_arena, float, max_mid + 4096),
+                      MB_ARENA_NEW(&io_arena, float, max_mid + 4096) },
+                    0, max_mid + 4096 };
+        out_fifo = { { MB_ARENA_NEW(&io_arena, float, max_host * 2 + 4096),
+                       MB_ARENA_NEW(&io_arena, float, max_host * 2 + 4096) },
+                     0, max_host * 2 + 4096 };
+        host_tmp_cap = max_host * 2 + 4096;
+
+        configured_media = -1;
+        configured_mode = -1;
+    }
 
     void run(const float** inputs, float** outputs, uint32_t frames,
-             const MidiEvent*, uint32_t) override
+             const MidiEvent* midi, uint32_t midi_count) override
     {
-        for (uint32_t c = 0; c < 2; ++c)
-            if (outputs[c] != inputs[c])
-                std::memcpy(outputs[c], inputs[c], frames * sizeof(float));
+        read_midi(midi, midi_count);
+        configure_if_changed();
+
+        const int r = rate_index;
+        const bool resample = !same_rate[r];
+
+        // Host audio into Beads' rate.
+        float* in_ptrs[2] = { (float*)inputs[0], (float*)inputs[1] };
+        if (resample) {
+            int n = mb_resampler_process(&down[r], (const float* const*)in_ptrs,
+                                         (int)frames, mid, mid_cap);
+            g2_fifo_push(&in_fifo, mid, n);
+        } else {
+            g2_fifo_push(&in_fifo, in_ptrs, (int)frames);
+        }
+
+        // Beads, a hardware-sized block at a time.
+        while (in_fifo.len >= block_size) {
+            float* blk[2];
+            float l[G2_MAX_BLOCK], rr[G2_MAX_BLOCK];
+            blk[0] = l;
+            blk[1] = rr;
+            process_block(in_fifo.ch, blk);
+            g2_fifo_pop(&in_fifo, NULL, block_size);
+            if (resample) {
+                int n = mb_resampler_process(&up[r], (const float* const*)blk,
+                                             block_size, host_tmp, host_tmp_cap);
+                g2_fifo_push(&out_fifo, host_tmp, n);
+            } else {
+                g2_fifo_push(&out_fifo, blk, block_size);
+            }
+        }
+
+        // Back to the host. The FIFO was primed with the latency, so it
+        // only runs short if something has gone wrong; pad with silence.
+        int have = std::min((int)frames, out_fifo.len);
+        g2_fifo_pop(&out_fifo, outputs, have);
+        for (int c = 0; c < 2; ++c)
+            for (uint32_t i = have; i < frames; ++i)
+                outputs[c][i] = 0.0f;
     }
+
+private:
+    void read_midi(const MidiEvent* midi, uint32_t count)
+    {
+        for (uint32_t i = 0; i < count; ++i) {
+            if (midi[i].size < 3)
+                continue;
+            const uint8_t status = midi[i].data[0] & 0xF0;
+            const uint8_t note = midi[i].data[1];
+            const uint8_t velocity = midi[i].data[2];
+            if (status == 0x90 && velocity > 0) {
+                // Last note wins; the pitch stays after release, as a CV would.
+                held[note] = true;
+                last_note = note;
+                has_note = true;
+            } else if (status == 0x80 || (status == 0x90 && velocity == 0)) {
+                held[note] = false;
+                if (note == last_note)
+                    for (int n = 127; n >= 0; --n)
+                        if (held[n]) { last_note = n; break; }
+            }
+        }
+    }
+
+    void configure_if_changed()
+    {
+        const int media = (int)values[G2_QUALITY];
+        const int mode = (int)values[G2_MODE];
+        if (media == configured_media && mode == configured_mode)
+            return;
+
+        beads_media = beads::Processor::Media(media);
+        processor->Configure(beads_media, false);
+
+        const float rate = mode == G2_MODE_OSCILLATOR ? 48000.0f : processor->sample_rate();
+        rate_index = rate == 24000.0f ? 0 : (rate == 32000.0f ? 1 : 2);
+        block_size = (int)(rate / 4000.0f);
+        for (int i = 0; i < G2_RATE_COUNT; ++i)
+            same_rate[i] = fabs(getSampleRate() - g2_rates[i]) < 0.5;
+
+        // Start the round trip over at the new rate, primed with the
+        // latency so the output never runs dry.
+        mb_resampler_reset(&down[rate_index]);
+        mb_resampler_reset(&up[rate_index]);
+        in_fifo.len = 0;
+        out_fifo.len = 0;
+        const double host_rate = getSampleRate();
+        int latency = (int)ceil(block_size * host_rate / rate) + 2;
+        if (!same_rate[rate_index])
+            latency += (int)ceil(mb_resampler_latency(&down[rate_index]) * host_rate / rate
+                                 + mb_resampler_latency(&up[rate_index])) + 2;
+        float* zero[2] = { host_tmp[0], host_tmp[1] };
+        for (int c = 0; c < 2; ++c)
+            memset(host_tmp[c], 0, sizeof(float) * latency);
+        g2_fifo_push(&out_fifo, zero, latency);
+        setLatency((uint32_t)latency);
+
+        transition_blocks = G2_TRANSITION_BLOCKS;
+        configured_media = media;
+        configured_mode = mode;
+    }
+
+    void process_block(float* const in[2], float* const out[2])
+    {
+        const int n = block_size;
+
+        // Knobs, at the hardware's 4 kHz block rate.
+        float pot[G2_DENSITY + 1];
+        for (int i = 0; i <= G2_DENSITY; ++i)
+            pot[i] = g2_pot_process(&pots[i], values[i]);
+
+        beads::Parameters p;
+        beads::RandomizedParameter* rp[4] = { &p.time, &p.size, &p.shape, &p.pitch };
+        for (int i = 0; i < 4; ++i) {
+            rp[i]->base = pot[G2_TIME + i];
+            rp[i]->attenuverter = pot[G2_TIME_AMOUNT + i];
+            rp[i]->cv = 0.0f;
+            rp[i]->has_cv = false;
+        }
+        p.monophonic_mode = false;
+
+        const bool oscillator = configured_mode == G2_MODE_OSCILLATOR;
+        if (oscillator && has_note) {
+            // MIDI is the 1 V/octave pitch input, C4 = 0 V.
+            p.pitch.cv = (float)(last_note - 60);
+            p.pitch.has_cv = true;
+        }
+
+        beads::ModulatedParameter density;
+        density.base = pot[G2_DENSITY];
+        density.cv = 0.0f;
+
+        beads::Processor::MixParameters m;
+        m.feedback = std::min(values[G2_FEEDBACK] * 1.005f, 1.0f);
+        m.dry_wet = std::min(values[G2_DRY_WET] * 1.005f, 1.0f);
+        m.reverb_amount = std::min(values[G2_REVERB] * 1.005f, 1.0f);
+        m.output_gate = false;
+
+        const beads::SeedButtonState seed = values[G2_SEED_LOCK] > 0.5f
+            ? beads::SEED_BUTTON_STATE_LOCKED
+            : (values[G2_SEED] > 0.5f ? beads::SEED_BUTTON_STATE_ON
+                                      : beads::SEED_BUTTON_STATE_OFF);
+        bool freeze[G2_MAX_BLOCK];
+        for (int i = 0; i < n; ++i)
+            freeze[i] = values[G2_FREEZE] > 0.5f;
+
+        beads::FloatFrame fin[G2_MAX_BLOCK], fout[G2_MAX_BLOCK];
+        for (int i = 0; i < n; ++i) {
+            fin[i].l = in[0][i];
+            fin[i].r = in[1][i];
+        }
+
+        if (oscillator)
+            synth->Render(seed, NULL, freeze, beads::Synth::Resolution(beads_media),
+                          density, p, m, fout, n);
+        else
+            processor->Process(seed, NULL, freeze, density, p, m, fin, fout, n);
+
+        const bool silent = transition_blocks > 0;
+        if (silent)
+            --transition_blocks;
+        for (int i = 0; i < n; ++i) {
+            float l = fout[i].l, r = fout[i].r;
+            CONSTRAIN(l, -1.0f, 1.0f);
+            CONSTRAIN(r, -1.0f, 1.0f);
+            out[0][i] = silent ? 0.0f : l;
+            out[1][i] = silent ? 0.0f : r;
+        }
+    }
+
+    float values[G2_PARAM_COUNT];
+    g2_pot pots[G2_DENSITY + 1];
+
+    beads::Processor* processor;
+    beads::Synth* synth;
+    beads::Processor::Media beads_media = beads::Processor::MEDIA_DIGITAL;
+    mb_arena dsp_arena;
+
+    mb_arena io_arena;
+    mb_resampler down[G2_RATE_COUNT];
+    mb_resampler up[G2_RATE_COUNT];
+    bool same_rate[G2_RATE_COUNT] = {};
+    float* mid[2];
+    int mid_cap = 0;
+    float* host_tmp[2];
+    int host_tmp_cap = 0;
+    g2_fifo in_fifo;
+    g2_fifo out_fifo;
+
+    int configured_media = -1;
+    int configured_mode = -1;
+    int rate_index = 2;
+    int block_size = 12;
+    int transition_blocks = 0;
+
+    bool held[128] = {};
+    int last_note = 60;
+    bool has_note = false;
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Granular2)
 };
