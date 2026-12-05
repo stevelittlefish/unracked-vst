@@ -215,12 +215,11 @@ protected:
         }
         stroke();
 
-        // Title: our logo and name where the module has its own.
-        draw_logo(43.0f, 5.5f, 21.0f);
+        // Title: the plugin's name where the module has its own.
         fillColor(Color(35, 31, 32));
         textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
         fontSize(13.5f);
-        text(68.0f, 13.0f, "Granular 2", NULL);
+        text(46.0f, 13.0f, "Granular 2", NULL);
 
         // Footer rule and maker.
         beginPath();
