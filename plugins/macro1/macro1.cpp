@@ -171,7 +171,7 @@ protected:
         case M1_TRIG_SOURCE:  p.name = "Trigger Source"; p.symbol = "trig_source"; p.ranges.def = 0; break;
         case M1_TRIG_DELAY:   p.name = "Trigger Delay";  p.symbol = "trig_delay";  p.ranges.def = 1; break;
         case M1_AD_ATTACK:    p.name = "Env Attack";     p.symbol = "ad_attack";   p.ranges.def = 0; break;
-        case M1_AD_DECAY:     p.name = "Env Decay";      p.symbol = "ad_decay";    p.ranges.def = 5; break;
+        case M1_AD_DECAY:     p.name = "Env Decay";      p.symbol = "ad_decay";    p.ranges.def = 8; break;
         case M1_AD_FM:        p.name = "Env to FM";      p.symbol = "ad_fm";       p.ranges.def = 0; break;
         case M1_AD_TIMBRE:    p.name = "Env to Timbre";  p.symbol = "ad_timbre";   p.ranges.def = 0; break;
         case M1_AD_COLOR:     p.name = "Env to Color";   p.symbol = "ad_color";    p.ranges.def = 0; break;

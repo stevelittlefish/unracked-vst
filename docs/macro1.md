@@ -71,6 +71,7 @@ the trigger once per block.
   note plays the AD envelope, so a note sounds like a note. Turn it off
   and the plugin drones, as the module does. The envelope has no
   sustain: Decay sets the note's length, whatever the note's length.
+  Decay defaults to 8 (the module's is 5, very short) (user, 2026-12-05).
 - **MIDI Gate** (plugin-only, off by default): a held note opens a VCA
   at its velocity (2 ms ramps). With Env VCA off it gives held notes
   that stop at note off; with both on, note off cuts the decay short.

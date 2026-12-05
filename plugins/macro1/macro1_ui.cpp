@@ -1296,7 +1296,7 @@ private:
             return 0.0f;
         case M1_BITS: case M1_RATE: return 6.0f;
         case M1_TRIG_DELAY: return 1.0f;
-        case M1_AD_DECAY: return 5.0f;
+        case M1_AD_DECAY: return 8.0f;
         case M1_OCTAVE: return 2.0f;
         case M1_VOICES: case M1_MIDI_TRIGGER: case M1_AD_VCA: case M1_VOLUME:
             return 1.0f;
