@@ -63,7 +63,8 @@ workarounds.
 | Language | C++, C-like style | Upstream MI code kept in its own style |
 | Build | CMake, wrapped by `build_and_run.sh` | User shouldn't need to think about it; keep CMakeLists flat |
 | Platforms | Linux first; Windows/macOS later | |
-| Plugin formats | TBD | No AAX, ever |
+| Plugin formats | VST3 and CLAP | User, 2026-12-05. No AAX, ever |
+| Goal | Faithful re-implementations, panel layout included; free forever | User, 2026-12-05: bring Mutable modules into a normal DAW workflow |
 | DSP source | Mutable Instruments `eurorack` repo | Copied (not a submodule) into `third_party/eurorack/`, upstream commit recorded in docs/upstream.md (user, 2026-12-05) |
 | First plugin | Granular 2, based on Beads | User, 2026-12-05 |
 | Licence | Closed for now, open source planned | Upstream MI code is MIT (check each module) |
