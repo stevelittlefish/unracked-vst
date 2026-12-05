@@ -14,7 +14,7 @@ Nothing built yet. See [TODO.md](TODO.md) for the plan.
 
 | Plugin | Module | Status |
 |---|---|---|
-| — | — | — |
+| Granular 2 | Beads (granular texture synthesizer) | Planned, first plugin |
 
 ## Building
 

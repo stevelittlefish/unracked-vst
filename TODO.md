@@ -5,4 +5,4 @@
 - [ ] Choose plugin format(s) and framework
 - [ ] Vendor `pichenettes/eurorack` as a pinned submodule
 - [ ] CMake skeleton and `build_and_run.sh`
-- [ ] First plugin, end to end, loading in Reaper on Linux
+- [ ] First plugin: **Granular 2** (Beads), end to end, loading in Reaper on Linux

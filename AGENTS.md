@@ -64,6 +64,7 @@ workarounds.
 | Platforms | Linux first; Windows/macOS later | |
 | Plugin formats | TBD | No AAX, ever |
 | DSP source | Mutable Instruments `eurorack` repo | Vendored as git submodule, pinned to a commit |
+| First plugin | Granular 2, based on Beads | User, 2026-12-05 |
 | Licence | Closed for now, open source planned | Upstream MI code is MIT (check each module) |
 
 ## Build and run
