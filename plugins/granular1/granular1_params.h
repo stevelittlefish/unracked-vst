@@ -120,10 +120,10 @@ g1_shared* g1_shared_of(void* plugin);
 
 // The panel's Load and Save buttons (direct access). Both do file I/O
 // and conversion on the calling thread, never the audio thread. Load
-// replaces the recording buffer with the start of a WAV file (the
-// panel then turns Freeze on); Save writes the buffer, oldest audio
+// replaces the recording buffer with the start of an audio file (WAV,
+// FLAC, MP3 or Ogg Vorbis; the panel then turns Freeze on); Save writes the buffer, oldest audio
 // first, as a 16-bit WAV at the buffer's own rate. Neither works in the
 // spectral mode, whose buffer holds its own data. On failure they
 // return false with a message in err.
-bool g1_load_wav(void* plugin, const char* path, char* err, int err_len);
-bool g1_save_wav(void* plugin, const char* path, char* err, int err_len);
+bool g1_load_file(void* plugin, const char* path, char* err, int err_len);
+bool g1_save_file(void* plugin, const char* path, char* err, int err_len);

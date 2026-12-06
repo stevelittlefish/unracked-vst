@@ -81,7 +81,7 @@ static const g1_control g1_controls[] = {
     { G1_BUTTON_LIT,   G1_ACT_FREEZE, G1_FREEZE, 26.01f, 55.62f, 10.5f, "Freeze: stop recording; the grains play what is in the buffer" },
     { G1_BUTTON_BLACK, G1_ACT_BLEND_BUTTON, -1, 209.23f, 55.61f, 6.6f, "Blend button: click picks what Blend sets; hold 1 s for quality, 4 s for mode; right click for all" },
     // The hardware's one Load/Save button is two here, side by side.
-    { G1_BUTTON_BLACK, G1_ACT_LOAD, -1, 229.6f, 55.61f, 5.8f, "Load: a WAV file into the buffer (its start; Freeze turns on)" },
+    { G1_BUTTON_BLACK, G1_ACT_LOAD, -1, 229.6f, 55.61f, 5.8f, "Load: an audio file into the buffer (WAV, FLAC, MP3, Ogg; its start; Freeze turns on)" },
     { G1_BUTTON_BLACK, G1_ACT_SAVE, -1, 248.4f, 55.61f, 5.8f, "Save: the buffer as a WAV file" },
 
     // LEDs
@@ -913,7 +913,7 @@ protected:
         FileBrowserOptions opts;
         opts.saving = saving;
         opts.defaultName = saving ? "Granular 1 buffer.wav" : NULL;
-        opts.title = saving ? "Save the buffer as WAV" : "Load a WAV into the buffer";
+        opts.title = saving ? "Save the buffer as WAV" : "Load an audio file into the buffer";
         browsing_save = saving;
         if (!openFileBrowser(opts))
             show_status("Can't open a file dialog");
@@ -930,12 +930,12 @@ protected:
             const size_t n = strlen(filename);
             const bool has_ext = n > 4 && strcasecmp(filename + n - 4, ".wav") == 0;
             snprintf(path, sizeof(path), "%s%s", filename, has_ext ? "" : ".wav");
-            if (g1_save_wav(getPluginInstancePointer(), path, err, sizeof(err)))
+            if (g1_save_file(getPluginInstancePointer(), path, err, sizeof(err)))
                 show_status("Saved the buffer to %s", base_name(path));
             else
                 show_status("Save failed: %s", err);
         } else {
-            if (g1_load_wav(getPluginInstancePointer(), filename, err, sizeof(err))) {
+            if (g1_load_file(getPluginInstancePointer(), filename, err, sizeof(err))) {
                 // Freeze, or the input would record over it.
                 tap_param(G1_FREEZE, 1.0f);
                 show_status("Loaded %s (Freeze is on)", base_name(filename));

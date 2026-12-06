@@ -90,9 +90,9 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 
 - [x] **Granular 1** (Clouds) v1: DSP at 32 kHz (all four modes, all four qualities), panel from the hardware drawing, LEDs and Blend button as the hardware, MIDI as trigger and V/oct
 - [ ] Granular 1: full review and test (user): every mode and quality by ear in Reaper, panel and LEDs, Blend button presses, automation, MIDI trigger and V/oct, save/reload
-- [x] Granular 1: Load and Save buttons (WAV in and out, one buffer, saved in the project while frozen)
+- [x] Granular 1: Load and Save buttons (audio file in, WAV out, one buffer, saved in the project while frozen)
 - [ ] Granular 1: test Load and Save in Reaper (file dialogs, freeze after load, project reopen, quality changes)
-- [ ] Granular 1: other formats for Load (FLAC, MP3...) would need a decoder: discuss first
+- [x] Granular 1: Load reads FLAC, MP3 and Ogg Vorbis too (dr_libs, stb_vorbis)
 - [x] Granular 1: freeze gate, trigger and CV jacks as voltage parameters, as Granular 2 (scaling from cv_scaler.cc; freeze gate held high freezes, as Granular 2)
 - [ ] Granular 1: Monsoon mode, after v1
 - [ ] Optional helper modulation module (toggled on/off) to feed the CV inputs; idea: a "mini Tides", one channel per modulation input (low priority)

@@ -10,6 +10,12 @@
 | Elements (`dsp/`, `resources.*`, `drivers/debug_pin.h`) | `third_party/eurorack/elements/` | eurorack `f4cfa76` | MIT (`resources.cc` is generated, MIT header; its generator `resources/samples.py` is GPL and not copied) | — |
 | Rings (`dsp/`, `resources.*`) | `third_party/eurorack/rings/` | eurorack `f4cfa76` | MIT | — |
 | stmlib (`dsp/`, `fft/shy_fft.h`, `utils/`, `stmlib.h`) | `third_party/eurorack/stmlib/` | stmlib `e3bd7c9` (2023-05-30) | MIT; checked no GPL in the copied parts | — |
+| dr_libs (`dr_wav.h`, `dr_flac.h`, `dr_mp3.h`) | `third_party/dr_libs/` | mackron/dr_libs `dfbebc3` (2026-11-27) | Public domain or MIT-0 (`LICENSE`) | — |
+| stb_vorbis (`stb_vorbis.c`) | `third_party/stb/` | nothings/stb `6b5799b` (2026-11-19) | Public domain or MIT (`LICENSE`) | — |
+
+The audio file decoders are used only by `src/mb_audio_file.cpp`, which
+holds their implementations; copied straight from GitHub at the commits
+above.
 
 Code is copied from `references/eurorack` (see
 [references/README.md](../references/README.md)), not pulled in as a

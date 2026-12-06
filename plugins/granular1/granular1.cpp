@@ -18,7 +18,7 @@
 #include "mb_arena.h"
 #include "mb_fifo.h"
 #include "mb_resample.h"
-#include "mb_wav.h"
+#include "mb_audio_file.h"
 
 #include "granular1_params.h"
 
@@ -590,20 +590,16 @@ public:
     // Loading and saving the buffer: the other threads' side (panel,
     // host state). Serialized by load_mutex; never on the audio thread.
 
-    bool load_wav(const char* path, char* err, int err_len)
+    bool load_file(const char* path, char* err, int err_len)
     {
         if (!buffer_ready) {
             snprintf(err, (size_t)err_len, "Out of memory");
             return false;
         }
-        // Enough for the longest buffer (8-bit mono, 7.4 s), with room:
-        // a first read of one frame finds the file's rate.
-        mb_wav w;
-        if (!mb_wav_read(path, 1, &w, err, err_len))
-            return false;
-        const int max_frames = (int)(w.rate * 7.5) + 4096;
-        mb_wav_free(&w);
-        if (!mb_wav_read(path, max_frames, &w, err, err_len))
+        // Enough for the longest buffer (8-bit mono, 7.4 s), with room.
+        const int rate = mb_audio_rate(path);
+        mb_audio w;
+        if (!mb_audio_read(path, (int)((rate > 0 ? rate : 48000) * 7.5) + 4096, &w, err, err_len))
             return false;
         g1_audio a = { w.channels > 1 ? 2 : 1, w.rate, w.frames, { w.data[0], w.data[1] } };
         bool ok;
@@ -613,11 +609,11 @@ public:
             if (ok)
                 last_state = String();
         }
-        mb_wav_free(&w);
+        mb_audio_free(&w);
         return ok;
     }
 
-    bool save_wav(const char* path, char* err, int err_len)
+    bool save_file(const char* path, char* err, int err_len)
     {
         if (!buffer_ready) {
             snprintf(err, (size_t)err_len, "Out of memory");
@@ -973,20 +969,20 @@ g1_shared* g1_shared_of(void* plugin)
     return plugin ? &static_cast<DISTRHO::Granular1*>((DISTRHO::Plugin*)plugin)->shared : nullptr;
 }
 
-bool g1_load_wav(void* plugin, const char* path, char* err, int err_len)
+bool g1_load_file(void* plugin, const char* path, char* err, int err_len)
 {
     if (!plugin) {
         snprintf(err, (size_t)err_len, "No plugin");
         return false;
     }
-    return static_cast<DISTRHO::Granular1*>((DISTRHO::Plugin*)plugin)->load_wav(path, err, err_len);
+    return static_cast<DISTRHO::Granular1*>((DISTRHO::Plugin*)plugin)->load_file(path, err, err_len);
 }
 
-bool g1_save_wav(void* plugin, const char* path, char* err, int err_len)
+bool g1_save_file(void* plugin, const char* path, char* err, int err_len)
 {
     if (!plugin) {
         snprintf(err, (size_t)err_len, "No plugin");
         return false;
     }
-    return static_cast<DISTRHO::Granular1*>((DISTRHO::Plugin*)plugin)->save_wav(path, err, err_len);
+    return static_cast<DISTRHO::Granular1*>((DISTRHO::Plugin*)plugin)->save_file(path, err, err_len);
 }

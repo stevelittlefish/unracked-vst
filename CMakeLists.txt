@@ -33,17 +33,19 @@ add_subdirectory(third_party/eurorack)
 
 
 # Shared code for all plugins.
-add_library(mb_common STATIC src/mb_resample.cpp src/mb_wav.cpp)
+add_library(mb_common STATIC src/mb_resample.cpp src/mb_audio_file.cpp)
 target_include_directories(mb_common PUBLIC src)
+# Audio file decoders (public domain / MIT-0), used only by mb_audio_file.
+target_include_directories(mb_common PRIVATE third_party/dr_libs third_party/stb)
 set_target_properties(mb_common PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 enable_testing()
 add_executable(test_resample tests/test_resample.cpp)
 target_link_libraries(test_resample mb_common)
 add_test(NAME resample COMMAND test_resample)
-add_executable(test_wav tests/test_wav.cpp)
-target_link_libraries(test_wav mb_common)
-add_test(NAME wav COMMAND test_wav ${CMAKE_CURRENT_BINARY_DIR}/test_wav.wav)
+add_executable(test_audio_file tests/test_audio_file.cpp)
+target_link_libraries(test_audio_file mb_common)
+add_test(NAME audio_file COMMAND test_audio_file ${CMAKE_CURRENT_BINARY_DIR}/test_audio_file.wav)
 
 add_subdirectory(plugins/granular1)
 add_subdirectory(plugins/granular2)
