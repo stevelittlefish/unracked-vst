@@ -264,9 +264,9 @@ protected:
 
         // Title: the plugin's name where the module has its own.
         fillColor(Color(35, 31, 32));
-        textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
+        textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
         fontSize(13.5f);
-        text(46.0f, 13.0f, "Granular 2", NULL);
+        text(G2_PANEL_W * 0.5f, 13.0f, "Granular 2", NULL);
 
         // Footer rule and maker.
         beginPath();
