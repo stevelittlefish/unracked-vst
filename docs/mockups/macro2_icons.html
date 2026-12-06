@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Macro 2 Model Icons</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a panel-strip comparison at the top (judged at real size), then one card per model, current beside proposed. */
+:root {
+  --bg: #f3f3f1;
+  --surface: #ffffff;
+  --ink: #231f20;
+  --muted: #6b6866;
+  --rule: #dcdbd8;
+  --panel: #ecece9;
+  --panel-edge: #d6d6d2;
+  --panel-ink: #231f20;
+  --teal: #0098a0;
+  --red: #de1e48;
+  --led-off: #c9c2b2;
+  --led-green: #3cdc46;
+  --accent: #0098a0;
+  --font-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1b1c1c; --surface: #242526; --ink: #ecebe8; --muted: #a3a09c; --rule: #3a3b3b;
+    --panel: #e6e6e3; --panel-edge: #b9b9b5; --accent: #3cc3cb; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1b1c1c; --surface: #242526; --ink: #ecebe8; --muted: #a3a09c; --rule: #3a3b3b;
+  --panel: #e6e6e3; --panel-edge: #b9b9b5; --accent: #3cc3cb; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 40px; }
+header { display: grid; gap: 8px; max-width: 68ch; }
+h1, h2 { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.01em; margin: 0; text-wrap: balance; }
+h1 { font-size: 2.1rem; line-height: 1.1; }
+h2 { font-size: 1.25rem; text-transform: uppercase; letter-spacing: 0.06em; }
+p { margin: 0; }
+.lede { color: var(--muted); }
+.section { display: grid; gap: 16px; }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+
+/* Panel strips */
+.zoom { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.85rem; color: var(--muted); }
+.zoom input { width: 160px; accent-color: var(--accent); }
+.zoom output { font-family: var(--font-mono); font-size: 0.85rem; min-width: 3ch; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.strips { display: flex; flex-wrap: wrap; gap: 20px; }
+.strip-wrap { display: grid; gap: 8px; justify-items: start; min-width: 0; max-width: 100%; }
+.strip-label { font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.85rem; color: var(--muted); }
+.strip { background: linear-gradient(var(--panel), #e2e2df); border: 1px solid var(--panel-edge); border-radius: 4px; padding: calc(var(--z) * 10px) calc(var(--z) * 12px); display: grid; gap: calc(var(--z) * 13.2px); overflow-x: auto; max-width: 100%; }
+.strip-row { display: grid; grid-template-columns: repeat(3, calc(var(--z) * 22px)); column-gap: calc(var(--z) * 7px); align-items: center; justify-items: center; }
+.strip-row svg { width: calc(var(--z) * 22px); height: calc(var(--z) * 22px); display: block; }
+.led { width: calc(var(--z) * 20px); height: calc(var(--z) * 20px); border-radius: 50%; background: var(--led-off); box-shadow: inset 0 calc(var(--z) * -1px) calc(var(--z) * 2px) rgba(0,0,0,0.12); }
+.led.on { background: var(--led-green); box-shadow: 0 0 calc(var(--z) * 6px) rgba(60,220,70,0.7); }
+
+/* Cards */
+.bank-title { display: flex; align-items: center; gap: 10px; }
+.swatch { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.card-head { display: grid; gap: 2px; }
+.slot { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); letter-spacing: 0.02em; }
+.name { font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; line-height: 1.2; }
+.compare { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: var(--panel); border-radius: 4px; padding: 12px; color: var(--panel-ink); }
+.col { display: grid; justify-items: center; gap: 6px; }
+.col small { font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.7rem; color: #6b6866; }
+.big { width: 84px; height: 84px; display: block; }
+.mid { width: 52px; height: 52px; display: block; }
+.real { width: 22px; height: 22px; display: block; }
+.pair { display: flex; align-items: center; gap: 8px; }
+.arrow { color: #8a8784; font-size: 1.1rem; }
+.idea { font-size: 0.95rem; }
+.knobs { font-size: 0.82rem; color: var(--muted); display: grid; gap: 1px; }
+.knobs b { font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; color: var(--ink); margin-right: 4px; }
+.ws-real { display: grid; gap: 8px; border-top: 1px solid var(--rule); padding-top: 12px; }
+.real-h { font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; color: var(--muted); }
+.plots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.plot { margin: 0; display: grid; gap: 2px; justify-items: center; }
+.plot svg { width: 100%; height: auto; display: block; background: var(--panel); border-radius: 3px; }
+.plot path { fill: none; stroke: var(--teal); stroke-width: 1.2; stroke-linejoin: round; }
+.plot .axis { stroke: var(--panel-edge); stroke-width: 0.5; }
+.plot figcaption { font-family: var(--font-mono); font-size: 0.65rem; color: var(--muted); white-space: nowrap; }
+.real-note { font-size: 0.82rem; color: var(--muted); }
+footer { color: var(--muted); font-size: 0.85rem; max-width: 68ch; }
+code { font-family: var(--font-mono); font-size: 0.85em; }
+@media (prefers-reduced-motion: no-preference) { .led.on { transition: box-shadow 0.2s; } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Macro 2 model icons</h1>
+    <p class="lede">The printed icons beside the LEDs, as the plugin draws them now and as proposed. We start from the current set and replace only the ones that don't say what their model is. Cards marked Keep stay as they are. Judge them in the panel strips at real size; the cards explain each one.</p>
+  </header>
+
+  <section class="section" aria-labelledby="strips-h">
+    <div class="section-head">
+      <h2 id="strips-h">On the panel</h2>
+      <label class="zoom" for="zoom">Zoom <input id="zoom" type="range" min="1" max="4" step="0.5" value="2"> <output id="zoom-out" for="zoom">2×</output></label>
+    </div>
+    <div class="strips" id="strips"></div>
+    <p class="lede" style="font-size:0.85rem">1× is the plugin's default window size. Green bank (teal icons) on the left, red bank on the right, LEDs between.</p>
+  </section>
+
+  <section class="section" aria-labelledby="green-h">
+    <div class="bank-title"><span class="swatch" style="background:var(--teal)"></span><h2 id="green-h">Green bank</h2></div>
+    <div class="grid" id="green"></div>
+  </section>
+
+  <section class="section" aria-labelledby="red-h">
+    <div class="bank-title"><span class="swatch" style="background:var(--red)"></span><h2 id="red-h">Red bank</h2></div>
+    <div class="grid" id="red"></div>
+  </section>
+
+  <footer>
+    <p>Proposed icons are SVG paths on a 24-unit grid (disc of radius 10 at 12,12), white strokes 1.0 wide with round caps, matching the plugin's line weight. Once you're happy, they go into <code>macro2_ui.cpp</code> as NanoVG paths. The yellow models have no printed icons (they show only on the LEDs), so they aren't here. Current icons are ported from <code>m2_glyph_wave</code>; the noise ones differ slightly in their random detail.</p>
+  </footer>
+</div>
+
+<script>
+const TEAL = "#0098a0", RED = "#de1e48";
+
+// Current plugin glyphs, ported from m2_glyph_wave (macro2_ui.cpp).
+function frac(x) { return x - Math.floor(x); }
+function currentWave(model, t) {
+  const pi2 = 2 * Math.PI;
+  const hash = Math.sin(t * 913 + model * 7.1) * 43758.5;
+  const noise = 2 * frac(hash) - 1;
+  const fm = (x, m) => x - m * Math.floor(x / m);
+  switch (model) {
+    case 8:  return t < 0.5 ? 2 * (2 * t) - 1 : (t < 0.75 ? 1 : -1) * 0.8;
+    case 9:  return Math.sin(2.5 * Math.sin(pi2 * t));
+    case 10: return Math.sin(pi2 * t + 2 * Math.sin(pi2 * 3 * t));
+    case 11: return Math.sin(pi2 * 5 * t) * (0.5 - 0.5 * Math.cos(pi2 * 2 * t));
+    case 12: return 0.6 * Math.sin(pi2 * t) + 0.3 * Math.sin(pi2 * 3 * t) + 0.2 * Math.sin(pi2 * 5 * t);
+    case 13: return Math.floor(4 * Math.sin(pi2 * t)) / 4;
+    case 14: return 0.4 * (Math.sin(pi2 * t) + Math.sin(pi2 * 1.26 * t) + Math.sin(pi2 * 1.5 * t));
+    case 15: return Math.sin(pi2 * 7 * t) * Math.exp(-4 * fm(t * 2, 1));
+    case 16: return 0.5 * (fm(t * 3, 1) + fm(t * 3.3, 1) + fm(t * 2.7, 1)) - 0.75;
+    case 17: return noise * 0.8;
+    case 18: return Math.abs(noise) > 0.93 ? noise : 0;
+    case 19: return (2 * fm(t * 4, 1) - 1) * Math.exp(-2.5 * t);
+    case 20: return Math.sin(pi2 * 5 * t) * Math.exp(-3 * t);
+    case 21: return Math.sin(pi2 * 3 * t * (1.4 - t)) * Math.exp(-2 * t);
+    case 22: return (0.5 * Math.sin(pi2 * 4 * t) + 0.6 * noise) * Math.exp(-4 * t);
+    case 23: return noise * Math.exp(-7 * t);
+  }
+  return 0;
+}
+function currentPath(model) {
+  // Plugin: r = 4.6, w = 1.3r, h = 0.55r; here r = 10.
+  const n = 40, w = 13, h = 5.5;
+  let d = "";
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    let y = Math.max(-1, Math.min(1, currentWave(model, t)));
+    d += (i ? "L" : "M") + (12 - w / 2 + w * t).toFixed(2) + " " + (12 - y * h).toFixed(2);
+  }
+  return d;
+}
+
+// Helpers for the proposals.
+function plot(fn, x0, x1, n) {
+  let d = "";
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    d += (i ? "L" : "M") + (x0 + (x1 - x0) * t).toFixed(2) + " " + fn(t).toFixed(2);
+  }
+  return d;
+}
+function seeded(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+function fold(v) { while (v > 1 || v < -1) v = v > 1 ? 2 - v : -2 - v; return v; }
+
+// Proposed icons. Each: path (stroked white), optional fills (white shapes), optional faint (stroked at lower opacity).
+const P = {};
+// keep: the current icon stays. alt: another candidate shown beside it.
+P[8] = { keep: true };
+// Plaits' waveshaping model, one naive cycle through its own tables
+// (slope at Morph 0, Harmonics 12 o'clock, Timbre as keyed), from
+// waveshaping_engine.cc + lut_fold. Computed offline.
+const REAL_WS = {"0.00":[-0.771,-0.765,-0.756,-0.746,-0.733,-0.719,-0.703,-0.685,-0.665,-0.643,-0.620,-0.595,-0.569,-0.541,-0.512,-0.481,-0.450,-0.417,-0.382,-0.347,-0.311,-0.274,-0.237,-0.198,-0.160,-0.120,-0.081,-0.041,-0.001,0.039,0.078,0.118,0.157,0.196,0.234,0.272,0.309,0.345,0.380,0.414,0.448,0.479,0.510,0.539,0.567,0.594,0.619,0.642,0.664,0.683,0.702,0.718,0.732,0.745,0.756,0.764,0.771,0.776,0.779,0.780,0.779,0.780,0.779,0.776,0.771,0.764,0.756,0.745,0.732,0.718,0.702,0.683,0.664,0.642,0.619,0.594,0.567,0.539,0.510,0.479,0.448,0.414,0.380,0.345,0.309,0.272,0.234,0.196,0.157,0.118,0.078,0.039,-0.001,-0.041,-0.081,-0.120,-0.160,-0.198,-0.237,-0.274,-0.311,-0.347,-0.382,-0.417,-0.450,-0.481,-0.512,-0.541,-0.569,-0.595,-0.620,-0.643,-0.665,-0.685,-0.703,-0.719,-0.733,-0.746,-0.756,-0.765],"0.10":[0.299,0.232,0.159,0.080,-0.003,-0.089,-0.176,-0.262,-0.346,-0.426,-0.501,-0.570,-0.631,-0.683,-0.724,-0.755,-0.773,-0.780,-0.774,-0.755,-0.724,-0.681,-0.627,-0.562,-0.488,-0.405,-0.316,-0.221,-0.123,-0.023,0.078,0.178,0.274,0.366,0.452,0.530,0.599,0.658,0.706,0.743,0.767,0.778,0.778,0.764,0.739,0.702,0.655,0.598,0.533,0.460,0.382,0.300,0.214,0.128,0.041,-0.043,-0.124,-0.200,-0.270,-0.333,-0.388,-0.333,-0.270,-0.200,-0.124,-0.043,0.041,0.128,0.214,0.300,0.382,0.460,0.533,0.598,0.655,0.702,0.739,0.764,0.778,0.778,0.767,0.743,0.706,0.658,0.599,0.530,0.452,0.366,0.274,0.178,0.078,-0.023,-0.123,-0.221,-0.316,-0.405,-0.488,-0.562,-0.627,-0.681,-0.724,-0.755,-0.774,-0.780,-0.773,-0.755,-0.724,-0.683,-0.631,-0.570,-0.501,-0.426,-0.346,-0.262,-0.176,-0.089,-0.003,0.080,0.159,0.232],"0.20":[-0.032,0.084,0.195,0.296,0.382,0.450,0.495,0.515,0.508,0.474,0.414,0.330,0.225,0.103,-0.030,-0.169,-0.306,-0.436,-0.553,-0.650,-0.722,-0.766,-0.779,-0.760,-0.709,-0.628,-0.520,-0.389,-0.242,-0.083,0.078,0.237,0.385,0.516,0.625,0.707,0.759,0.779,0.767,0.724,0.652,0.556,0.440,0.310,0.173,0.034,-0.099,-0.221,-0.327,-0.412,-0.473,-0.507,-0.515,-0.496,-0.452,-0.385,-0.299,-0.199,-0.088,0.029,0.145,0.029,-0.088,-0.199,-0.299,-0.385,-0.452,-0.496,-0.515,-0.507,-0.473,-0.412,-0.327,-0.221,-0.099,0.034,0.173,0.310,0.440,0.556,0.652,0.724,0.767,0.779,0.759,0.707,0.625,0.516,0.385,0.237,0.078,-0.083,-0.242,-0.389,-0.520,-0.628,-0.709,-0.760,-0.779,-0.766,-0.722,-0.650,-0.553,-0.436,-0.306,-0.169,-0.030,0.103,0.225,0.330,0.414,0.474,0.508,0.515,0.495,0.450,0.382,0.296,0.195,0.084],"0.40":[-0.368,-0.366,-0.392,-0.441,-0.508,-0.581,-0.645,-0.686,-0.688,-0.643,-0.545,-0.399,-0.215,-0.011,0.188,0.357,0.473,0.516,0.477,0.357,0.171,-0.059,-0.302,-0.522,-0.687,-0.772,-0.761,-0.652,-0.458,-0.204,0.078,0.350,0.575,0.724,0.779,0.737,0.605,0.405,0.168,-0.071,-0.281,-0.432,-0.508,-0.502,-0.417,-0.269,-0.080,0.124,0.320,0.485,0.606,0.674,0.692,0.667,0.612,0.541,0.470,0.411,0.375,0.364,0.381,0.364,0.375,0.411,0.470,0.541,0.612,0.667,0.692,0.674,0.606,0.485,0.320,0.124,-0.080,-0.269,-0.417,-0.502,-0.508,-0.432,-0.281,-0.071,0.168,0.405,0.605,0.737,0.779,0.724,0.575,0.350,0.078,-0.204,-0.458,-0.652,-0.761,-0.772,-0.687,-0.522,-0.302,-0.059,0.171,0.357,0.477,0.516,0.473,0.357,0.188,-0.011,-0.215,-0.399,-0.545,-0.643,-0.688,-0.686,-0.645,-0.581,-0.508,-0.441,-0.392,-0.366],"1.00":[-0.990,-0.980,-0.971,-0.961,-0.952,-0.941,-0.927,-0.905,-0.876,-0.847,-0.829,-0.827,-0.831,-0.811,-0.735,-0.598,-0.447,-0.365,-0.415,-0.567,-0.688,-0.611,-0.276,0.183,0.491,0.420,-0.021,-0.547,-0.780,-0.522,0.078,0.627,0.766,0.434,-0.107,-0.477,-0.446,-0.074,0.377,0.654,0.671,0.527,0.391,0.374,0.481,0.635,0.760,0.820,0.831,0.826,0.832,0.854,0.883,0.911,0.931,0.944,0.954,0.964,0.973,0.983,0.992,0.983,0.973,0.964,0.954,0.944,0.931,0.911,0.883,0.854,0.832,0.826,0.831,0.820,0.760,0.635,0.481,0.374,0.391,0.527,0.671,0.654,0.377,-0.074,-0.446,-0.477,-0.107,0.434,0.766,0.627,0.078,-0.522,-0.780,-0.547,-0.021,0.420,0.491,0.183,-0.276,-0.611,-0.688,-0.567,-0.415,-0.365,-0.447,-0.598,-0.735,-0.811,-0.831,-0.827,-0.829,-0.847,-0.876,-0.905,-0.927,-0.941,-0.952,-0.961,-0.971,-0.980]};
+function realPath(arr, x0, x1, amp) {
+  const n = arr.length; let d = "";
+  for (let i = 0; i <= n; i++) {
+    const v = arr[i % n];
+    d += (i ? "L" : "M") + (x0 + (x1 - x0) * i / n).toFixed(2) + " " + (12 - amp * v).toFixed(2);
+  }
+  return d;
+}
+P[9] = { d: realPath(REAL_WS["0.10"], 5.5, 18.5, 6.2), chosen: true };  // traced from Plaits at Timbre 10%
+// Algorithm diagram: modulator (outlined) with its feedback loop, into the
+// carrier (shaded), whose output leaves at the bottom.
+P[10] = { chosen: true, soft: ["M8.6 12.4 H13.2 V17 H8.6Z"],
+  d: "M8.6 6 H13.2 V10.6 H8.6Z M8.6 12.4 H13.2 V17 H8.6Z M10.9 10.6 V12.4 M10.9 17 V19 M13.2 9.4 H15.4 V4.6 H10.9 V6" };
+P[11] = { chosen: true, d: plot(t => { const p = frac(t * 2 * 0.9999); return 12 - 4.6 * Math.sin(2 * Math.PI * 3.5 * p) * Math.exp(-3.2 * p); }, 5, 19, 90) };
+P[12] = { chosen: true, d: "M6 16 V14.5 M8 16 V13 M10 16 V10.5 M12 16 V8 M14 16 V10.5 M16 16 V13 M18 16 V14.5", w: 1.3 };
+P[13] = { chosen: true, d: "M10.5 9 c1.3 -2.6 2.7 -2.6 4 0 s2.7 2.6 4 0 M8 12 c1.3 -2.6 2.7 -2.6 4 0 s2.7 2.6 4 0 M5.5 15 c1.3 -2.6 2.7 -2.6 4 0 s2.7 2.6 4 0" };
+P[14] = { chosen: true, d: "M11.9 15.4 V6.6", fills: [
+  "M8.4 16.1 a1.9 1.35 -22 1 0 3.6 -1.3 a1.9 1.35 -22 1 0 -3.6 1.3Z",
+  "M8.4 12.9 a1.9 1.35 -22 1 0 3.6 -1.3 a1.9 1.35 -22 1 0 -3.6 1.3Z",
+  "M8.4 9.7 a1.9 1.35 -22 1 0 3.6 -1.3 a1.9 1.35 -22 1 0 -3.6 1.3Z" ] };
+// Robot head: antenna, dot eyes, a speaker-grille mouth, side ears.
+P[15] = { chosen: true,
+  d: "M8.5 9 H15.5 a1.5 1.5 0 0 1 1.5 1.5 V15.5 a1.5 1.5 0 0 1 -1.5 1.5 H8.5 a1.5 1.5 0 0 1 -1.5 -1.5 V10.5 a1.5 1.5 0 0 1 1.5 -1.5Z M12 9 V6.9 M9.8 14 H14.2 V15.4 H9.8Z M11.3 14 V15.4 M12.7 14 V15.4 M7 12 H5.9 V14 H7 M17 12 H18.1 V14 H17",
+  fills: [ "M11.1 6.1 a0.9 0.9 0 1 0 1.8 0 a0.9 0.9 0 1 0 -1.8 0Z",
+           "M8.9 11.7 a1 1 0 1 0 2 0 a1 1 0 1 0 -2 0Z",
+           "M13.1 11.7 a1 1 0 1 0 2 0 a1 1 0 1 0 -2 0Z" ] };
+// Weather-symbol cloud: three lobes on a flat base.
+P[16] = { chosen: true, d: "M8.6 16.2 H15.6 A3 3 0 0 0 15.66 10.2 A3.6 3.6 0 1 0 8.6 11.2 A2.5 2.5 0 0 0 8.6 16.2Z" };
+P[17] = { chosen: true, d: (() => { const r = seeded(17); let d = ""; const n = 34;
+  for (let i = 0; i <= n; i++) { const t = i / n, env = Math.pow(Math.sin(Math.PI * t), 2);
+    const v = (i % 2 ? 1 : -1) * (0.35 + 0.65 * r()) * env;
+    d += (i ? "L" : "M") + (5 + 14 * t).toFixed(2) + " " + (12 - 5 * v).toFixed(2); }
+  return d; })() };
+// Scattered grain bumps (first drawn for the granular cloud).
+P[18] = { chosen: true, d: "M5.5 10.5 q1.25 -2.4 2.5 0 M10 8.5 q1.25 -2.4 2.5 0 M14.5 10 q1.25 -2.4 2.5 0 M7.5 14 q1.25 -2.4 2.5 0 M12 13.5 q1.25 -2.4 2.5 0 M15.5 16 q1 -2 2 0 M9.5 17 q1 -2 2 0" };
+P[19] = { chosen: true, d: "M6 12 Q12 7 18 12", faint: "M6 12 Q12 17 18 12", fills: [
+  "M4.6 12 a1.4 1.4 0 1 0 2.8 0 a1.4 1.4 0 1 0 -2.8 0Z", "M16.6 12 a1.4 1.4 0 1 0 2.8 0 a1.4 1.4 0 1 0 -2.8 0Z" ] };
+P[20] = { chosen: true, d: "M12 6.8 C9.4 6.8 8.8 9 8.8 11.3 C8.8 13.6 7.8 14.8 6.8 15.8 H17.2 C16.2 14.8 15.2 13.6 15.2 11.3 C15.2 9 14.6 6.8 12 6.8Z M11 17.6 H13 M5.2 9.4 Q4.3 11.3 5.2 13.2 M18.8 9.4 Q19.7 11.3 18.8 13.2" };
+P[21] = { chosen: true, d: "M6.6 11.6 a5.4 5.4 0 1 0 10.8 0 a5.4 5.4 0 1 0 -10.8 0Z M10.4 11.6 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0Z M8.4 15.9 L7 17.8 M15.6 15.9 L17 17.8" };
+P[22] = { chosen: true, d: "M6.5 11.5 a5.5 1.7 0 1 0 11 0 a5.5 1.7 0 1 0 -11 0Z M6.5 11.5 V15.2 a5.5 1.7 0 0 0 11 0 V11.5 M8 6.2 L12.4 10.4 M16 6.2 L11.6 10.4" };
+P[23] = { chosen: true, d: "M5.6 10.2 Q12 6.8 18.4 10.2 Z M5.6 11.4 Q12 14.8 18.4 11.4 Z M12 6.5 V8 M12 13.3 V17.4 M9.6 18 L12 16.6 L14.4 18" };
+
+const MODELS = [
+  { m: 8,  name: "Pair of classic waveforms", idea: "Keeping the current icon: a saw then a square, the two waveforms the model mixes.",
+    k: ["detuning between the two waves", "square: pulse width, then sync", "saw: shape, then sync"] },
+  { m: 9,  name: "Waveshaping oscillator", idea: "Chosen: one cycle of the model's real output at Timbre 10%, a triangle with each peak folded back once. Less smooth than the old folded sine, but it is what the model does.",
+    k: ["waveshaper curve", "wavefolding amount", "waveform asymmetry"] },
+  { m: 10, name: "Two-operator FM", idea: "An FM algorithm diagram: the modulator, with its feedback loop, drives the carrier, whose output leaves at the bottom. Harmonics sets their ratio, Timbre the modulation depth, Morph the feedback.",
+    k: ["frequency ratio", "modulation index", "feedback"] },
+  { m: 11, name: "Granular formant oscillator", idea: "Two bursts of a ringing, decaying wave, one per pitch period: how formant oscillators build vowel-like peaks.",
+    k: ["formant ratio", "formant frequency", "formant width and shape"] },
+  { m: 12, name: "Harmonic oscillator", idea: "A row of harmonics as spectrum bars, bunched into a peak: Harmonics sets how many, Timbre moves the peak.",
+    k: ["number of harmonics around the peak", "the most prominent harmonic", "bump shape, flat to peaked"] },
+  { m: 13, name: "Wavetable oscillator", idea: "Three waves stacked in perspective: a table of waveforms to move through.",
+    k: ["wavetable bank", "row", "column"] },
+  { m: 14, name: "Chords", idea: "Three note heads stacked on one stem: a chord.",
+    k: ["chord type", "inversion and transposition", "waveform"] },
+  { m: 15, name: "Speech synthesis", idea: "A robot head with a speaker-grille mouth: synthesized speech, from vowels to the old talking chips.",
+    k: ["synthesis type, then word bank", "species (formant shift)", "phoneme or word"] },
+  { m: 16, name: "Granular cloud", idea: "A cloud, drawn like a weather symbol: the model's name, a cloud of grains.",
+    k: ["pitch randomization", "grain density", "grain duration and overlap"] },
+  { m: 17, name: "Filtered noise", idea: "Noise shaped by a band-pass hump: loud in the middle, fading at the edges.",
+    k: ["filter: low-pass to band-pass to high-pass", "clock frequency", "filter resonance"] },
+  { m: 18, name: "Particle noise", idea: "A scatter of little particles at random places: sparse random impulses, each ringing through a filter.",
+    k: ["frequency randomization", "particle density", "filter: all-pass to band-pass"] },
+  { m: 19, name: "Inharmonic string", idea: "A string between two pegs, drawn at both ends of its swing.",
+    k: ["inharmonicity (material)", "excitation brightness and dust density", "decay time"] },
+  { m: 20, name: "Modal resonator", idea: "A bell with ringing marks: a struck object that rings with its own modes.",
+    k: ["inharmonicity (material)", "brightness", "decay time"] },
+  { m: 21, name: "Analog bass drum", idea: "A kick drum from the front: head, port, two feet.",
+    k: ["attack sharpness and overdrive", "brightness", "decay time"] },
+  { m: 22, name: "Analog snare drum", idea: "A snare from the side, with two sticks.",
+    k: ["metallic to noisy balance", "high-pass cutoff", "decay time"] },
+  { m: 23, name: "Analog hi-hat", idea: "Two closed cymbals on a stand.",
+    k: ["metallic to noisy balance", "high-pass cutoff", "decay time"] },
+];
+
+function icon(model, kind, cls) {
+  const fill = model < 16 ? TEAL : RED;
+  let inner = "";
+  if (kind === "proposed" && P[model].keep) kind = "current";
+  if (kind === "alt") {
+    inner = `<path d="${P[model].alt.d}" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>`;
+  } else if (kind === "current") {
+    inner = `<path d="${currentPath(model)}" fill="none" stroke="#fff" stroke-width="0.98" stroke-linejoin="round"/>`;
+  } else {
+    const p = P[model], w = p.w || 1.0;
+    if (p.faint) inner += `<path d="${p.faint}" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    inner += `<path d="${p.d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    for (const f of p.fills || []) inner += `<path d="${f}" fill="#fff"/>`;
+    for (const f of p.soft || []) inner = `<path d="${f}" fill="#fff" fill-opacity="0.4"/>` + inner;
+  }
+  return `<svg class="${cls}" viewBox="0 0 24 24" role="img" aria-label="${kind} icon"><circle cx="12" cy="12" r="10" fill="${fill}"/>${inner}</svg>`;
+}
+
+function strip(kind) {
+  let rows = "";
+  for (let r = 0; r < 8; r++)
+    rows += `<div class="strip-row">${icon(8 + r, kind, "")}<span class="led${r === 0 ? " on" : ""}"></span>${icon(16 + r, kind, "")}</div>`;
+  return `<div class="strip-wrap"><span class="strip-label">${kind === "current" ? "Now" : "Proposed"}</span><div class="strip">${rows}</div></div>`;
+}
+
+function realPlots() {
+  const keys = Object.keys(REAL_WS);
+  const plots = keys.map(k => `<figure class="plot"><svg viewBox="0 0 60 30" aria-label="Timbre ${Math.round(k * 100)}%"><line x1="0" y1="15" x2="60" y2="15" class="axis"/><path d="${(() => {
+      const a = REAL_WS[k], n = a.length; let d = "";
+      for (let i = 0; i <= n; i++) d += (i ? "L" : "M") + (60 * i / n).toFixed(2) + " " + (15 - 13 * a[i % n]).toFixed(2);
+      return d; })()}"/></svg><figcaption>${Math.round(k * 100)}%</figcaption></figure>`).join("");
+  return `<div class="ws-real"><span class="real-h">What Plaits outputs, one cycle, by Timbre</span><div class="plots">${plots}</div>
+    <p class="real-note">A triangle (a slope at Morph 0) through the waveshaper, then the wavefolder: Timbre is the folding amount. A little Timbre folds each peak back once; more folds it many times. The new icon is traced from the 10% plot.</p></div>`;
+}
+
+function card(x) {
+  const bank = x.m < 16 ? "Green" : "Red";
+  const p = P[x.m];
+  const proposedLabel = p.keep ? "Keep" : (p.chosen ? "Chosen" : "Proposed");
+  const alt = p.alt ? `<div class="col">${icon(x.m, "alt", "mid")}<small>Alternative</small></div>` : "";
+  return `<article class="card">
+    <div class="card-head"><span class="slot">${bank} ${x.m % 8 + 1} · model ${x.m}</span><span class="name">${x.name}</span></div>
+    <div class="compare">
+      ${p.keep ? "" : `<div class="col">${icon(x.m, "current", "mid")}<small>Now</small></div><span class="arrow" aria-hidden="true">→</span>`}
+      <div class="col" style="justify-self:start">
+        <div class="pair">${icon(x.m, "proposed", "big")}${icon(x.m, "proposed", "real")}</div>
+        <small>${proposedLabel}</small>
+      </div>
+      ${alt}
+    </div>
+    <p class="idea">${x.idea}</p>
+    ${x.m === 9 ? realPlots() : ""}
+    <div class="knobs"><span><b>Harmonics</b>${x.k[0]}</span><span><b>Timbre</b>${x.k[1]}</span><span><b>Morph</b>${x.k[2]}</span></div>
+  </article>`;
+}
+
+document.getElementById("strips").innerHTML = strip("current") + strip("proposed");
+document.getElementById("green").innerHTML = MODELS.filter(x => x.m < 16).map(card).join("");
+document.getElementById("red").innerHTML = MODELS.filter(x => x.m >= 16).map(card).join("");
+
+const zoom = document.getElementById("zoom"), out = document.getElementById("zoom-out");
+function setZoom(v) {
+  document.getElementById("strips").style.setProperty("--z", v);
+  out.textContent = v + "×";
+  try { localStorage.setItem("m2-icons-zoom", v); } catch (e) {}
+}
+let z0 = "2";
+try { z0 = localStorage.getItem("m2-icons-zoom") || "2"; } catch (e) {}
+zoom.value = z0;
+setZoom(z0);
+zoom.addEventListener("input", () => setZoom(zoom.value));
+</script>
+</body>
+</html>

@@ -104,8 +104,14 @@ parameters keep their symbols (`out_aux`, `spread`, `output_level`).
 ## Panel
 
 Hole positions are from `plaits/hardware_design/panel/plaits_v50.ai`
-(red circles in the drawing, extracted from its vector data). The glyphs
-beside the LEDs are little waveforms of our own, not the module's icons.
+(red circles in the drawing, extracted from its vector data). The icons
+beside the LEDs are our own, not the module's: each shows what its
+model is (a waveform, a diagram or an object). They are designed in
+[mockups/macro2_icons.html](mockups/macro2_icons.html), which shows them
+on the panel and explains each one; `plugins/macro2/make_icons.js` turns
+the page's paths into `plugins/macro2/macro2_icons.h` for NanoVG. To
+change an icon, edit the page, run `node plugins/macro2/make_icons.js`
+and commit both.
 LEDs: the model playing (after the Model CV) is solid, the one selected
 pulses (512 ms triangle), in the bank's colour (yellow, green, red).
 Clicking a glyph picks its model; clicking an LED picks that row in the

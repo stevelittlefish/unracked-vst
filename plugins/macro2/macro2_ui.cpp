@@ -13,6 +13,7 @@
 #include "DistrhoUI.hpp"
 
 #include "macro2_params.h"
+#include "macro2_icons.h"
 #include "fish_logo_png.h"
 #include "font_bold_ttf.h"
 #include "font_regular_ttf.h"
@@ -164,34 +165,6 @@ static const Color M2_RED(222, 30, 72);
 
 // Knob travel: 300 degrees, centred on 12 o'clock.
 static const float M2_KNOB_ANGLE = 150.0f * (float)M_PI / 180.0f;
-
-// A little waveform per printed model, our own glyph: t in 0..1,
-// returns -1..1.
-static float m2_glyph_wave(int model, float t)
-{
-    const float pi2 = 2.0f * (float)M_PI;
-    const float hash = sinf(t * 913.0f + model * 7.1f) * 43758.5f;
-    const float noise = 2.0f * (hash - floorf(hash)) - 1.0f;
-    switch (model) {
-    case 8:  return t < 0.5f ? 2.0f * (2.0f * t) - 1.0f : (t < 0.75f ? 1.0f : -1.0f) * 0.8f;  // saw, square
-    case 9:  return sinf(2.5f * sinf(pi2 * t)) ;                                              // folded sine
-    case 10: return sinf(pi2 * t + 2.0f * sinf(pi2 * 3.0f * t));                              // FM
-    case 11: return sinf(pi2 * 5.0f * t) * (0.5f - 0.5f * cosf(pi2 * 2.0f * t));              // formant bursts
-    case 12: return 0.6f * sinf(pi2 * t) + 0.3f * sinf(pi2 * 3.0f * t) + 0.2f * sinf(pi2 * 5.0f * t);
-    case 13: return floorf(4.0f * sinf(pi2 * t)) / 4.0f;                                      // stepped table
-    case 14: return 0.4f * (sinf(pi2 * t) + sinf(pi2 * 1.26f * t) + sinf(pi2 * 1.5f * t));    // chord
-    case 15: return sinf(pi2 * 7.0f * t) * expf(-4.0f * fmodf(t * 2.0f, 1.0f));               // voice pulses
-    case 16: return 0.5f * (fmodf(t * 3.0f, 1.0f) + fmodf(t * 3.3f, 1.0f) + fmodf(t * 2.7f, 1.0f)) - 0.75f;
-    case 17: return noise * 0.8f;                                                              // noise
-    case 18: return fabsf(noise) > 0.93f ? noise : 0.0f;                                       // particles
-    case 19: return (2.0f * fmodf(t * 4.0f, 1.0f) - 1.0f) * expf(-2.5f * t);                  // plucked string
-    case 20: return sinf(pi2 * 5.0f * t) * expf(-3.0f * t);                                   // struck resonator
-    case 21: return sinf(pi2 * 3.0f * t * (1.4f - t)) * expf(-2.0f * t);                      // kick
-    case 22: return (0.5f * sinf(pi2 * 4.0f * t) + 0.6f * noise) * expf(-4.0f * t);           // snare
-    case 23: return noise * expf(-7.0f * t);                                                   // hi-hat
-    default: return 0.0f;
-    }
-}
 
 enum m2_menu_tag { M2_MENU_PARAM, M2_MENU_MODEL };
 
@@ -744,20 +717,49 @@ protected:
             strokeWidth(0.5f);
             stroke();
         }
-        const int n = 40;
-        const float w = c->r * 1.3f, h = c->r * 0.55f;
-        beginPath();
-        for (int i = 0; i <= n; ++i) {
-            const float t = (float)i / n;
-            float y = m2_glyph_wave(model, t);
-            y = y < -1.0f ? -1.0f : (y > 1.0f ? 1.0f : y);
-            const float px = c->x - w * 0.5f + w * t, py = c->y - y * h;
-            if (i == 0) moveTo(px, py); else lineTo(px, py);
-        }
-        strokeColor(Color(255, 255, 255));
-        strokeWidth(0.45f);
+        draw_icon(model, c->x, c->y, c->r);
+    }
+
+    // The model's icon from macro2_icons.h (drawn on a 24-unit grid, the
+    // disc of radius 10 at 12,12), scaled to a disc of radius r at x, y.
+    void draw_icon(int model, float x, float y, float r)
+    {
+        save();
+        translate(x, y);
+        scale(r / 10.0f, r / 10.0f);
+        translate(-12.0f, -12.0f);
+        lineCap(ROUND);
         lineJoin(ROUND);
-        stroke();
+        for (int i = 0; i < M2_ICON_LAYER_COUNT; ++i) {
+            const m2_icon_layer* l = &m2_icon_layers[i];
+            if (l->model != model)
+                continue;
+            beginPath();
+            const float* o = m2_icon_ops + l->start;
+            const float* end = m2_icon_ops + l->end;
+            while (o < end) {
+                switch ((int)o[0]) {
+                case M2_OP_MOVE:   moveTo(o[1], o[2]); o += 3; break;
+                case M2_OP_LINE:   lineTo(o[1], o[2]); o += 3; break;
+                case M2_OP_BEZIER: bezierTo(o[1], o[2], o[3], o[4], o[5], o[6]); o += 7; break;
+                default:           closePath(); o += 1; break;
+                }
+            }
+            switch (l->paint) {
+            case M2_ICON_STROKE:
+            case M2_ICON_FAINT:
+                strokeColor(Color(255, 255, 255, l->paint == M2_ICON_FAINT ? 128 : 255));
+                strokeWidth(l->width);
+                stroke();
+                break;
+            case M2_ICON_FILL:
+            case M2_ICON_SOFT:
+                fillColor(Color(255, 255, 255, l->paint == M2_ICON_SOFT ? 102 : 255));
+                fill();
+                break;
+            }
+        }
+        restore();
     }
 
     // The control under the mouse (or being dragged) says what it is.
