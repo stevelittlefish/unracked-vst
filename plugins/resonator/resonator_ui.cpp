@@ -18,6 +18,7 @@
 #include "font_regular_ttf.h"
 #include "mb_hint.h"
 #include "mb_menu.h"
+#include "mb_tuning.h"
 
 #include <math.h>
 #include <chrono>
@@ -109,73 +110,45 @@ static const Color RS_RED(250, 40, 30);
 
 static const float RS_KNOB_ANGLE = 150.0f * (float)M_PI / 180.0f;
 
-// Where Structure sounds in tune, by model, as Structure ranges (knob
-// positions). First guesses from the firmware's tables and renders: see
-// docs/resonator.md. RS_ZONE_TUNE: the note is in tune (a harmonic
-// spectrum on the note). RS_ZONE_OCTAVE: in tune, but heard octaves
-// away (the label says where).
-enum { RS_ZONE_TUNE, RS_ZONE_OCTAVE };
-
-struct rs_zone {
-    float lo, hi;
-    int kind;
-    const char* label;
-};
-
-// Modal: no stiffness at 0.25..0.30 (within 5 cents 0.245..0.32);
-// partial islands where the stretched partials land on harmonics again.
-static const rs_zone rs_zones_modal[] = {
-    { 0.245f, 0.32f, RS_ZONE_TUNE, NULL },
-    { 0.809f, 0.814f, RS_ZONE_TUNE, NULL },    // partials 1, 3, 6, 10
-    { 0.900f, 0.928f, RS_ZONE_OCTAVE, "+2 oct" },  // 1, 4, 9, 16: the 4th is loudest when bright
-    { 0.969f, 0.973f, RS_ZONE_TUNE, NULL },    // 1, 5, 12, 22
-};
-// Strings: no dispersion at 0.24..0.26; the curved bridge drifts slowly
-// below, the allpass sharpens quickly above.
-static const rs_zone rs_zones_string[] = {
-    { 0.18f, 0.27f, RS_ZONE_TUNE, NULL },
-};
+// Where Structure sounds in tune, by model (mb_tuning.h has the modal
+// and string zones, shared with Physical Synth). First guesses from the
+// firmware's tables and renders: see docs/resonator.md.
 // Sympathetic strings: every string within 5 cents of an octave or fifth
 // of the note (Squash's plateaus), by polyphony.
-static const rs_zone rs_zones_symp1[] = {
-    { 0.095f, 0.176f, RS_ZONE_TUNE, NULL }, { 0.245f, 0.273f, RS_ZONE_TUNE, NULL },
-    { 0.333f, 0.341f, RS_ZONE_TUNE, NULL }, { 0.396f, 0.418f, RS_ZONE_TUNE, NULL },
-    { 0.467f, 0.483f, RS_ZONE_TUNE, NULL }, { 0.517f, 0.534f, RS_ZONE_TUNE, NULL },
-    { 0.615f, 0.628f, RS_ZONE_TUNE, NULL }, { 0.692f, 0.712f, RS_ZONE_TUNE, NULL },
-    { 0.753f, 0.769f, RS_ZONE_TUNE, NULL }, { 0.802f, 0.831f, RS_ZONE_TUNE, NULL },
-    { 0.945f, 1.0f, RS_ZONE_TUNE, NULL },
+static const mb_zone rs_zones_symp1[] = {
+    { 0.095f, 0.176f, MB_ZONE_TUNE, NULL }, { 0.245f, 0.273f, MB_ZONE_TUNE, NULL },
+    { 0.333f, 0.341f, MB_ZONE_TUNE, NULL }, { 0.396f, 0.418f, MB_ZONE_TUNE, NULL },
+    { 0.467f, 0.483f, MB_ZONE_TUNE, NULL }, { 0.517f, 0.534f, MB_ZONE_TUNE, NULL },
+    { 0.615f, 0.628f, MB_ZONE_TUNE, NULL }, { 0.692f, 0.712f, MB_ZONE_TUNE, NULL },
+    { 0.753f, 0.769f, MB_ZONE_TUNE, NULL }, { 0.802f, 0.831f, MB_ZONE_TUNE, NULL },
+    { 0.945f, 1.0f, MB_ZONE_TUNE, NULL },
 };
-static const rs_zone rs_zones_symp2[] = {
-    { 0.095f, 0.176f, RS_ZONE_TUNE, NULL }, { 0.230f, 0.341f, RS_ZONE_TUNE, NULL },
-    { 0.396f, 0.483f, RS_ZONE_TUNE, NULL }, { 0.517f, 0.534f, RS_ZONE_TUNE, NULL },
-    { 0.573f, 0.628f, RS_ZONE_TUNE, NULL }, { 0.658f, 0.712f, RS_ZONE_TUNE, NULL },
-    { 0.753f, 0.769f, RS_ZONE_TUNE, NULL }, { 0.802f, 0.892f, RS_ZONE_TUNE, NULL },
-    { 0.945f, 1.0f, RS_ZONE_TUNE, NULL },
+static const mb_zone rs_zones_symp2[] = {
+    { 0.095f, 0.176f, MB_ZONE_TUNE, NULL }, { 0.230f, 0.341f, MB_ZONE_TUNE, NULL },
+    { 0.396f, 0.483f, MB_ZONE_TUNE, NULL }, { 0.517f, 0.534f, MB_ZONE_TUNE, NULL },
+    { 0.573f, 0.628f, MB_ZONE_TUNE, NULL }, { 0.658f, 0.712f, MB_ZONE_TUNE, NULL },
+    { 0.753f, 0.769f, MB_ZONE_TUNE, NULL }, { 0.802f, 0.892f, MB_ZONE_TUNE, NULL },
+    { 0.945f, 1.0f, MB_ZONE_TUNE, NULL },
 };
-static const rs_zone rs_zones_symp4[] = {   // 3 and 4 voices
-    { 0.095f, 0.199f, RS_ZONE_TUNE, NULL }, { 0.230f, 0.341f, RS_ZONE_TUNE, NULL },
-    { 0.374f, 0.483f, RS_ZONE_TUNE, NULL }, { 0.517f, 0.628f, RS_ZONE_TUNE, NULL },
-    { 0.658f, 0.769f, RS_ZONE_TUNE, NULL }, { 0.802f, 0.913f, RS_ZONE_TUNE, NULL },
-    { 0.945f, 1.0f, RS_ZONE_TUNE, NULL },
+static const mb_zone rs_zones_symp4[] = {   // 3 and 4 voices
+    { 0.095f, 0.199f, MB_ZONE_TUNE, NULL }, { 0.230f, 0.341f, MB_ZONE_TUNE, NULL },
+    { 0.374f, 0.483f, MB_ZONE_TUNE, NULL }, { 0.517f, 0.628f, MB_ZONE_TUNE, NULL },
+    { 0.658f, 0.769f, MB_ZONE_TUNE, NULL }, { 0.802f, 0.913f, MB_ZONE_TUNE, NULL },
+    { 0.945f, 1.0f, MB_ZONE_TUNE, NULL },
 };
 // FM: the ratio quantizer's flat steps at whole-number ratios
 // (lut_fm_frequency_quantizer, 128 steps), and the 0.5 and 2.25 steps,
 // harmonic an octave and two octaves down.
-static const rs_zone rs_zones_fm[] = {
-    { 0.0f, 0.016f, RS_ZONE_OCTAVE, "-1 oct" },
-    { 0.227f, 0.242f, RS_ZONE_TUNE, NULL },    // 1:1
-    { 0.461f, 0.477f, RS_ZONE_TUNE, NULL },    // 2:1
-    { 0.531f, 0.547f, RS_ZONE_OCTAVE, "-2 oct" },  // 9:4
-    { 0.641f, 0.656f, RS_ZONE_TUNE, NULL },    // 3:1
-    { 0.742f, 0.758f, RS_ZONE_TUNE, NULL },    // 4:1
-    { 0.844f, 0.859f, RS_ZONE_TUNE, NULL },    // 5:1
-    { 0.969f, 1.0f, RS_ZONE_TUNE, NULL },      // 8:1
+static const mb_zone rs_zones_fm[] = {
+    { 0.0f, 0.016f, MB_ZONE_OCTAVE, "-1 oct" },
+    { 0.227f, 0.242f, MB_ZONE_TUNE, NULL },    // 1:1
+    { 0.461f, 0.477f, MB_ZONE_TUNE, NULL },    // 2:1
+    { 0.531f, 0.547f, MB_ZONE_OCTAVE, "-2 oct" },  // 9:4
+    { 0.641f, 0.656f, MB_ZONE_TUNE, NULL },    // 3:1
+    { 0.742f, 0.758f, MB_ZONE_TUNE, NULL },    // 4:1
+    { 0.844f, 0.859f, MB_ZONE_TUNE, NULL },    // 5:1
+    { 0.969f, 1.0f, MB_ZONE_TUNE, NULL },      // 8:1
 };
-// Quantized chords: always in tune.
-static const rs_zone rs_zones_all[] = {
-    { 0.0f, 1.0f, RS_ZONE_TUNE, NULL },
-};
-
 // What the knobs do, by model (and for the string synth).
 struct rs_model_help { const char* structure; const char* brightness; const char* damping; const char* position; };
 static const rs_model_help rs_help[RS_MODEL_COUNT + 1] = {
@@ -423,30 +396,12 @@ protected:
 
     void draw_settings_button()
     {
-        const Color c = settings_hover ? RS_INK : Color(120, 120, 118);
-        save();
-        translate(RS_GEAR_X, RS_GEAR_Y);
-        beginPath();
-        for (int i = 0; i < 8; ++i) {
-            save();
-            rotate(i * (float)M_PI / 4.0f);
-            rect(-0.9f, -RS_GEAR_R, 1.8f, 1.6f);
-            restore();
-        }
-        circle(0, 0, RS_GEAR_R - 1.0f);
-        fillColor(c);
-        fill();
-        beginPath();
-        circle(0, 0, 1.3f);
-        fillColor(Color(240, 240, 238));
-        fill();
-        restore();
+        mb_cog_draw(this, RS_GEAR_X, RS_GEAR_Y, RS_GEAR_R, settings_hover, Color(240, 240, 238));
     }
 
     bool over_settings(float px, float py) const
     {
-        const float dx = px - RS_GEAR_X, dy = py - RS_GEAR_Y;
-        return dx * dx + dy * dy <= (RS_GEAR_R + 1.5f) * (RS_GEAR_R + 1.5f);
+        return mb_cog_hit(RS_GEAR_X, RS_GEAR_Y, RS_GEAR_R, px, py);
     }
 
     void open_settings(float px, float py)
@@ -471,55 +426,22 @@ protected:
         const bool oct = values[RS_MARKS_OCTAVE] > 0.5f;
         if ((!tune && !oct) || values[RS_STRING_SYNTH] > 0.5f)
             return;
-        const rs_zone* z = NULL;
+        const mb_zone* z = NULL;
         int n = 0;
         const int poly = (int)values[RS_POLYPHONY];
         switch ((int)values[RS_MODEL]) {
-        case 0: z = rs_zones_modal; n = (int)(sizeof(rs_zones_modal) / sizeof(rs_zone)); break;
+        case 0: z = mb_zones_modal; n = MB_ZONE_COUNT(mb_zones_modal); break;
         case 1:
-            if (poly <= 1) { z = rs_zones_symp1; n = (int)(sizeof(rs_zones_symp1) / sizeof(rs_zone)); }
-            else if (poly == 2) { z = rs_zones_symp2; n = (int)(sizeof(rs_zones_symp2) / sizeof(rs_zone)); }
-            else { z = rs_zones_symp4; n = (int)(sizeof(rs_zones_symp4) / sizeof(rs_zone)); }
+            if (poly <= 1) { z = rs_zones_symp1; n = MB_ZONE_COUNT(rs_zones_symp1); }
+            else if (poly == 2) { z = rs_zones_symp2; n = MB_ZONE_COUNT(rs_zones_symp2); }
+            else { z = rs_zones_symp4; n = MB_ZONE_COUNT(rs_zones_symp4); }
             break;
         case 2:
-        case 5: z = rs_zones_string; n = (int)(sizeof(rs_zones_string) / sizeof(rs_zone)); break;
-        case 3: z = rs_zones_fm; n = (int)(sizeof(rs_zones_fm) / sizeof(rs_zone)); break;
-        case 4: z = rs_zones_all; n = 1; break;
+        case 5: z = mb_zones_string; n = MB_ZONE_COUNT(mb_zones_string); break;
+        case 3: z = rs_zones_fm; n = MB_ZONE_COUNT(rs_zones_fm); break;
+        case 4: z = mb_zones_all; n = 1; break;
         }
-        const float cx = 146.95f, cy = 94.55f, r = 31.0f;
-        const float min_arc = 0.012f;   // keep narrow zones visible
-        for (int i = 0; i < n; ++i) {
-            const bool is_oct = z[i].kind == RS_ZONE_OCTAVE;
-            if (is_oct ? !oct : !tune)
-                continue;
-            float lo = z[i].lo, hi = z[i].hi;
-            if (hi - lo < min_arc) {
-                const float m = 0.5f * (lo + hi);
-                lo = m - 0.5f * min_arc;
-                hi = m + 0.5f * min_arc;
-            }
-            const float a0 = knob_angle(lo) - (float)M_PI * 0.5f;
-            const float a1 = knob_angle(hi) - (float)M_PI * 0.5f;
-            const Color col = is_oct ? Color(40, 120, 230) : Color(40, 175, 70);
-            // A faint wedge from the knob out to the arc, to line up with.
-            beginPath();
-            arc(cx, cy, r, a0, a1, CW);
-            arc(cx, cy, 17.0f, a1, a0, CCW);
-            closePath();
-            fillColor(is_oct ? Color(40, 120, 230, 0.22f) : Color(40, 175, 70, 0.22f));
-            fill();
-            beginPath();
-            arc(cx, cy, r, a0, a1, CW);
-            strokeColor(col);
-            strokeWidth(0.8f);
-            lineCap(ROUND);
-            stroke();
-            if (z[i].label) {
-                const float am = 0.5f * (a0 + a1);
-                label(cx + cosf(am) * (r + 5.0f), cy + sinf(am) * (r + 5.0f), z[i].label, 3.6f, col);
-            }
-        }
-        lineCap(BUTT);
+        mb_tuning_draw(this, 146.95f, 94.55f, 17.0f, 31.0f, RS_KNOB_ANGLE, z, n, tune, oct);
     }
 
     void draw_markings()

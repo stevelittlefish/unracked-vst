@@ -100,6 +100,24 @@ features and VST3 category say instrument.
 Both are strip boxes (click to step or toggle, right click for a list).
 Calibration is dropped.
 
+## Tuning marks
+
+Green arcs and faint wedges round Geometry show where it sounds in tune
+for the resonator model (drawn by `src/mb_tuning.h`, shared with
+Resonator). The cog right of the title hides them (a hidden parameter,
+on by default). Off for the Ominous Voice.
+
+Elements' modal resonator uses Rings' `lut_stiffness` and the same
+partial stretching, and its string has Rings' dispersion (the same dead
+zone in `String::set_dispersion`), so the zones are Rings' (see
+docs/resonator.md), confirmed with renders: modal in tune from 0.245 to
+0.32 with harmonic islands at 0.812, 0.90 to 0.93 and 0.9715; string
+from 0.18 to 0.27. Rings' "+2 oct" island is marked as plain in tune
+here: Elements' upper partials are about 18 dB under the fundamental,
+so the two octaves are not heard. The chord model is always in tune
+(Geometry picks one of 11 chords). Geometry's default, 0.2, is about
+22 cents flat in the second partial in the modal model.
+
 ## Panel
 
 Hole positions are from `elements/hardware_design/panel/elements.ai`

@@ -18,6 +18,7 @@
 #include "font_regular_ttf.h"
 #include "mb_hint.h"
 #include "mb_menu.h"
+#include "mb_tuning.h"
 
 #include <math.h>
 #include <chrono>
@@ -206,6 +207,8 @@ protected:
 
         draw_panel();
         draw_markings();
+        draw_tuning_marks();
+        mb_cog_draw(this, PS_COG_X, PS_COG_Y, PS_COG_R, settings_hover, Color(240, 240, 238));
         for (int i = 0; i < PS_CONTROL_COUNT; ++i)
             draw_control(&ps_controls[i]);
         draw_hint();
@@ -298,6 +301,42 @@ protected:
             stroke();
         }
         restore();
+    }
+
+    // The settings button, right of the title.
+    static constexpr float PS_COG_X = 479.0f;
+    static constexpr float PS_COG_Y = 12.5f;
+    static constexpr float PS_COG_R = 4.2f;
+
+    // Arcs and faint wedges round Geometry where it sounds in tune for
+    // the resonator model (mb_tuning.h; docs/physical.md). Elements'
+    // modal resonator and string are Rings' (the same tables), so are
+    // their zones; the chord model is always in tune.
+    void draw_tuning_marks()
+    {
+        if (values[PS_MARKS_TUNE] < 0.5f || values[PS_OMINOUS] > 0.5f)
+            return;
+        const mb_zone* z = mb_zones_modal_plain;
+        int n = MB_ZONE_COUNT(mb_zones_modal_plain);
+        if (model() == 1) {
+            z = mb_zones_string;
+            n = MB_ZONE_COUNT(mb_zones_string);
+        } else if (model() == 2) {
+            z = mb_zones_all;
+            n = 1;
+        }
+        mb_tuning_draw(this, 337.93f, PS_BIG_Y, PS_R_BIG, 38.0f, PS_KNOB_ANGLE, z, n, true, false);
+    }
+
+    void open_settings(float px, float py)
+    {
+        mb_menu_clear(&menu, 1);
+        mb_menu_add(&menu, values[PS_MARKS_TUNE] > 0.5f ? "Hide in-tune marks (Geometry)"
+                                                        : "Show in-tune marks (Geometry)",
+                    (float)PS_MARKS_TUNE);
+        fontFaceId(font);
+        mb_menu_open(&menu, this, px, py, PS_PANEL_W, PS_PANEL_H, 5.6f);
+        hovered = NULL;
     }
 
     void draw_rosette(float x, float y)
@@ -936,8 +975,12 @@ protected:
         if (menu.open) {
             if (ev.press) {
                 const int i = mb_menu_item_at(&menu, px, py);
-                if (i >= 0)
+                if (i >= 0 && menu.tag == 1) {
+                    const int p = (int)menu.values[i];
+                    tap_param(p, values[p] > 0.5f ? 0.0f : 1.0f);
+                } else if (i >= 0) {
                     tap_param(menu_param, menu.values[i]);
+                }
                 menu.open = false;
                 menu_swallow_release = true;
                 repaint();
@@ -951,6 +994,12 @@ protected:
             return true;
         }
 
+        if (ev.press && (ev.button == kMouseButtonLeft || ev.button == kMouseButtonRight)
+            && mb_cog_hit(PS_COG_X, PS_COG_Y, PS_COG_R, px, py)) {
+            open_settings(px, py);
+            repaint();
+            return true;
+        }
         if (ev.button == kMouseButtonRight && ev.press) {
             const ps_control* c = hit(px, py);
             if (c && open_menu(c, px, py)) {
@@ -1034,8 +1083,10 @@ protected:
         }
 
         const ps_control* h = hit(px, py);
-        if (h != hovered) {
+        const bool cog = mb_cog_hit(PS_COG_X, PS_COG_Y, PS_COG_R, px, py);
+        if (h != hovered || cog != settings_hover) {
             hovered = h;
+            settings_hover = cog;
             repaint();
         }
         return false;
@@ -1205,12 +1256,14 @@ private:
         case PS_MIDI_GATE:
         case PS_MIDI_STRENGTH:
         case PS_INPUT_STRIKE:
+        case PS_MARKS_TUNE:
         case PS_VOLUME: return 1.0f;
         default: return 0.5f;
         }
     }
 
     float values[PS_PARAM_COUNT];
+    bool settings_hover = false;
     FontId font = -1;
     FontId font_bold = -1;
     NanoImage logo;

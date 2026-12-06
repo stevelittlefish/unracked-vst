@@ -183,6 +183,11 @@ protected:
             p.enumValues.deleteLater = false;
             break;
         }
+        case PS_MARKS_TUNE:
+            p.name = "In-Tune Marks"; p.symbol = "marks_tune";
+            p.hints = kParameterIsBoolean | kParameterIsInteger | kParameterIsHidden;
+            p.ranges.def = 1.0f;
+            break;
         case PS_OMINOUS:
             p.name = "Ominous Voice"; p.symbol = "ominous";
             p.hints |= kParameterIsBoolean | kParameterIsInteger;

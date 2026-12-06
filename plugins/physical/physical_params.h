@@ -68,6 +68,8 @@ enum ps_param {
     PS_POSITION_CV,
     PS_BRIGHTNESS_CV,
     PS_SPACE_CV,
+    // Panel settings (hidden, not automatable), from the settings menu.
+    PS_MARKS_TUNE,      // marks where Geometry sounds in tune
     PS_PARAM_COUNT
 };
 
