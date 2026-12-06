@@ -5,7 +5,7 @@
 - [x] Choose plugin formats and framework (VST3 + CLAP, DPF)
 - [x] Copy DPF into `third_party/dpf/`
 - [x] Copy Beads and stmlib into `third_party/eurorack/`
-- [x] CMake skeleton and `build_and_run.sh` (installs symlinks into ~/.vst3 and ~/.clap)
+- [x] CMake skeleton and `build_all.sh` (`--install` symlinks into ~/.vst3 and ~/.clap)
 - [x] Granular 2 builds as VST3 and CLAP (stereo passthrough)
 - [x] Granular 2 loads and works in Reaper on Linux (user, 2026-12-05)
 - [x] Granular 2: Beads DSP running (all four quality modes, any host rate)

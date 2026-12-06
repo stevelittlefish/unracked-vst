@@ -24,16 +24,19 @@ Granular 2 (Beads), Granular 1 (Clouds), Macro 1 (Braids) and Macro 2 (Plaits) b
 ## Building
 
 ```sh
-./build_and_run.sh
+./build_all.sh             # build, test, validate
+./build_all.sh --install   # also install
 ```
 
 Requirements: CMake 3.16+, a C++17 compiler. DPF (copied into `third_party/dpf/`) also wants the X11 and OpenGL development headers once plugins have a UI.
 
-The script symlinks the built plugins into `~/.vst3` and `~/.clap`.
+With `--install` the script symlinks the built plugins into `~/.vst3` and
+`~/.clap`, so a host picks up each rebuild on its next scan. Add `debug`
+for a debug build.
 
 ### On a new machine
 
-1. Clone, then `./build_and_run.sh`. Everything the build needs is in the
+1. Clone, then `./build_all.sh --install`. Everything the build needs is in the
    repo (DPF and the Mutable code are copied into `third_party/`).
 2. Optional, for checking plugins (the script uses them when found):
    [clap-validator](https://github.com/free-audio/clap-validator) and

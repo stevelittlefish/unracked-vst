@@ -61,7 +61,7 @@ workarounds.
 | Brand | Little Fish Audio | Vendor name in plugin metadata and UI; logo in `assets/brand/` |
 | Repo | Monorepo, one folder per plugin under `plugins/` | Shared code in `src/` |
 | Language | C++, C-like style | Upstream MI code kept in its own style |
-| Build | CMake, wrapped by `build_and_run.sh` | User shouldn't need to think about it; keep CMakeLists flat |
+| Build | CMake, wrapped by `build_all.sh` | User shouldn't need to think about it; keep CMakeLists flat. Installs (symlinks into `~/.vst3`, `~/.clap`) only with `--install` (user, 2026-12-06) |
 | Platforms | Linux first; Windows/macOS later | |
 | Plugin formats | VST3 and CLAP | User, 2026-12-05. No AAX, ever |
 | Goal | Faithful re-implementations, panel layout included; free forever | User, 2026-12-05: bring Mutable modules into a normal DAW workflow |
@@ -116,7 +116,7 @@ workarounds.
 - `./validate.sh` runs clap-validator on every `.clap` and pluginval
   (strictness 10, real-time checks, no GUI) on every `.vst3`. Both
   tools live in `~/.local/bin` (from their GitHub releases);
-  `build_and_run.sh` runs it when they're installed. Every plugin must
+  `build_all.sh` runs it when they're installed. Every plugin must
   pass. Logs go to `build/validate/`.
 - `tests/shot.sh PLUGIN OUT.png [Param=value ...]` screenshots a
   plugin's panel on a private Xvfb display (via `build/clap_gui_shot`;
@@ -126,13 +126,14 @@ workarounds.
   nothing appears on the user's desktop, no focus is taken, no sound is
   played. Use it after every panel change and look at the result. Never
   open plugin windows on the user's desktop or send it clicks/keys.
-- `ctest --test-dir build` runs the unit tests; `build_and_run.sh`
+- `ctest --test-dir build` runs the unit tests; `build_all.sh`
   runs them on every build.
 
-## Build and run
+## Build
 
 ```sh
-./build_and_run.sh
+./build_all.sh             # build, test, validate
+./build_all.sh --install   # also symlink into ~/.vst3 and ~/.clap
 ```
 
 Keep this script working at every commit.
