@@ -7,6 +7,13 @@ add_library(eurorack_stmlib STATIC
   stmlib/utils/random.cc)
 target_include_directories(eurorack_stmlib PUBLIC .)
 target_compile_definitions(eurorack_stmlib PUBLIC TEST)
+# MinGW lays out bit-fields as MSVC does unless told otherwise, which
+# makes Beads' packed 12-bit delay-line items 4 bytes instead of 3 and
+# overruns its buffers. Public: every file including the DSP headers
+# must agree on the layout.
+if(MINGW)
+  target_compile_options(eurorack_stmlib PUBLIC -mno-ms-bitfields)
+endif()
 set_target_properties(eurorack_stmlib PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 add_library(eurorack_beads STATIC

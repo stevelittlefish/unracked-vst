@@ -39,6 +39,12 @@ integers past their range, which wraps on the hardware's ARM core but is
 undefined in C++ (found with UBSan). `-fwrapv` makes GCC wrap the same
 way without editing the source.
 
+On Windows (MinGW) the eurorack code is built with `-mno-ms-bitfields`.
+MinGW otherwise lays out bit-fields as MSVC does, which makes Beads'
+packed 12-bit delay-line items (`beads/dsp/delay_line.h`) 4 bytes instead
+of 3, so the 12-bit qualities overran their buffers and crashed.
+`granular2.cpp` asserts the size at compile time.
+
 ## Patches
 
 - **DPF: `DPF_VST3_NO_MIDI_CC_PARAMETERS`** (`distrho/src/DistrhoPluginVST.hpp`,
@@ -52,6 +58,13 @@ way without editing the source.
   only allows `clap_host_latency::changed` during `activate`; DPF noticed
   the latency set in a plugin's `activate()` only later and reported it
   from process/main-thread callbacks, failing clap-validator.
+- **DPF: state loading split by stale bytes**
+  (`distrho/src/DistrhoPluginCLAP.cpp`, `distrho/src/DistrhoPluginVST3.cpp`,
+  marked `UNRACKED PATCH`). Parsing a state read in pieces, DPF checked
+  the byte just past each piece, left over from an earlier read; a `\0`
+  there ended a key or value early and the state was lost (clap-validator
+  `state-reproducibility-buffered`, seen on Windows). Upstream `main` still
+  has it (2026-12-06); worth reporting.
 - **Clouds: `Window::Start` resets `done_`** (`clouds/dsp/window.h`,
   marked `UNRACKED PATCH`). The line was there twice; in 2023 two
   clean-ups (`fbb53ba`, `0e3756f`) each removed one copy, and merging

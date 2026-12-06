@@ -1002,7 +1002,10 @@ public:
                 buffer[read] = orig;
 
                 // if buffer offset points to null, we found the end of a string, lets check
-                if (buffer[i] == '\0')
+                // UNRACKED PATCH: only within the bytes just read; buffer[read] is stale
+                // data from an earlier read, and a '\0' there split keys and values when
+                // the host hands over the state in small pieces (docs/upstream.md).
+                if (i < read && buffer[i] == '\0')
                 {
                     // special keys
                     if (key == "__dpf_state_begin__")

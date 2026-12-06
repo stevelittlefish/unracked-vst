@@ -19,6 +19,12 @@
 
 #include "granular2_params.h"
 
+// Beads sizes its buffers for 3-byte 12-bit stereo items; Windows
+// compilers lay the bit-fields out as 4 bytes unless told not to
+// (-mno-ms-bitfields, third_party/eurorack/CMakeLists.txt).
+static_assert(sizeof(beads::Item<beads::RESOLUTION_12_BIT, 2>) == 3,
+              "Beads' 12-bit delay line items must be packed into 3 bytes");
+
 #include <math.h>
 
 START_NAMESPACE_DISTRHO

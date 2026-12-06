@@ -50,9 +50,11 @@ for format in vst3 clap; do
   # Bundles must install where we say, not be "relocated" to wherever
   # macOS last saw a bundle with the same identifier.
   pkgbuild --analyze --root "$stage/$format" "$stage/$format.plist"
-  n=$(/usr/libexec/PlistBuddy -c "Print" "$stage/$format.plist" | grep -c "RootRelativeBundlePath")
-  for ((i = 0; i < n; i++)); do
-    /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$stage/$format.plist"
+  # (plutil -replace adds the key; newer pkgbuilds leave it out.)
+  i=0
+  while plutil -extract "$i" xml1 -o /dev/null "$stage/$format.plist" 2>/dev/null; do
+    plutil -replace "$i.BundleIsRelocatable" -bool NO "$stage/$format.plist"
+    i=$((i + 1))
   done
   pkgbuild --root "$stage/$format" --component-plist "$stage/$format.plist" \
     --identifier "audio.littlefish.unracked.$format" --version "$version" \
