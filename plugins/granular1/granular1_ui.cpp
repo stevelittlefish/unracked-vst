@@ -533,7 +533,9 @@ protected:
             const float phase = 2.0f * i / POINTS;
             float gain = phase >= 1.0f ? 2.0f - phase : phase;
             if (smoothness > 0.0f) {
-                const float win = stmlib::Interpolate(clouds::lut_window, gain, 4096.0f);
+                // As the patched grain.h: the peak takes the table's last entry.
+                const float win = gain >= 1.0f ? clouds::lut_window[4096]
+                                               : stmlib::Interpolate(clouds::lut_window, gain, 4096.0f);
                 gain += smoothness * (win - gain);
             } else {
                 gain = std::min(1.0f, gain * slope);

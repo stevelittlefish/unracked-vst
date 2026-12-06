@@ -4,8 +4,8 @@
 |---|---|---|---|---|
 | DPF (with pugl) | `third_party/dpf/` | `4238e1c7` (`main`, 2025-10-23; pugl `5e2621d`) | ISC | Two, below |
 | Beads (`dsp/`, `resources.*`) | `third_party/eurorack/beads/` | eurorack `f4cfa76` | MIT | — |
-| Clouds (`dsp/`, `resources.*`, `drivers/debug_pin.h`) | `third_party/eurorack/clouds/` | eurorack `f4cfa76` | MIT | Two, below |
-| Braids (oscillators, envelope, quantizer, signature, jitter, `resources.*`, `settings.h`) | `third_party/eurorack/braids/` | eurorack `f4cfa76` | MIT | — |
+| Clouds (`dsp/`, `resources.*`, `drivers/debug_pin.h`) | `third_party/eurorack/clouds/` | eurorack `f4cfa76` | MIT | Three, below |
+| Braids (oscillators, envelope, quantizer, signature, jitter, `resources.*`, `settings.h`) | `third_party/eurorack/braids/` | eurorack `f4cfa76` | MIT | — (the flute's table over-read at high octaves is handled in Macro 1's wrapper, below) |
 | Plaits (`dsp/`, `resources.*`, `user_data.h`) | `third_party/eurorack/plaits/` | eurorack `f4cfa76` | MIT | — |
 | Elements (`dsp/`, `resources.*`, `drivers/debug_pin.h`) | `third_party/eurorack/elements/` | eurorack `f4cfa76` | MIT (`resources.cc` is generated, MIT header; its generator `resources/samples.py` is GPL and not copied) | — |
 | Rings (`dsp/`, `resources.*`) | `third_party/eurorack/rings/` | eurorack `f4cfa76` | MIT | — |
@@ -84,6 +84,12 @@ of 3, so the 12-bit qualities overran their buffers and crashed.
   shifts by 32: 0 on ARM, undefined in C++ (x86 leaves `x` unchanged,
   which corrupts the stretch mode's correlation search). Guarded to give
   0, as on the hardware.
+- **Clouds: grain envelope at its peak** (`clouds/dsp/grain.h`, marked
+  `UNRACKED PATCH`). At the high-quality envelope's peak (gain exactly 1)
+  `Interpolate(lut_window, gain, 4096)` reads entry 4097 of a 4097-entry
+  table (harmless on the hardware; found with AddressSanitizer through
+  pluginval). The peak now takes the last entry, which the interpolation
+  would give anyway.
 
 Plaits' `user_data.h` reads custom wavetables and six-op patches from
 flash on the hardware; with `TEST` it returns none, so the six-op
@@ -94,3 +100,8 @@ Known upstream quirk, handled in our wrapper rather than patched: at
 Dry/Wet exactly 1, `GranularProcessor::Process` reads one element past
 `lut_xfade_in`/`lut_xfade_out` (harmless on the hardware, which reads the
 next table). Granular 1 keeps Dry/Wet just under 1.
+
+Known upstream quirk, handled in our wrapper: Braids adds the Octave
+setting after clamping the pitch, so the fluted shape can index
+`lut_flute_body_filter` past its 128 entries (the hardware has it too).
+Macro 1 clamps the final pitch to 0..16383.

@@ -98,7 +98,10 @@ class Grain {
       if (use_lut_for_envelope) {
         if (quality == GRAIN_QUALITY_HIGH) {
           float window = 0.0f;
-          window = stmlib::Interpolate(lut_window, gain, 4096.0f);
+          // UNRACKED PATCH: at the peak (gain 1) Interpolate reads one past
+          // lut_window's 4097 entries; take the last entry (docs/upstream.md)
+          window = gain >= 1.0f ? lut_window[4096]
+              : stmlib::Interpolate(lut_window, gain, 4096.0f);
           gain += smoothness * (window - gain);
         }
       } else {

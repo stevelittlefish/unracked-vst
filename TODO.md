@@ -25,7 +25,7 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 - [x] Resonator (Rings)
 - [x] Then: freeze parameter order (only append after v1), tag v1.0.0
 
-- [x] Macro 1: a crash seen once in pluginval, found with AddressSanitizer: the flute shape read past its filter table when the Octave setting took the pitch over the firmware's range (the hardware has the same over-read); the final pitch is now clamped
+- [x] Macro 1: a crash seen once in pluginval, found with AddressSanitizer: the flute shape read past its filter table when the Octave setting took the pitch over the firmware's range (the hardware has the same over-read); the final pitch is now clamped. The same AddressSanitizer pass over every plugin found one more: Clouds' grain envelope read one past `lut_window` at its peak (patched, docs/upstream.md); the other four were clean
 
 ## Setup
 
