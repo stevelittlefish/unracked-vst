@@ -57,8 +57,8 @@ shows):
 | Harmonics | 0.2 | |
 | FM | 12 semitones | |
 | V/Oct | 12 semitones | plus the MIDI note; its right-click presets are octave offsets |
-| Level | 0.12 | **assumed**: 5 V gives 0.6, not full; to check against the hardware |
-| Trigger | 0.3 | high above 1 V, low below 0.33 V (the project's 1 V gate rule; the hardware's own trigger scaling is unknown) |
+| Level | 0.12 | checked (2026-12-06): the calibration default (`0.49 - 0.6x`) puts 0 V at an ADC reading of 0.82 and full level 1.67 lower, which at the V/Oct input's 0.2 per volt is about 8.3 V: the module's 0 to 8 V Level range. The manual gives no figure |
+| Trigger | 0.3 | high above 1 V, low below 0.33 V (the project's 1 V gate rule). The same calibration analysis puts the hardware's own threshold near 3.3 V rising and 1.6 V falling; we keep 1 V so MIDI-style gates and DAW automation trigger reliably |
 
 Patched state matters as on the hardware: Trigger or Level patched
 engages the low-pass gate; with Trigger patched, unpatched FM, Timbre
@@ -122,3 +122,7 @@ others do for theirs: the first click picks the bank, the next ones step
 through it. The hardware reaches those models only with both buttons
 held (Step All Models), which a mouse can't press; the third button
 ignores that setting.
+
+Hints checked against the manual (2026-12-06) for the original 16
+models; the 8 added in firmware 1.2 (not in the manual) against the
+engines' code (`dsp/engine2/`).

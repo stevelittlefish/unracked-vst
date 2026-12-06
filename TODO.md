@@ -58,8 +58,9 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 ## Macro 2 (Plaits)
 
 - [x] **Macro 2** (Plaits) v1: all 24 models at the hardware's rate, MIDI as V/oct, trigger and level, panel from the hardware drawing, LEDs as the hardware, hidden settings as parameters, Voices (1–8, default 1), Out/Aux mix
-- [ ] Macro 2: review and test (user): every model by ear in Reaper, panel, MIDI, automation, save/reload; check the Harmonics/Timbre/Morph hints against the manual
-- [ ] Macro 2: confirm the Level and Trigger input scaling against the hardware (assumed from the calibration defaults; see docs/macro2.md)
+- [ ] Macro 2: review and test (user): every model by ear in Reaper, panel, MIDI, automation, save/reload
+- [x] Macro 2: check the Harmonics/Timbre/Morph hints against the manual (and the engine code for firmware 1.2's bank)
+- [x] Macro 2: confirm the Level and Trigger input scaling (Level 0.12/V, about 0 to 8.3 V, from the calibration defaults; Trigger keeps the 1 V gate rule; see docs/macro2.md)
 - [ ] Macro 2 polyphony: gain staging (four voices already reach the safety clip), stealing with a fade, sustain pedal, per-voice random seeds
 - [ ] Macro 2: a small settings panel for polyphony (voices, stealing, gain, maybe per-voice spread), instead of more strip boxes
 - [ ] Macro 2: load user wavetables and six-op patch banks (the hardware's data transfer)
