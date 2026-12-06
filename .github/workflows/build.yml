@@ -1,0 +1,165 @@
+# Builds, tests and packages Unracked on Linux, Windows and macOS on
+# every push. Pushing a tag vMAJOR.MINOR.PATCH also publishes a GitHub
+# Release with the installers (see docs/releasing.md).
+
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  linux:
+    # The oldest supported runner: its glibc (2.35) is the floor for users.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        run: ci/version.sh >> "$GITHUB_ENV"
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgl1-mesa-dev libx11-dev libxcursor-dev libxext-dev \
+            libxrandr-dev libdbus-1-dev xvfb libasound2 libfreetype6
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUNRACKED_VERSION="$VERSION"
+          cmake --build build -j"$(nproc)"
+      - name: Test
+        run: |
+          ctest --test-dir build --output-on-failure
+          tests/smoke.sh build
+      - name: Validate
+        run: |
+          export PATH="$(ci/fetch_validators.sh linux "$RUNNER_TEMP/tools"):$PATH"
+          xvfb-run -a ./validate.sh
+      - name: Package
+        run: packaging/linux/package.sh "$VERSION" build dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs-linux
+          path: build/validate
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Unracked-linux
+          path: dist/*
+
+  windows:
+    # MinGW-w64 GCC (not MSVC): the Mutable code uses GCC extensions.
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            zip unzip curl
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+      - name: Version
+        shell: bash
+        run: ci/version.sh >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DUNRACKED_VERSION="$VERSION"
+          cmake --build build
+      - name: Test
+        run: |
+          ctest --test-dir build --output-on-failure
+          tests/smoke.sh build
+      - name: Validate
+        run: |
+          export PATH="$(ci/fetch_validators.sh windows "$RUNNER_TEMP/tools"):$PATH"
+          ./validate.sh
+      - name: Package
+        run: packaging/windows/package.sh "$VERSION" build dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs-windows
+          path: build/validate
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Unracked-windows
+          path: dist/*
+
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        run: ci/version.sh >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUNRACKED_VERSION="$VERSION" \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
+          cmake --build build -j"$(sysctl -n hw.ncpu)"
+      - name: Test
+        run: |
+          ctest --test-dir build --output-on-failure
+          tests/smoke.sh build
+      - name: Validate
+        run: |
+          export PATH="$(ci/fetch_validators.sh macos "$RUNNER_TEMP/tools"):$PATH"
+          ./validate.sh
+      - name: Package
+        run: packaging/macos/package.sh "$VERSION" build dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs-macos
+          path: build/validate
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Unracked-macos
+          path: dist/*
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Unracked-*
+          path: dist
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          flags=()
+          case "$version" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --verify-tag --title "Unracked $version" \
+            --notes-file packaging/release_notes.md --generate-notes "${flags[@]}"

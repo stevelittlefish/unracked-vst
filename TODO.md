@@ -39,6 +39,14 @@
 - [ ] Macro 2: a small settings panel for polyphony (voices, stealing, gain, maybe per-voice spread), instead of more strip boxes
 - [ ] Macro 2: load user wavetables and six-op patch banks (the hardware's data transfer)
 
+## Releases
+
+- [x] CI builds, tests and packages Linux, Windows and macOS; a `v*` tag publishes a GitHub Release (docs/releasing.md)
+- [ ] First CI run: fix whatever breaks on Windows and macOS
+- [ ] Try the plugins by hand on Windows and macOS (panels, high-DPI, resizing) before the first release
+- [ ] README: install instructions with screenshots of macOS "Open Anyway" and Windows "Run anyway"
+- [ ] Apply to SignPath Foundation for free Windows signing (optional)
+
 ## Future plugins
 
 - [x] **Granular 1** (Clouds) v1: DSP at 32 kHz (all four modes, all four qualities), panel from the hardware drawing, LEDs and Blend button as the hardware, MIDI as trigger and V/oct

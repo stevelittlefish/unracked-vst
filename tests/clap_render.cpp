@@ -20,7 +20,11 @@
 #include "clap/ext/latency.h"
 #include "clap/ext/params.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#else
 #include <dlfcn.h>
+#endif
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -29,6 +33,46 @@
 #include <algorithm>
 #include <string>
 #include <vector>
+
+// ---------------------------------------------------------------------------
+// Loading the plugin's shared library
+
+// On macOS a .clap is a bundle: the library is Contents/MacOS/<name>.
+static std::string library_path(const char* plugin_path)
+{
+    std::string p = plugin_path;
+#ifdef __APPLE__
+    while (!p.empty() && p.back() == '/')
+        p.pop_back();
+    size_t slash = p.find_last_of('/');
+    std::string base = p.substr(slash == std::string::npos ? 0 : slash + 1);
+    size_t dot = base.rfind('.');
+    if (dot != std::string::npos)
+        base = base.substr(0, dot);
+    p += "/Contents/MacOS/" + base;
+#endif
+    return p;
+}
+
+static const clap_plugin_entry_t* load_entry(const char* plugin_path)
+{
+    std::string lib_path = library_path(plugin_path);
+#ifdef _WIN32
+    HMODULE lib = LoadLibraryA(lib_path.c_str());
+    if (!lib) {
+        fprintf(stderr, "LoadLibrary failed: error %lu\n", (unsigned long)GetLastError());
+        return NULL;
+    }
+    return (const clap_plugin_entry_t*)(void*)GetProcAddress(lib, "clap_entry");
+#else
+    void* lib = dlopen(lib_path.c_str(), RTLD_NOW | RTLD_LOCAL);
+    if (!lib) {
+        fprintf(stderr, "dlopen: %s\n", dlerror());
+        return NULL;
+    }
+    return (const clap_plugin_entry_t*)dlsym(lib, "clap_entry");
+#endif
+}
 
 // ---------------------------------------------------------------------------
 // Host
@@ -149,12 +193,7 @@ int main(int argc, char** argv)
     std::stable_sort(notes.begin(), notes.end(),
                      [](const timed_note& a, const timed_note& b) { return a.frame < b.frame; });
 
-    void* lib = dlopen(plugin_path, RTLD_NOW | RTLD_LOCAL);
-    if (!lib) {
-        fprintf(stderr, "dlopen: %s\n", dlerror());
-        return 1;
-    }
-    const clap_plugin_entry_t* entry = (const clap_plugin_entry_t*)dlsym(lib, "clap_entry");
+    const clap_plugin_entry_t* entry = load_entry(plugin_path);
     if (!entry || !entry->init(plugin_path)) {
         fprintf(stderr, "no usable clap_entry\n");
         return 1;

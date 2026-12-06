@@ -24,6 +24,7 @@ done
 cmake -S . -B build -DCMAKE_BUILD_TYPE="$type" >/dev/null
 cmake --build build -j"$(nproc)"
 ctest --test-dir build --output-on-failure
+tests/smoke.sh build
 
 # Spec checks, when the validators are installed (a few seconds).
 if command -v clap-validator >/dev/null && command -v pluginval >/dev/null; then

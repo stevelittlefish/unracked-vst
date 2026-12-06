@@ -64,7 +64,8 @@ workarounds.
 | Repo | Monorepo, one folder per plugin under `plugins/`; `origin` is `git@github.com:stevelittlefish/unracked-vst.git` | Shared code in `src/`. Old self-hosted remote kept as `seaslug` |
 | Language | C++, C-like style | Upstream MI code kept in its own style |
 | Build | CMake, wrapped by `build_all.sh` | User shouldn't need to think about it; keep CMakeLists flat. Installs (symlinks into `~/.vst3`, `~/.clap`) only with `--install` (user, 2026-12-06) |
-| Platforms | Linux first; Windows/macOS later | |
+| Platforms | Linux first; Windows (x64) and macOS (universal) built, tested and packaged by CI on every push | User, 2026-12-06. Test in Reaper on Linux first; Windows built with MinGW-w64 GCC (the Mutable code needs GCC extensions). See docs/releasing.md |
+| Releases | GitHub Releases from a `vX.Y.Z` tag: Windows Setup .exe (Inno Setup) and .zip, macOS .pkg, Linux .tar.gz with `install.sh` | User, 2026-12-06. Not signed: no Apple signing or notarization, ever (ad-hoc signing only, which Apple Silicon requires); Windows unsigned for now (SignPath Foundation is the free option) |
 | Plugin formats | VST3 and CLAP | User, 2026-12-05. No AAX, ever |
 | Goal | Faithful re-implementations, panel layout included; free forever | User, 2026-12-05: bring Mutable modules into a normal DAW workflow |
 | Plugin framework | DPF (DISTRHO Plugin Framework) | User, 2026-12-05. ISC (pugl inside it also ISC). Copied into `third_party/dpf/` from `main` at `4238e1c7`; builds VST3 and CLAP; NanoVG/OpenGL UI. Subclass its `Plugin`/`UI`, keep everything under them C-like |
@@ -128,8 +129,9 @@ workarounds.
   nothing appears on the user's desktop, no focus is taken, no sound is
   played. Use it after every panel change and look at the result. Never
   open plugin windows on the user's desktop or send it clicks/keys.
-- `ctest --test-dir build` runs the unit tests; `build_all.sh`
-  runs them on every build.
+- `ctest --test-dir build` runs the unit tests and `tests/smoke.sh`
+  renders every plugin (fails on silence or clipping); `build_all.sh`
+  runs both on every build, and CI on every OS.
 
 ## Build
 

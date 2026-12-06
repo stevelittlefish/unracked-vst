@@ -7,6 +7,27 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
+# The release version. CI sets it from the git tag (v1.2.3 -> 1.2.3);
+# plugins report it to hosts through MB_VERSION_*.
+set(UNRACKED_VERSION "0.1.0" CACHE STRING "Release version, MAJOR.MINOR.PATCH")
+if(NOT UNRACKED_VERSION MATCHES "^([0-9]+)\\.([0-9]+)\\.([0-9]+)$")
+  message(FATAL_ERROR "UNRACKED_VERSION must be MAJOR.MINOR.PATCH, got '${UNRACKED_VERSION}'")
+endif()
+add_compile_definitions(
+  MB_VERSION_MAJOR=${CMAKE_MATCH_1}
+  MB_VERSION_MINOR=${CMAKE_MATCH_2}
+  MB_VERSION_PATCH=${CMAKE_MATCH_3})
+
+# Plugins carry their own C++ runtime, so they load on any distribution
+# (and Windows version) whatever compiler the host was built with.
+# Windows: everything static, so no MinGW DLLs (libwinpthread etc.) need
+# to sit beside the plugin; only system DLLs and the UCRT remain.
+if(WIN32)
+  add_link_options(-static)
+elseif(UNIX AND NOT APPLE)
+  add_link_options(-static-libstdc++ -static-libgcc)
+endif()
+
 add_subdirectory(third_party/dpf)
 add_subdirectory(third_party/eurorack)
 
@@ -32,6 +53,9 @@ target_include_directories(clap_render PRIVATE third_party/dpf/distrho/src)
 target_link_libraries(clap_render ${CMAKE_DL_LIBS})
 
 # Opens a plugin's window for screenshots on Xvfb (see tests/shot.sh).
-add_executable(clap_gui_shot tests/clap_gui_shot.cpp)
-target_include_directories(clap_gui_shot PRIVATE third_party/dpf/distrho/src)
-target_link_libraries(clap_gui_shot ${CMAKE_DL_LIBS} X11)
+# Linux only: it drives the window through X11.
+if(UNIX AND NOT APPLE)
+  add_executable(clap_gui_shot tests/clap_gui_shot.cpp)
+  target_include_directories(clap_gui_shot PRIVATE third_party/dpf/distrho/src)
+  target_link_libraries(clap_gui_shot ${CMAKE_DL_LIBS} X11)
+endif()
