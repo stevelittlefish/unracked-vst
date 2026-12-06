@@ -134,6 +134,7 @@ public:
     Macro1UI()
         : UI((uint)(M1_PANEL_W * M1_UI_SCALE), (uint)(M1_PANEL_H * M1_UI_SCALE))
     {
+        mb_screws_init(&screws);
         for (int i = 0; i < M1_PARAM_COUNT; ++i)
             values[i] = default_value(i);
         font_bold = createFontFromMemory("bold", m1_font_bold_ttf, m1_font_bold_ttf_size, false);
@@ -196,8 +197,7 @@ protected:
         // Mounting screws.
         const float holes[4][2] = { { 21.24f, 8.49f }, { 208.22f, 8.49f },
                                     { 21.24f, 355.33f }, { 208.22f, 355.33f } };
-        for (int i = 0; i < 4; ++i)
-            mb_screw_draw(this, holes[i][0], holes[i][1], MB_SCREW_R, mb_screw_angles[i]);
+        mb_screws_draw(&screws, this, holes);
 
         // Patterned band under the title.
         beginPath();
@@ -904,6 +904,10 @@ protected:
     {
         const float s = getWidth() / M1_PANEL_W;
         const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
+        if (!menu.open && mb_screws_mouse(&screws, ev.press, ev.button == kMouseButtonLeft, px, py)) {
+            repaint();
+            return true;
+        }
 
         // An open menu takes every click: an item, or anywhere to close.
         if (menu.open) {
@@ -988,6 +992,10 @@ protected:
     {
         const float s = getWidth() / M1_PANEL_W;
         const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
+        if (mb_screws_motion(&screws, py)) {
+            repaint();
+            return true;
+        }
 
         if (dragging && dragging->kind == M1_ENCODER) {
             // A detent every 8 points of travel.
@@ -1033,6 +1041,10 @@ protected:
     bool onScroll(const ScrollEvent& ev) override
     {
         const float s = getWidth() / M1_PANEL_W;
+        if (mb_screws_scroll(&screws, ev.pos.getX() / s, ev.pos.getY() / s, (float)ev.delta.getY())) {
+            repaint();
+            return true;
+        }
         const m1_control* c = hit(ev.pos.getX() / s, ev.pos.getY() / s);
         if (!c || c->kind == M1_LIT_LABEL || c->kind == M1_NAV_BUTTON)
             return false;
@@ -1308,6 +1320,7 @@ private:
     bool from_menu = false;     // the setting shown was opened from the menu
 
     mb_menu menu = {};
+    mb_screws screws;
     char menu_labels[MB_MENU_MAX][64];
     int menu_param = 0;
     bool menu_swallow_release = false;

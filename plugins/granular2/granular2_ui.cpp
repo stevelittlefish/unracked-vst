@@ -174,6 +174,7 @@ public:
     Granular2UI()
         : UI((uint)(G2_PANEL_W * G2_UI_SCALE), (uint)(G2_PANEL_H * G2_UI_SCALE))
     {
+        mb_screws_init(&screws);
         for (int i = 0; i < G2_PARAM_COUNT; ++i)
             values[i] = 0.0f;
         // Bold condensed for the panel's labels (the module uses a bold
@@ -242,8 +243,7 @@ protected:
         // Mounting screws.
         const float holes[4][2] = { { 21.27f, 8.48f }, { 179.35f, 8.48f },
                                     { 21.27f, 355.02f }, { 179.35f, 355.02f } };
-        for (int i = 0; i < 4; ++i)
-            mb_screw_draw(this, holes[i][0], holes[i][1], MB_SCREW_R, mb_screw_angles[i]);
+        mb_screws_draw(&screws, this, holes);
 
         // Patterned band under the title, as on the module.
         beginPath();
@@ -888,6 +888,10 @@ protected:
     {
         const float s = getWidth() / G2_PANEL_W;
         const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
+        if (!menu.open && mb_screws_mouse(&screws, ev.press, ev.button == kMouseButtonLeft, px, py)) {
+            repaint();
+            return true;
+        }
 
         // An open menu takes every click: an item, or anywhere to close.
         if (menu.open) {
@@ -1004,6 +1008,10 @@ protected:
     {
         const float s = getWidth() / G2_PANEL_W;
         const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
+        if (mb_screws_motion(&screws, py)) {
+            repaint();
+            return true;
+        }
 
         if (dragging) {
             // 150 points of travel for the full range; Shift for fine.
@@ -1039,6 +1047,10 @@ protected:
     bool onScroll(const ScrollEvent& ev) override
     {
         const float s = getWidth() / G2_PANEL_W;
+        if (mb_screws_scroll(&screws, ev.pos.getX() / s, ev.pos.getY() / s, (float)ev.delta.getY())) {
+            repaint();
+            return true;
+        }
         const g2_control* c = hit(ev.pos.getX() / s, ev.pos.getY() / s);
         if (!c || c->action != G2_ACT_PARAM)
             return false;
@@ -1299,6 +1311,7 @@ private:
     bool seed_down = false;
 
     mb_menu menu = {};
+    mb_screws screws;
     enum { G2_MENU_LABELS = 16 };
     char menu_labels[G2_MENU_LABELS][48];
     int menu_param = 0;

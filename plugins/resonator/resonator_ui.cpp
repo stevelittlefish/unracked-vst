@@ -167,6 +167,7 @@ public:
     ResonatorUI()
         : UI((uint)(RS_PANEL_W * RS_UI_SCALE), (uint)(RS_PANEL_H * RS_UI_SCALE))
     {
+        mb_screws_init(&screws);
         for (int i = 0; i < RS_PARAM_COUNT; ++i)
             values[i] = default_value(i);
         font_bold = createFontFromMemory("bold", rs_font_bold_ttf, rs_font_bold_ttf_size, false);
@@ -221,8 +222,7 @@ protected:
 
         const float holes[4][2] = { { 21.30f, 8.41f }, { 179.46f, 8.41f },
                                     { 21.30f, 354.98f }, { 179.46f, 354.98f } };
-        for (int i = 0; i < 4; ++i)
-            mb_screw_draw(this, holes[i][0], holes[i][1], MB_SCREW_R, mb_screw_angles[i]);
+        mb_screws_draw(&screws, this, holes);
 
         beginPath();
         rect(0, 21.5f, RS_PANEL_W, 8.0f);
@@ -926,6 +926,10 @@ protected:
     {
         const float s = getWidth() / RS_PANEL_W;
         const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
+        if (!menu.open && mb_screws_mouse(&screws, ev.press, ev.button == kMouseButtonLeft, px, py)) {
+            repaint();
+            return true;
+        }
 
         if (menu.open) {
             if (ev.press) {
@@ -1011,6 +1015,10 @@ protected:
     {
         const float s = getWidth() / RS_PANEL_W;
         const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
+        if (mb_screws_motion(&screws, py)) {
+            repaint();
+            return true;
+        }
 
         if (dragging) {
             const float range = (ev.mod & kModifierShift) ? 1500.0f : 150.0f;
@@ -1045,6 +1053,10 @@ protected:
     bool onScroll(const ScrollEvent& ev) override
     {
         const float s = getWidth() / RS_PANEL_W;
+        if (mb_screws_scroll(&screws, ev.pos.getX() / s, ev.pos.getY() / s, (float)ev.delta.getY())) {
+            repaint();
+            return true;
+        }
         const rs_control* c = hit(ev.pos.getX() / s, ev.pos.getY() / s);
         if (!c || c->kind == RS_BUTTON || c->kind == RS_LED || c->kind == RS_INPUT_JACK
             || c->kind == RS_LIT_LABEL || c->param == RS_STRING_SYNTH)
@@ -1212,6 +1224,7 @@ private:
     uint32_t last_click_ms = 0;
 
     mb_menu menu = {};
+    mb_screws screws;
     int menu_param = 0;
     bool menu_swallow_release = false;
 

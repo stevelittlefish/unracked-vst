@@ -57,3 +57,79 @@ static const float mb_screw_angles[4] = { 0.35f, 1.1f, 0.8f, 0.15f };
 
 // The screw heads' radius, in panel points (a little over the M3 hole).
 static const float MB_SCREW_R = 4.2f;
+
+// The four screws as toys: they turn when dragged (up/down) or
+// scrolled, and do nothing else. Panel-only state, not saved.
+struct mb_screws {
+    float x[4], y[4];       // where they were last drawn
+    float angle[4];
+    int dragging;           // -1, or the screw being turned
+    float drag_y, drag_angle;
+};
+
+static inline void mb_screws_init(mb_screws* s)
+{
+    for (int i = 0; i < 4; ++i) {
+        s->x[i] = s->y[i] = -100.0f;
+        s->angle[i] = mb_screw_angles[i];
+    }
+    s->dragging = -1;
+}
+
+static inline void mb_screws_draw(mb_screws* s, DGL::NanoVG* vg, const float holes[4][2])
+{
+    for (int i = 0; i < 4; ++i) {
+        s->x[i] = holes[i][0];
+        s->y[i] = holes[i][1];
+        mb_screw_draw(vg, s->x[i], s->y[i], MB_SCREW_R, s->angle[i]);
+    }
+}
+
+static inline int mb_screws_hit(const mb_screws* s, float px, float py)
+{
+    for (int i = 0; i < 4; ++i) {
+        const float dx = px - s->x[i], dy = py - s->y[i];
+        if (dx * dx + dy * dy <= (MB_SCREW_R + 1.0f) * (MB_SCREW_R + 1.0f))
+            return i;
+    }
+    return -1;
+}
+
+// A mouse event (panel points). True if the screws took it: the panel
+// repaints and returns true.
+static inline bool mb_screws_mouse(mb_screws* s, bool press, bool left, float px, float py)
+{
+    if (!press) {
+        if (s->dragging < 0)
+            return false;
+        s->dragging = -1;
+        return true;
+    }
+    if (!left)
+        return false;
+    const int i = mb_screws_hit(s, px, py);
+    if (i < 0)
+        return false;
+    s->dragging = i;
+    s->drag_y = py;
+    s->drag_angle = s->angle[i];
+    return true;
+}
+
+// A drag (panel points): up turns clockwise, as a knob.
+static inline bool mb_screws_motion(mb_screws* s, float py)
+{
+    if (s->dragging < 0)
+        return false;
+    s->angle[s->dragging] = s->drag_angle + (s->drag_y - py) * 0.08f;
+    return true;
+}
+
+static inline bool mb_screws_scroll(mb_screws* s, float px, float py, float delta)
+{
+    const int i = mb_screws_hit(s, px, py);
+    if (i < 0)
+        return false;
+    s->angle[i] += delta * 0.3f;
+    return true;
+}

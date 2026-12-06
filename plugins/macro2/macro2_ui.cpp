@@ -181,6 +181,7 @@ public:
     Macro2UI()
         : UI((uint)(M2_PANEL_W * M2_UI_SCALE), (uint)(M2_PANEL_H * M2_UI_SCALE))
     {
+        mb_screws_init(&screws);
         for (int i = 0; i < M2_PARAM_COUNT; ++i)
             values[i] = 0.0f;
         values[M2_VOICES] = 1.0f;
@@ -247,8 +248,7 @@ protected:
         // Mounting screws.
         const float holes[4][2] = { { 21.36f, 8.47f }, { 150.85f, 8.47f },
                                     { 21.36f, 355.73f }, { 150.85f, 355.73f } };
-        for (int i = 0; i < 4; ++i)
-            mb_screw_draw(this, holes[i][0], holes[i][1], MB_SCREW_R, mb_screw_angles[i]);
+        mb_screws_draw(&screws, this, holes);
 
         // Patterned band under the title, as on the module.
         beginPath();
@@ -936,6 +936,10 @@ protected:
     {
         const float s = getWidth() / M2_PANEL_W;
         const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
+        if (!menu.open && mb_screws_mouse(&screws, ev.press, ev.button == kMouseButtonLeft, px, py)) {
+            repaint();
+            return true;
+        }
 
         // An open menu takes every click: an item, or anywhere to close.
         if (menu.open) {
@@ -1023,6 +1027,10 @@ protected:
     {
         const float s = getWidth() / M2_PANEL_W;
         const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
+        if (mb_screws_motion(&screws, py)) {
+            repaint();
+            return true;
+        }
 
         if (dragging) {
             // 150 points of travel for the full range; Shift for fine.
@@ -1056,6 +1064,10 @@ protected:
     bool onScroll(const ScrollEvent& ev) override
     {
         const float s = getWidth() / M2_PANEL_W;
+        if (mb_screws_scroll(&screws, ev.pos.getX() / s, ev.pos.getY() / s, (float)ev.delta.getY())) {
+            repaint();
+            return true;
+        }
         const m2_control* c = hit(ev.pos.getX() / s, ev.pos.getY() / s);
         if (!c)
             return false;
@@ -1293,6 +1305,7 @@ private:
     uint32_t last_click_ms = 0;
 
     mb_menu menu = {};
+    mb_screws screws;
     char menu_labels[M2_MODEL_COUNT][56];
     int menu_param = 0;
     bool menu_swallow_release = false;

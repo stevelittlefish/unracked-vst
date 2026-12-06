@@ -165,6 +165,7 @@ public:
     PhysicalSynthUI()
         : UI((uint)(PS_PANEL_W * PS_UI_SCALE), (uint)(PS_PANEL_H * PS_UI_SCALE))
     {
+        mb_screws_init(&screws);
         for (int i = 0; i < PS_PARAM_COUNT; ++i)
             values[i] = default_value(i);
         font_bold = createFontFromMemory("bold", ps_font_bold_ttf, ps_font_bold_ttf_size, false);
@@ -230,8 +231,7 @@ protected:
         // Mounting screws.
         const float holes[4][2] = { { 21.71f, 8.49f }, { 467.19f, 8.49f },
                                     { 21.71f, 355.02f }, { 467.19f, 355.02f } };
-        for (int i = 0; i < 4; ++i)
-            mb_screw_draw(this, holes[i][0], holes[i][1], MB_SCREW_R, mb_screw_angles[i]);
+        mb_screws_draw(&screws, this, holes);
 
         // Patterned band under the title.
         beginPath();
@@ -967,6 +967,10 @@ protected:
     {
         const float s = getWidth() / PS_PANEL_W;
         const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
+        if (!menu.open && mb_screws_mouse(&screws, ev.press, ev.button == kMouseButtonLeft, px, py)) {
+            repaint();
+            return true;
+        }
 
         // An open menu takes every click: an item, or anywhere to close.
         if (menu.open) {
@@ -1057,6 +1061,10 @@ protected:
     {
         const float s = getWidth() / PS_PANEL_W;
         const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
+        if (mb_screws_motion(&screws, py)) {
+            repaint();
+            return true;
+        }
 
         if (dragging) {
             // 150 points of travel for the full range; Shift for fine.
@@ -1092,6 +1100,10 @@ protected:
     bool onScroll(const ScrollEvent& ev) override
     {
         const float s = getWidth() / PS_PANEL_W;
+        if (mb_screws_scroll(&screws, ev.pos.getX() / s, ev.pos.getY() / s, (float)ev.delta.getY())) {
+            repaint();
+            return true;
+        }
         const ps_control* c = hit(ev.pos.getX() / s, ev.pos.getY() / s);
         if (!c || c->kind == PS_LED || c->kind == PS_BUTTON_PLAY || is_toggle(c->param))
             return false;
@@ -1274,6 +1286,7 @@ private:
     uint32_t last_click_ms = 0;
 
     mb_menu menu = {};
+    mb_screws screws;
     int menu_param = 0;
     bool menu_swallow_release = false;
 

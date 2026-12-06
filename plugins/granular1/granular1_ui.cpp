@@ -151,6 +151,7 @@ public:
     Granular1UI()
         : UI((uint)(G1_PANEL_W * G1_UI_SCALE), (uint)(G1_PANEL_H * G1_UI_SCALE))
     {
+        mb_screws_init(&screws);
         for (int i = 0; i < G1_PARAM_COUNT; ++i)
             values[i] = 0.0f;
         font_bold = createFontFromMemory("bold", g1_font_bold_ttf, g1_font_bold_ttf_size, false);
@@ -212,8 +213,7 @@ protected:
         // Mounting screws.
         const float holes[4][2] = { { 21.38f, 8.49f }, { 236.94f, 8.49f },
                                     { 21.38f, 355.02f }, { 236.94f, 355.02f } };
-        for (int i = 0; i < 4; ++i)
-            mb_screw_draw(this, holes[i][0], holes[i][1], MB_SCREW_R, mb_screw_angles[i]);
+        mb_screws_draw(&screws, this, holes);
 
         // Patterned band under the title.
         beginPath();
@@ -801,6 +801,10 @@ protected:
     {
         const float s = getWidth() / G1_PANEL_W;
         const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
+        if (!menu.open && mb_screws_mouse(&screws, ev.press, ev.button == kMouseButtonLeft, px, py)) {
+            repaint();
+            return true;
+        }
 
         if (menu.open) {
             if (ev.press) {
@@ -895,6 +899,10 @@ protected:
     {
         const float s = getWidth() / G1_PANEL_W;
         const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
+        if (mb_screws_motion(&screws, py)) {
+            repaint();
+            return true;
+        }
 
         if (dragging) {
             // 150 points of travel for the full range; Shift for fine.
@@ -931,6 +939,10 @@ protected:
     bool onScroll(const ScrollEvent& ev) override
     {
         const float s = getWidth() / G1_PANEL_W;
+        if (mb_screws_scroll(&screws, ev.pos.getX() / s, ev.pos.getY() / s, (float)ev.delta.getY())) {
+            repaint();
+            return true;
+        }
         const g1_control* c = hit(ev.pos.getX() / s, ev.pos.getY() / s);
         if (!c || (c->action != G1_ACT_PARAM && c->action != G1_ACT_BLEND))
             return false;
@@ -1145,6 +1157,7 @@ private:
     char led_buf[160];
 
     mb_menu menu = {};
+    mb_screws screws;
     char menu_labels[MB_MENU_MAX][64];
     int menu_param = 0;
     bool menu_swallow_release = false;
