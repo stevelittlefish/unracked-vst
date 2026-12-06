@@ -39,6 +39,13 @@
 - [ ] Macro 2: a small settings panel for polyphony (voices, stealing, gain, maybe per-voice spread), instead of more strip boxes
 - [ ] Macro 2: load user wavetables and six-op patch banks (the hardware's data transfer)
 
+## Physical Synth (Elements)
+
+- [x] **Physical Synth** (Elements) v1: DSP at 32 kHz, all three resonator models and the Ominous Voice, panel from the hardware drawing, LEDs, MIDI (gate, velocity as Strength, voices 1–8), audio input to Strike and/or Blow, every CV jack as a voltage
+- [ ] Physical Synth: review and test (user): by ear in Reaper, the panel, audio input as a resonator effect, MIDI, save/reload; the points marked "to check" in docs/physical.md
+- [ ] Physical Synth: confirm the CV scaling (0.1424 of the range per volt, from the V/Oct calibration) and the Strength scaling (0.1 per volt) against the hardware
+- [ ] Physical Synth polyphony: gain staging, stealing with a fade, sustain; maybe feed the audio input to every voice (a chord of resonators) as an option
+
 ## Releases
 
 - [x] CI builds, tests and packages Linux, Windows and macOS; a `v*` tag publishes a GitHub Release (docs/releasing.md)
@@ -56,5 +63,4 @@
 - [ ] Granular 1: freeze gate, trigger and CV jacks as voltage parameters, as Granular 2
 - [ ] Granular 1: Monsoon mode, after v1
 - [ ] **Resonator** (Rings)
-- [ ] **Physical Synth** (Elements)
 - [ ] Optional helper modulation module (toggled on/off) to feed the CV inputs; idea: a "mini Tides", one channel per modulation input (low priority)

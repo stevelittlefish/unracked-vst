@@ -9,7 +9,7 @@ suck a dick.
 
 ## Status
 
-Granular 2 (Beads), Granular 1 (Clouds), Macro 1 (Braids) and Macro 2 (Plaits) build as VST3 and CLAP with their own panels. Granular 2 works in Reaper on Linux; Granular 1 and the Macros are new and not yet tried in Reaper. See [TODO.md](TODO.md) for the plan.
+Granular 2 (Beads), Granular 1 (Clouds), Macro 1 (Braids), Macro 2 (Plaits) and Physical Synth (Elements) build as VST3 and CLAP with their own panels. Granular 2 works in Reaper on Linux; Granular 1, the Macros and Physical Synth are new and not yet tried in Reaper. See [TODO.md](TODO.md) for the plan.
 
 ## Plugins
 
@@ -19,8 +19,8 @@ Granular 2 (Beads), Granular 1 (Clouds), Macro 1 (Braids) and Macro 2 (Plaits) b
 | Granular 1 | Clouds (granular texture processor) | v1: DSP, panel; Monsoon mode later |
 | Macro 1 | Braids (macro oscillator), instrument | v1: all 47 shapes, every menu setting, panel, MIDI; polyphony (1–8 voices) to be refined |
 | Macro 2 | Plaits (macro oscillator), instrument | v1: all 24 models, panel, MIDI; polyphony (1–8 voices) to be refined |
+| Physical Synth | Elements (modal synthesis voice), instrument with audio input | v1: all three resonator models and the Ominous Voice, panel, MIDI, audio input; polyphony (1–8 voices) to be refined |
 | Resonator | Rings (resonator) | Future |
-| Physical Synth | Elements (modal synthesis voice) | Future |
 
 ## Building
 

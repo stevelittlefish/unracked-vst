@@ -7,6 +7,8 @@
 | Clouds (`dsp/`, `resources.*`, `drivers/debug_pin.h`) | `third_party/eurorack/clouds/` | eurorack `f4cfa76` | MIT | Two, below |
 | Braids (oscillators, envelope, quantizer, signature, jitter, `resources.*`, `settings.h`) | `third_party/eurorack/braids/` | eurorack `f4cfa76` | MIT | — |
 | Plaits (`dsp/`, `resources.*`, `user_data.h`) | `third_party/eurorack/plaits/` | eurorack `f4cfa76` | MIT | — |
+| Elements (`dsp/`, `resources.*`, `drivers/debug_pin.h`) | `third_party/eurorack/elements/` | eurorack `f4cfa76` | MIT (`resources.cc` is generated, MIT header; its generator `resources/samples.py` is GPL and not copied) | — |
+| Rings (`dsp/`, `resources.*`) | `third_party/eurorack/rings/` | eurorack `f4cfa76` | MIT | — |
 | stmlib (`dsp/`, `fft/shy_fft.h`, `utils/`, `stmlib.h`) | `third_party/eurorack/stmlib/` | stmlib `e3bd7c9` (2023-05-30) | MIT; checked no GPL in the copied parts | — |
 
 Code is copied from `references/eurorack` (see

@@ -20,6 +20,8 @@ cases=(
   "granular2|--input sine:220 Time=0.05"
   "macro1|--note 60"
   "macro2|--note 60"
+  "physical|--note 60 --input silence"
+  "physical|--input noise"
 )
 
 for c in "${cases[@]}"; do

@@ -107,3 +107,32 @@ set_target_properties(eurorack_braids PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_options(eurorack_braids PRIVATE -w -fwrapv)
 target_compile_options(eurorack_braids PUBLIC
   -include ${CMAKE_CURRENT_SOURCE_DIR}/mb_shim.h)
+
+add_library(eurorack_elements STATIC
+  elements/dsp/exciter.cc
+  elements/dsp/multistage_envelope.cc
+  elements/dsp/ominous_voice.cc
+  elements/dsp/part.cc
+  elements/dsp/resonator.cc
+  elements/dsp/string.cc
+  elements/dsp/tube.cc
+  elements/dsp/voice.cc
+  elements/resources.cc)
+target_link_libraries(eurorack_elements PUBLIC eurorack_stmlib)
+set_target_properties(eurorack_elements PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_compile_options(eurorack_elements PRIVATE -w)
+target_compile_options(eurorack_elements PUBLIC
+  -include ${CMAKE_CURRENT_SOURCE_DIR}/mb_shim.h)
+
+add_library(eurorack_rings STATIC
+  rings/dsp/fm_voice.cc
+  rings/dsp/part.cc
+  rings/dsp/resonator.cc
+  rings/dsp/string.cc
+  rings/dsp/string_synth_part.cc
+  rings/resources.cc)
+target_link_libraries(eurorack_rings PUBLIC eurorack_stmlib)
+set_target_properties(eurorack_rings PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_compile_options(eurorack_rings PRIVATE -w)
+target_compile_options(eurorack_rings PUBLIC
+  -include ${CMAKE_CURRENT_SOURCE_DIR}/mb_shim.h)
