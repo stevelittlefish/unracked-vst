@@ -26,8 +26,36 @@ enum g1_param {
     G1_QUALITY,         // the hardware's quality index (g1_quality_names)
     G1_INPUT_GAIN,      // dB: the In Gain knob
     G1_BLEND_SELECT,    // which of the four the Blend knob shows (panel state)
+    // Input jacks, in volts (-5..+5); 0 V exactly is "nothing patched".
+    // Scaled as the hardware reads them (cv_scaler.cc, default
+    // calibration): Position, Size and Density +0.1 of the knob's range
+    // per volt, Texture and Blend +0.2, V/oct 1 V per octave; gates high
+    // above 1 V. Blend CV moves whichever parameter Blend sets.
+    G1_FREEZE_GATE,
+    G1_TRIGGER_GATE,
+    G1_POSITION_CV,
+    G1_SIZE_CV,
+    G1_VOCT_CV,
+    G1_BLEND_CV,
+    G1_DENSITY_CV,
+    G1_TEXTURE_CV,
     G1_PARAM_COUNT
 };
+
+static const float G1_CV_MIN = -5.0f;
+static const float G1_CV_MAX = 5.0f;
+// Gates read high above this.
+static const float G1_GATE_THRESHOLD = 1.0f;
+
+static inline bool g1_is_jack(int param)
+{
+    return param >= G1_FREEZE_GATE && param <= G1_TEXTURE_CV;
+}
+
+static inline bool g1_is_gate(int param)
+{
+    return param == G1_FREEZE_GATE || param == G1_TRIGGER_GATE;
+}
 
 enum g1_mode {
     G1_MODE_GRANULAR,

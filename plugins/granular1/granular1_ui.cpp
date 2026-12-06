@@ -91,20 +91,21 @@ static const g1_control g1_controls[] = {
     { G1_KNOB_MEDIUM, G1_ACT_PARAM, G1_TEXTURE,   160.72f, 193.95f, 15.0f, NULL },
     { G1_KNOB_MEDIUM, G1_ACT_BLEND, -1,           223.60f, 193.95f, 15.0f, NULL },
 
-    // Jacks. Shown for the layout; CV inputs come with the modulation
-    // helper. MIDI stands in for the trigger and V/oct inputs.
-    { G1_JACK, G1_ACT_NONE, -1,  26.01f, 272.97f, 9.0f, "Freeze gate input (not used yet; automate Freeze)" },
-    { G1_JACK, G1_ACT_NONE, -1,  67.32f, 272.97f, 9.0f, "Trigger input: MIDI notes" },
-    { G1_JACK, G1_ACT_NONE, -1, 108.64f, 272.97f, 9.0f, "Position CV input (not used yet)" },
-    { G1_JACK, G1_ACT_NONE, -1, 149.96f, 272.97f, 9.0f, "Size CV input (not used yet)" },
-    { G1_JACK, G1_ACT_NONE, -1, 191.27f, 272.97f, 9.0f, "V/oct input: MIDI notes transpose from C4" },
-    { G1_JACK, G1_ACT_NONE, -1, 232.58f, 272.97f, 9.0f, "Blend CV input (not used yet)" },
-    { G1_JACK, G1_ACT_NONE, -1,  26.01f, 314.28f, 9.0f, "Left input: the track's audio" },
-    { G1_JACK, G1_ACT_NONE, -1,  67.32f, 314.28f, 9.0f, "Right input: the track's audio" },
-    { G1_JACK, G1_ACT_NONE, -1, 108.64f, 314.28f, 9.0f, "Density CV input (not used yet)" },
-    { G1_JACK, G1_ACT_NONE, -1, 149.96f, 314.28f, 9.0f, "Texture CV input (not used yet)" },
-    { G1_JACK, G1_ACT_NONE, -1, 191.27f, 314.28f, 9.0f, "Left output" },
-    { G1_JACK, G1_ACT_NONE, -1, 232.58f, 314.28f, 9.0f, "Right output" },
+    // Jacks. Each input (but audio) is a voltage, -5..+5 V, dragged like
+    // a knob; 0 V is unplugged. MIDI also fires the trigger and sets
+    // V/oct. The audio jacks show the track's I/O.
+    { G1_JACK, G1_ACT_PARAM, G1_FREEZE_GATE,   26.01f, 272.97f, 9.0f, "Freeze gate (high above 1 V; freezes while high)" },
+    { G1_JACK, G1_ACT_PARAM, G1_TRIGGER_GATE,  67.32f, 272.97f, 9.0f, "Trigger gate (rising edge above 1 V; MIDI notes too)" },
+    { G1_JACK, G1_ACT_PARAM, G1_POSITION_CV,  108.64f, 272.97f, 9.0f, "Position CV" },
+    { G1_JACK, G1_ACT_PARAM, G1_SIZE_CV,      149.96f, 272.97f, 9.0f, "Size CV" },
+    { G1_JACK, G1_ACT_PARAM, G1_VOCT_CV,      191.27f, 272.97f, 9.0f, "V/oct CV, added to the MIDI note (C4 = 0)" },
+    { G1_JACK, G1_ACT_PARAM, G1_BLEND_CV,     232.58f, 272.97f, 9.0f, "Blend CV" },
+    { G1_JACK, G1_ACT_NONE, -1,                26.01f, 314.28f, 9.0f, "Left input: the track's audio" },
+    { G1_JACK, G1_ACT_NONE, -1,                67.32f, 314.28f, 9.0f, "Right input: the track's audio" },
+    { G1_JACK, G1_ACT_PARAM, G1_DENSITY_CV,   108.64f, 314.28f, 9.0f, "Density CV" },
+    { G1_JACK, G1_ACT_PARAM, G1_TEXTURE_CV,   149.96f, 314.28f, 9.0f, "Texture CV" },
+    { G1_JACK, G1_ACT_NONE, -1,               191.27f, 314.28f, 9.0f, "Left output" },
+    { G1_JACK, G1_ACT_NONE, -1,               232.58f, 314.28f, 9.0f, "Right output" },
 };
 
 static const int G1_CONTROL_COUNT = (int)(sizeof(g1_controls) / sizeof(g1_controls[0]));
@@ -397,6 +398,8 @@ protected:
             break;
         case G1_JACK:
             draw_jack(c->x, c->y, c->r);
+            if (c->param >= 0)
+                draw_voltage(c, values[c->param]);
             break;
         case G1_LED: {
             int red, green;
@@ -475,6 +478,33 @@ protected:
         beginPath();
         circle(x, y, down ? r * 0.94f : r);
         fillPaint(radialGradient(x, y - r * 0.4f, r * 0.1f, r, Color(62, 62, 64), Color(14, 14, 16)));
+        fill();
+    }
+
+    // A jack's voltage: an arc around it from 12 o'clock (orange
+    // positive, blue negative, a full turn for 5 V) and, when patched, a
+    // plug in the socket.
+    void draw_voltage(const g1_control* c, float v)
+    {
+        if (v == 0.0f)
+            return;
+        const float a0 = -0.5f * (float)M_PI;
+        const float a1 = a0 + v / G1_CV_MAX * 2.0f * (float)M_PI * 0.999f;
+        const Color col = v > 0.0f ? Color(226, 118, 0) : Color(40, 120, 200);
+        beginPath();
+        arc(c->x, c->y, c->r + 1.6f, std::min(a0, a1), std::max(a0, a1), CW);
+        strokeColor(col);
+        strokeWidth(1.6f);
+        lineCap(ROUND);
+        stroke();
+        beginPath();
+        circle(c->x, c->y, c->r * 0.62f);
+        fillPaint(radialGradient(c->x - 1.0f, c->y - 1.2f, 0.5f, c->r * 0.62f,
+                                 Color(90, 90, 92), Color(20, 20, 22)));
+        fill();
+        beginPath();
+        circle(c->x, c->y, c->r * 0.3f);
+        fillColor(col);
         fill();
     }
 
@@ -597,6 +627,19 @@ protected:
                 const int b = blend_select();
                 snprintf(buf, sizeof(buf), "Blend: %s  %.0f%%  (Blend button or right click picks another)",
                          g1_blend_names[b], values[G1_DRY_WET + b] * 100.0f);
+                hint = buf;
+            } else if (c->kind == G1_JACK && c->param >= 0) {
+                const float v = values[c->param];
+                if (v == 0.0f)
+                    snprintf(buf, sizeof(buf), "%s: unplugged (drag for a voltage; right click for presets)", c->hint);
+                else if (g1_is_gate(c->param))
+                    snprintf(buf, sizeof(buf), "%s  %+.2f V, %s", c->hint, v, v > G1_GATE_THRESHOLD ? "high" : "low");
+                else if (c->param == G1_VOCT_CV)
+                    snprintf(buf, sizeof(buf), "%s  %+.2f V (%+.1f st)", c->hint, v, v * 12.0f);
+                else if (c->param == G1_BLEND_CV)
+                    snprintf(buf, sizeof(buf), "%s  %+.2f V, to %s", c->hint, v, g1_blend_names[blend_select()]);
+                else
+                    snprintf(buf, sizeof(buf), "%s  %+.2f V", c->hint, v);
                 hint = buf;
             } else if (c->param == G1_INPUT_GAIN) {
                 snprintf(buf, sizeof(buf), "In gain: %+.1f dB", values[G1_INPUT_GAIN]);
@@ -750,6 +793,8 @@ protected:
         const int p = control_param(c);
         if (p == G1_INPUT_GAIN)
             return (values[p] - G1_INPUT_GAIN_MIN) / (G1_INPUT_GAIN_MAX - G1_INPUT_GAIN_MIN);
+        if (g1_is_jack(p))
+            return (values[p] - G1_CV_MIN) / (G1_CV_MAX - G1_CV_MIN);
         return values[p];
     }
 
@@ -757,6 +802,12 @@ protected:
     {
         if (param == G1_INPUT_GAIN)
             return G1_INPUT_GAIN_MIN + v * (G1_INPUT_GAIN_MAX - G1_INPUT_GAIN_MIN);
+        if (g1_is_jack(param)) {
+            // A detent at 0 V when crossing it, so a drag can't land on
+            // "unplugged" by accident, but stays patched near 0 V.
+            const float volts = G1_CV_MIN + v * (G1_CV_MAX - G1_CV_MIN);
+            return volts == 0.0f ? 0.001f : volts;
+        }
         return v;
     }
 
@@ -1010,6 +1061,19 @@ protected:
                 menu.checked = blend_select();
                 mb_menu_add(&menu, NULL, 0.0f);
                 mb_menu_add(&menu, "Reset to default", default_value(menu_param));
+            } else if (g1_is_jack(menu_param)) {
+                static const char* names[] = { "+5 V", "+2.5 V", "+1 V", "Patched, 0 V",
+                                               "-1 V", "-2.5 V", "-5 V" };
+                static const float volts[] = { 5.0f, 2.5f, 1.0f, 0.001f, -1.0f, -2.5f, -5.0f };
+                for (int i = 0; i < 7; ++i) {
+                    mb_menu_add(&menu, names[i], volts[i]);
+                    if (fabsf(values[menu_param] - volts[i]) < 0.0005f)
+                        menu.checked = i;
+                }
+                mb_menu_add(&menu, NULL, 0.0f);
+                mb_menu_add(&menu, "Unplug", 0.0f);
+                if (values[menu_param] == 0.0f)
+                    menu.checked = menu.count - 1;
             } else if (menu_param == G1_PITCH) {
                 static const char* names[16] = {
                     "-24 two octaves", "-12 octave", "-7 fifth", "-4 major third",
@@ -1130,7 +1194,7 @@ private:
         case G1_FEEDBACK:
         case G1_REVERB: return 0.0f;
         case G1_INPUT_GAIN: return 0.0f;
-        default: return 0.5f;
+        default: return g1_is_jack(param) ? 0.0f : 0.5f;    // jacks: unplugged
         }
     }
 

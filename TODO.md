@@ -17,7 +17,7 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 - **Docs:** resolve every "to check" and open question in the plugin's doc;
   README entry and screenshot
 
-- [ ] Granular 2 (Beads)
+- [x] Granular 2 (Beads)
 - [ ] Granular 1 (Clouds)
 - [ ] Macro 1 (Braids)
 - [ ] Macro 2 (Plaits)
@@ -91,6 +91,6 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 - [x] **Granular 1** (Clouds) v1: DSP at 32 kHz (all four modes, all four qualities), panel from the hardware drawing, LEDs and Blend button as the hardware, MIDI as trigger and V/oct
 - [ ] Granular 1: full review and test (user): every mode and quality by ear in Reaper, panel and LEDs, Blend button presses, automation, MIDI trigger and V/oct, save/reload
 - [ ] Granular 1: Load/Save button (the hardware's four sample-memory slots; tie in with saving the buffer in the plugin state)
-- [ ] Granular 1: freeze gate, trigger and CV jacks as voltage parameters, as Granular 2
+- [x] Granular 1: freeze gate, trigger and CV jacks as voltage parameters, as Granular 2 (scaling from cv_scaler.cc; freeze gate held high freezes, as Granular 2)
 - [ ] Granular 1: Monsoon mode, after v1
 - [ ] Optional helper modulation module (toggled on/off) to feed the CV inputs; idea: a "mini Tides", one channel per modulation input (low priority)

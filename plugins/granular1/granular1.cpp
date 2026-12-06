@@ -165,7 +165,26 @@ protected:
             p.enumValues.deleteLater = false;
             break;
         }
+        case G1_FREEZE_GATE:  jack(p, "Freeze Gate", "freeze_gate");   break;
+        case G1_TRIGGER_GATE: jack(p, "Trigger Gate", "trigger_gate"); break;
+        case G1_POSITION_CV:  jack(p, "Position CV", "position_cv");   break;
+        case G1_SIZE_CV:      jack(p, "Size CV", "size_cv");           break;
+        case G1_VOCT_CV:      jack(p, "V/Oct CV", "voct_cv");          break;
+        case G1_BLEND_CV:     jack(p, "Blend CV", "blend_cv");         break;
+        case G1_DENSITY_CV:   jack(p, "Density CV", "density_cv");     break;
+        case G1_TEXTURE_CV:   jack(p, "Texture CV", "texture_cv");     break;
         }
+    }
+
+    // An input jack: volts, 0 (unplugged) by default.
+    static void jack(Parameter& p, const char* name, const char* symbol)
+    {
+        p.name = name;
+        p.symbol = symbol;
+        p.unit = "V";
+        p.ranges.min = G1_CV_MIN;
+        p.ranges.max = G1_CV_MAX;
+        p.ranges.def = 0.0f;
     }
 
     float getParameterValue(uint32_t index) const override { return values[index]; }
@@ -287,38 +306,62 @@ private:
 
     void process_block(float* const in[2], float* const out[2])
     {
-        // Knobs, as cv_scaler reads them once per block.
+        // Knobs and jacks, as cv_scaler reads them once per block. The
+        // Position and Density jacks are summed with their knobs before
+        // the converter, so they share the knob's smoothing; the others
+        // have their own (cv_scaler.cc's transformations).
+        float target[G1_REVERB + 1];
         for (int i = 0; i <= G1_REVERB; ++i)
-            smoothed[i] += g1_smoothing[i] * (values[i] - smoothed[i]);
+            target[i] = values[i];
+        target[G1_POSITION] += values[G1_POSITION_CV] * 0.1f;
+        target[G1_DENSITY] += values[G1_DENSITY_CV] * 0.1f;
+        for (int i = 0; i <= G1_REVERB; ++i)
+            smoothed[i] += g1_smoothing[i] * (target[i] - smoothed[i]);
+        size_cv += 0.1f * (values[G1_SIZE_CV] * 0.1f - size_cv);
+        texture_cv += 0.01f * (values[G1_TEXTURE_CV] * 0.2f - texture_cv);
+        blend_cv += 0.2f * (values[G1_BLEND_CV] * 0.2f - blend_cv);
+
+        // Blend CV modulates the parameter Blend sets; the others' share
+        // fades out slowly (UpdateBlendParameters).
+        const int blend_sel = (int)values[G1_BLEND_SELECT] & 3;
+        for (int i = 0; i < 4; ++i) {
+            const bool sel = i == blend_sel;
+            blend_mod[i] += (sel ? 0.1f : 0.002f) * ((sel ? blend_cv : 0.0f) - blend_mod[i]);
+        }
 
         clouds::Parameters* p = processor->mutable_parameters();
-        p->position = smoothed[G1_POSITION];
-        p->size = smoothed[G1_SIZE];
-        p->density = smoothed[G1_DENSITY];
-        p->texture = smoothed[G1_TEXTURE];
-        float dry_wet = smoothed[G1_DRY_WET] * 1.05f - 0.025f;
+        p->position = clamp01(smoothed[G1_POSITION]);
+        p->size = clamp01(smoothed[G1_SIZE] + size_cv);
+        p->density = clamp01(smoothed[G1_DENSITY]);
+        p->texture = clamp01(smoothed[G1_TEXTURE] + texture_cv);
+        float dry_wet = (smoothed[G1_DRY_WET] + blend_mod[0]) * 1.05f - 0.025f;
         // Just under 1: at exactly 1 Clouds reads one past the end of
         // its crossfade tables (granular_processor.cc).
         CONSTRAIN(dry_wet, 0.0f, 0.99999f);
         p->dry_wet = dry_wet;
-        p->stereo_spread = smoothed[G1_SPREAD];
-        p->feedback = smoothed[G1_FEEDBACK];
-        p->reverb = smoothed[G1_REVERB];
+        p->stereo_spread = clamp01(smoothed[G1_SPREAD] + blend_mod[1]);
+        p->feedback = clamp01(smoothed[G1_FEEDBACK] + blend_mod[2]);
+        p->reverb = clamp01(smoothed[G1_REVERB] + blend_mod[3]);
 
-        // V/oct: jumps of more than half a semitone are taken at once,
-        // smaller changes glide (cv_scaler.cc).
-        if (fabsf(note - note_lp) > 0.5f)
-            note_lp = note;
+        // V/oct: the MIDI note plus the jack. Jumps of more than half a
+        // semitone are taken at once, smaller changes glide (cv_scaler.cc).
+        const float voct = note + values[G1_VOCT_CV] * 12.0f;
+        if (fabsf(voct - note_lp) > 0.5f)
+            note_lp = voct;
         else
-            ONE_POLE(note_lp, note, 0.2f);
+            ONE_POLE(note_lp, voct, 0.2f);
         float pitch = stmlib::Interpolate(clouds::lut_quantized_pitch,
                                           smoothed[G1_PITCH], 1024.0f) + note_lp;
         CONSTRAIN(pitch, -48.0f, 48.0f);
         p->pitch = pitch;
 
-        p->freeze = values[G1_FREEZE] > 0.5f;
-        p->trigger = trigger;
-        p->gate = trigger;
+        // Freeze: the button, or the gate while it is high. Trigger: a
+        // MIDI note or the gate's rising edge.
+        p->freeze = values[G1_FREEZE] > 0.5f || values[G1_FREEZE_GATE] > G1_GATE_THRESHOLD;
+        const bool trig_high = values[G1_TRIGGER_GATE] > G1_GATE_THRESHOLD;
+        p->trigger = trigger || (trig_high && !trig_was_high);
+        p->gate = trigger || trig_high;
+        trig_was_high = trig_high;
         trigger = false;
 
         // Into the codec's 16-bit samples, with the input gain ramped
@@ -354,6 +397,12 @@ private:
         }
     }
 
+    static float clamp01(float x)
+    {
+        CONSTRAIN(x, 0.0f, 1.0f);
+        return x;
+    }
+
     static short to_short(float x)
     {
         // The codec clips at full scale.
@@ -387,6 +436,11 @@ private:
     float note = 0.0f;
     float note_lp = 0.0f;
     bool trigger = false;
+    bool trig_was_high = false;
+    float size_cv = 0.0f;
+    float texture_cv = 0.0f;
+    float blend_cv = 0.0f;
+    float blend_mod[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
 public:
     g1_shared shared;
