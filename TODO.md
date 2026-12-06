@@ -42,8 +42,9 @@
 ## Releases
 
 - [x] CI builds, tests and packages Linux, Windows and macOS; a `v*` tag publishes a GitHub Release (docs/releasing.md)
-- [ ] First CI run: fix whatever breaks on Windows and macOS
-- [ ] Try the plugins by hand on Windows and macOS (panels, high-DPI, resizing) before the first release
+- [x] First CI runs: Windows and macOS build, test, validate and package (fixed Granular 2's 12-bit crash and DPF's state parsing on the way)
+- [ ] Test the v0.1.0-beta1 pre-release (user): install from the Releases page on Windows, macOS and Linux; panels, high-DPI, resizing, sound; then tag v0.1.0
+- [ ] Report DPF's state-parsing bug upstream (docs/upstream.md)
 - [ ] README: install instructions with screenshots of macOS "Open Anyway" and Windows "Run anyway"
 - [ ] Apply to SignPath Foundation for free Windows signing (optional)
 
