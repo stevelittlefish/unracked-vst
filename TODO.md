@@ -69,7 +69,8 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 
 - [x] **Physical Synth** (Elements) v1: DSP at 32 kHz, all three resonator models and the Ominous Voice, panel from the hardware drawing, LEDs, MIDI (gate, velocity as Strength, voices 1–8), audio input to Strike and/or Blow, every CV jack as a voltage
 - [ ] Physical Synth: review and test (user): by ear in Reaper, the panel, audio input as a resonator effect, MIDI, save/reload; the points marked "to check" in docs/physical.md
-- [ ] Physical Synth: confirm the CV scaling (0.1424 of the range per volt, from the V/Oct calibration) and the Strength scaling (0.1 per volt) against the hardware
+- [x] Physical Synth: confirm the CV scaling (now 0.0606 of the range per volt, from the offset calibration and the schematic's 100k/20k stage; was 0.1424)
+- [ ] Physical Synth: Strength scaling (0.1 per volt) by ear
 - [ ] Physical Synth polyphony: gain staging, stealing with a fade, sustain; maybe feed the audio input to every voice (a chord of resonators) as an option
 
 ## Resonator (Rings)

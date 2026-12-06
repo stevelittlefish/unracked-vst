@@ -34,18 +34,20 @@ manual.
 
 Every CV jack is a -5..+5 V parameter; 0 V exactly is unplugged
 (Elements has no normalization that depends on it). The ADC reads the
-jacks inverted with 0 V at the calibration offset; the V/Oct calibration
-defaults (84.26 semitones per ADC unit) make a volt 0.1424 of the ADC's
-range, and the other CV channels are assumed to share that scaling
-(**to check**):
+jacks inverted with 0 V at the calibration offset. Checked 2026-12-06:
+the offset default (`10 * 20 / 120 / 3.3`) is a 10 V reference through
+120k into a 20k-feedback inverting stage, and the schematic's CV inputs
+are 100k, so a volt is 0.0606 of the ADC's range (0.2 per volt at a
+full attenuverter, as Macro 1 and 2). It was 0.1424, taken from the
+V/Oct calibration, which has its own stage:
 
 | Jack | Per volt | Notes |
 |---|---|---|
 | V/Oct | 12 semitones | plus the MIDI note (C4 = 0 V) |
-| FM | 0.1424 × FM attenuverter (±3.3, quartic) × 49.5 semitones | clamped to ±60 st, as the firmware |
+| FM | 0.0606 × FM attenuverter (±3.3, quartic) × 49.5 semitones | clamped to ±60 st, as the firmware |
 | Gate | — | high above 1 V; ORed with Play and MIDI |
 | Strength | 0.1 | 0.5 unpatched (unity accent); 3 dB per volt, as `lookup_tables.py` documents the accent table. **to check**: the hardware's own pressure scaling |
-| Timbres, Flow, Mallet, Geometry, Brightness, Damping, Position, Space | 0.1424 × attenuverter (±3.3, quadratic) | Space can reach 2 with CV: past 1.75 the reverb freezes |
+| Timbres, Flow, Mallet, Geometry, Brightness, Damping, Position, Space | 0.0606 × attenuverter (±3.3, quadratic) | Space can reach 2 with CV: past 1.75 the reverb freezes |
 
 ## Audio input
 

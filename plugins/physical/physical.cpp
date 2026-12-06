@@ -30,11 +30,12 @@ static const int PS_BLOCK = 16;
 static const int PS_REVERB_WORDS = 32768;
 
 // CV inputs. The ADC reads the jacks inverted, with 0 V at the
-// calibration offset; the V/Oct calibration defaults (cv_scaler.cc:
-// 84.26 semitones per ADC unit, 12 per volt) put a volt at 0.1424 of
-// the ADC's range. The other channels share the circuit, so a volt is
-// assumed to be the same there.
-static const float PS_CV_UNIT = 12.0f / 84.26f;
+// calibration offset. The offset default (cv_scaler.cc: 10 * 20 / 120 /
+// 3.3) is a 10 V reference into an inverting stage with 20k feedback;
+// the schematic's CV inputs are 100k, so a volt is 0.2 V at the 3.3 V
+// ADC: 0.0606 of its range (x3.3 at full attenuverter: 0.2 per volt,
+// +-5 V spans the knob).
+static const float PS_CV_UNIT = 20.0f / 100.0f / 3.3f;
 // Strength: the accent table is 3 dB per volt around unity at 0.5
 // (resources/lookup_tables.py), a 30 dB range over 0..1: 0.1 per volt.
 static const float PS_CV_STRENGTH = 0.1f;
