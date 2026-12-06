@@ -60,13 +60,9 @@ struct ps_control {
 // The strip of plugin-only settings, under the jacks.
 static const float PS_STRIP_Y = 336.0f;
 static const float PS_RULE_Y = 346.0f;
-static const float PS_BOX_HALF = 16.0f;
-// The hardware's two hidden settings get bigger boxes: there's room
-// under the resonator's jacks.
-static const float PS_BIG_BOX_HALF = 30.0f;
-static const float PS_BIG_BOX_Y = 335.5f;
-// Half the height of a value box, from its half width.
-static float ps_box_half_h(float r) { return r >= PS_BIG_BOX_HALF ? 5.5f : 3.2f; }
+static const float PS_BOX_HALF = 23.0f;
+// Half the height of a value box.
+static float ps_box_half_h(float) { return 4.4f; }
 
 // Columns and rows of the drawing.
 static const float PS_TOP_Y = 60.08f;
@@ -153,8 +149,8 @@ static const ps_control ps_controls[] = {
     // Plugin-only settings, in the strip under the jacks.
     { PS_VALUE_BOX, PS_VOICES,          127.0f, PS_STRIP_Y, PS_BOX_HALF, "Voices: 1 is the module; more play chords, one whole Elements voice each" },
     { PS_VALUE_BOX, PS_INPUT_GAIN,      182.48f, PS_STRIP_Y, PS_BOX_HALF, "Input gain, for the external input (the audio input, summed to mono)" },
-    { PS_VALUE_BOX, PS_RESONATOR_MODEL, 347.86f, PS_BIG_BOX_Y, PS_BIG_BOX_HALF, "Resonator model (the hardware's hidden setting)" },
-    { PS_VALUE_BOX, PS_OMINOUS,         421.40f, PS_BIG_BOX_Y, PS_BIG_BOX_HALF, "Ominous Voice: the hardware's easter egg, two FM voices through resonant filters (the knobs change roles)" },
+    { PS_VALUE_BOX, PS_RESONATOR_MODEL, 347.86f, PS_STRIP_Y, PS_BOX_HALF, "Resonator model (the hardware's hidden setting)" },
+    { PS_VALUE_BOX, PS_OMINOUS,         421.40f, PS_STRIP_Y, PS_BOX_HALF, "Ominous Voice: the hardware's easter egg, two FM voices through resonant filters (the knobs change roles)" },
 };
 
 static const int PS_CONTROL_COUNT = (int)(sizeof(ps_controls) / sizeof(ps_controls[0]));
@@ -686,14 +682,14 @@ protected:
         }
         beginPath();
         const float hh = ps_box_half_h(c->r);
-        roundedRect(c->x - c->r, c->y - hh, c->r * 2.0f, hh * 2.0f, hh > 4.0f ? 2.5f : 1.5f);
+        roundedRect(c->x - c->r, c->y - hh, c->r * 2.0f, hh * 2.0f, 2.0f);
         if (lit)
             fillColor(Color(60, 40, 70));
         else
             fillColor(dragging == c ? Color(190, 190, 188) : Color(208, 208, 206));
         fill();
         fontFaceId(font_bold);
-        fontSize(hh > 4.0f ? 6.5f : 4.0f);
+        fontSize(5.2f);
         textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
         fillColor(lit ? Color(255, 120, 90) : PS_INK);
         text(c->x, c->y + 0.2f, t, NULL);
