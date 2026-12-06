@@ -48,6 +48,7 @@ enum m2_action {
     M2_ACT_PARAM,       // knob, jack or value box for a parameter
     M2_ACT_LEFT,        // left model button
     M2_ACT_RIGHT,       // right model button
+    M2_ACT_YELLOW,      // the third button (plugin-only): the yellow bank
     M2_ACT_ROW,         // an LED: that row in the current bank
     M2_ACT_MODEL,       // a glyph: that model
     M2_ACT_TOGGLE,      // flips a boolean parameter
@@ -78,6 +79,9 @@ static const m2_control m2_controls[] = {
     // Model buttons and LEDs
     { M2_BUTTON, M2_ACT_LEFT,  -1, 73.29f, 48.44f, 7.0f, NULL },
     { M2_BUTTON, M2_ACT_RIGHT, -1, 98.52f, 48.44f, 7.0f, NULL },
+    // Not on the hardware (its yellow models need both buttons held):
+    // a smaller third button, above and between, for the yellow bank.
+    { M2_BUTTON, M2_ACT_YELLOW, -1, 85.92f, 37.5f, 5.0f, NULL },
 #define M2_ROW(i) \
     { M2_LED,   M2_ACT_ROW,   i,      M2_LED_X,   m2_row_y[i], 4.4f, NULL }, \
     { M2_GLYPH, M2_ACT_MODEL, 8 + i,  M2_GLYPH_L, m2_row_y[i], 4.6f, NULL }, \
@@ -367,7 +371,13 @@ protected:
 
     void draw_markings()
     {
-        // Bank marks beside the buttons: teal for the left, red for the right.
+        // Bank marks beside the buttons: teal for the left, red for the
+        // right, yellow under the third (its models are the LEDs' alone).
+        beginPath();
+        circle(85.92f, 48.44f, 2.6f);
+        fillColor(bank_color(0));
+        fill();
+        dotted(85.92f, 52.5f, 85.92f, 64.5f);
         beginPath();
         circle(59.5f, 48.44f, 2.6f);
         fillColor(M2_TEAL);
@@ -762,12 +772,14 @@ protected:
             hint = c->hint;
             switch (c->kind) {
             case M2_BUTTON:
-                if (step_all)
-                    snprintf(buf, sizeof(buf), "%s model (all 24): now %s. Right click: every model",
-                             c->action == M2_ACT_LEFT ? "Previous" : "Next", m2_model_names[model]);
+                // Kept short: model names can be long.
+                if (c->action == M2_ACT_YELLOW || !step_all)
+                    snprintf(buf, sizeof(buf), "%s bank, now %s (right click: all)",
+                             c->action == M2_ACT_YELLOW ? "Yellow" : (c->action == M2_ACT_LEFT ? "Green" : "Red"),
+                             m2_model_names[model]);
                 else
-                    snprintf(buf, sizeof(buf), "%s models (click for the next): now %s. Right click: every model",
-                             c->action == M2_ACT_LEFT ? "Green" : "Red", m2_model_names[model]);
+                    snprintf(buf, sizeof(buf), "%s model, now %s (right click: all)",
+                             c->action == M2_ACT_LEFT ? "Previous" : "Next", m2_model_names[model]);
                 hint = buf;
                 break;
             case M2_LED: {
@@ -920,15 +932,16 @@ protected:
         editParameter(index, false);
     }
 
-    void step_model(bool left)
+    void step_model(m2_action button)
     {
         const int m = selected_model();
         int next;
-        if (values[M2_NAVIGATION] > 0.5f) {
-            next = (m + (left ? M2_MODEL_COUNT - 1 : 1)) % M2_MODEL_COUNT;
+        if (button != M2_ACT_YELLOW && values[M2_NAVIGATION] > 0.5f) {
+            next = (m + (button == M2_ACT_LEFT ? M2_MODEL_COUNT - 1 : 1)) % M2_MODEL_COUNT;
         } else {
             // ui.cc Navigate: a button picks its bank, then steps in it.
-            const int bank = left ? 1 : 2;
+            // The yellow button always works this way.
+            const int bank = button == M2_ACT_YELLOW ? 0 : (button == M2_ACT_LEFT ? 1 : 2);
             next = bank * 8 + (m % 8 + (m / 8 == bank ? 1 : 0)) % 8;
         }
         tap_param(M2_MODEL, (float)next);
@@ -1002,7 +1015,8 @@ protected:
         }
         case M2_ACT_LEFT:
         case M2_ACT_RIGHT:
-            step_model(c->action == M2_ACT_LEFT);
+        case M2_ACT_YELLOW:
+            step_model(c->action);
             break;
         case M2_ACT_ROW:
             tap_param(M2_MODEL, (float)((selected_model() / 8) * 8 + c->param));
@@ -1061,7 +1075,7 @@ protected:
         if (!c)
             return false;
         const int dir = ev.delta.getY() > 0 ? 1 : -1;
-        if (c->action == M2_ACT_LEFT || c->action == M2_ACT_RIGHT || c->kind == M2_LED) {
+        if (c->kind == M2_BUTTON || c->kind == M2_LED) {
             // Scrolling over the model section steps through all 24.
             tap_param(M2_MODEL, (float)((selected_model() + M2_MODEL_COUNT - dir) % M2_MODEL_COUNT));
             repaint();

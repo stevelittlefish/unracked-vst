@@ -110,3 +110,9 @@ LEDs: the model playing (after the Model CV) is solid, the one selected
 pulses (512 ms triangle), in the bank's colour (yellow, green, red).
 Clicking a glyph picks its model; clicking an LED picks that row in the
 current bank; a right click on the buttons or LEDs lists every model.
+A third, smaller button (not on the hardware), above and between the
+two with a yellow mark under it, does for the yellow bank what the
+others do for theirs: the first click picks the bank, the next ones step
+through it. The hardware reaches those models only with both buttons
+held (Step All Models), which a mouse can't press; the third button
+ignores that setting.
