@@ -23,7 +23,7 @@ jobs:
     # The oldest supported runner: its glibc (2.35) is the floor for users.
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Version
         run: ci/version.sh >> "$GITHUB_ENV"
       - name: Dependencies
@@ -46,13 +46,13 @@ jobs:
           ci/run.sh xvfb-run -a ./validate.sh
       - name: Package
         run: ci/run.sh packaging/linux/package.sh "$VERSION" build dist
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: logs-linux
           path: build/validate
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: Unracked-linux
           path: dist/*
@@ -64,7 +64,7 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -97,13 +97,13 @@ jobs:
           ci/run.sh ./validate.sh
       - name: Package
         run: ci/run.sh packaging/windows/package.sh "$VERSION" build dist
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: logs-windows
           path: build/validate
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: Unracked-windows
           path: dist/*
@@ -111,7 +111,7 @@ jobs:
   macos:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Version
         run: ci/version.sh >> "$GITHUB_ENV"
       - name: Build
@@ -129,13 +129,13 @@ jobs:
           ci/run.sh ./validate.sh
       - name: Package
         run: ci/run.sh packaging/macos/package.sh "$VERSION" build dist
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: logs-macos
           path: build/validate
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: Unracked-macos
           path: dist/*
@@ -147,8 +147,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: Unracked-*
           path: dist
