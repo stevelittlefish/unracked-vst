@@ -506,12 +506,12 @@ protected:
             arc(cx, cy, r, a0, a1, CW);
             arc(cx, cy, 17.0f, a1, a0, CCW);
             closePath();
-            fillColor(is_oct ? Color(40, 120, 230, 0.16f) : Color(40, 175, 70, 0.16f));
+            fillColor(is_oct ? Color(40, 120, 230, 0.22f) : Color(40, 175, 70, 0.22f));
             fill();
             beginPath();
             arc(cx, cy, r, a0, a1, CW);
             strokeColor(col);
-            strokeWidth(1.6f);
+            strokeWidth(0.8f);
             lineCap(ROUND);
             stroke();
             if (z[i].label) {
