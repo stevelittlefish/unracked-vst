@@ -22,6 +22,7 @@
 #include "fish_logo_png.h"
 #include "font_bold_ttf.h"
 #include "font_regular_ttf.h"
+#include "mb_hint.h"
 #include "mb_menu.h"
 
 #include <math.h>
@@ -731,22 +732,8 @@ protected:
         }
         if (!hint || menu.open)
             return;
-        fontSize(5.2f);
-        textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
-        Rectangle<float> bounds;
-        textBounds(0, 0, hint, NULL, bounds);
-        const float room = M1_PANEL_W - 4.0f;
-        const float w = std::min(bounds.getWidth() + 8.0f, room);
-        const float x = (M1_PANEL_W - w) * 0.5f;
-        beginPath();
-        roundedRect(x, M1_RULE_Y - 4.0f, w, 8.0f, 2.0f);
-        fillColor(Color(35, 31, 32, 230));
-        fill();
-        fillColor(Color(245, 245, 245));
-        save();
-        scissor(x, M1_RULE_Y - 4.0f, w, 8.0f);
-        text(x + w * 0.5f, M1_RULE_Y + 0.1f, hint, NULL);
-        restore();
+        // Above the rule, wrapping upward: the strip is below it.
+        mb_draw_hint(*this, hint, M1_PANEL_W, M1_RULE_Y, 5.2f, true);
     }
 
     // A setting's value in words, for hints and menus.

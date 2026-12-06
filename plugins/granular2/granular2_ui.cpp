@@ -15,6 +15,7 @@
 #include "fish_logo_png.h"
 #include "font_bold_ttf.h"
 #include "font_regular_ttf.h"
+#include "mb_hint.h"
 #include "mb_menu.h"
 #include "stmlib/dsp/dsp.h"          // SmoothStep, which grain_envelope.h uses
 #include "beads/dsp/grain_envelope.h"
@@ -824,23 +825,7 @@ protected:
         }
         if (!hint || menu.open)
             return;
-        fontSize(5.6f);
-        textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
-        Rectangle<float> bounds;
-        textBounds(0, 0, hint, NULL, bounds);
-        // Centred over the footer rule, clear of the strip's controls.
-        const float room = G2_PANEL_W - 4.0f;
-        const float w = std::min(bounds.getWidth() + 8.0f, room);
-        const float x = (G2_PANEL_W - w) * 0.5f;
-        beginPath();
-        roundedRect(x, G2_RULE_Y - 4.0f, w, 8.0f, 2.0f);
-        fillColor(Color(35, 31, 32, 230));
-        fill();
-        fillColor(Color(245, 245, 245));
-        save();
-        scissor(x, G2_RULE_Y - 4.0f, w, 8.0f);
-        text(x + w * 0.5f, G2_RULE_Y + 0.1f, hint, NULL);
-        restore();
+        mb_draw_hint(*this, hint, G2_PANEL_W, G2_RULE_Y, 5.6f, false);
     }
 
     // -----------------------------------------------------------------------
