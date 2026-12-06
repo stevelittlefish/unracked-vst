@@ -45,6 +45,19 @@ for a debug build.
 3. Optional: `references/pull.sh` clones the reference projects
    (gitignored; the build never reads them).
 
+## Licence
+
+Copyright (C) 2026 Little Fish Audio.
+
+Unracked is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the
+Free Software Foundation, either version 3 of the License, or (at your
+option) any later version. See [LICENSE](LICENSE).
+
+Vendored code keeps its own licence: the Mutable Instruments DSP in
+`third_party/eurorack/` is MIT, DPF in `third_party/dpf/` is ISC (see
+[docs/upstream.md](docs/upstream.md)). Both are compatible with the GPL.
+
 ## Credits
 
 The DSP comes from [Mutable Instruments](https://github.com/pichenettes/eurorack)

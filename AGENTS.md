@@ -89,7 +89,7 @@ workarounds.
 | Macro 2 outputs | One stereo output. Where the OUT and AUX jacks were: a Mix knob (crossfades OUT to AUX) and a Volume knob (attenuator, audio taper, 0 dB max). Stereo is a slider box in the strip: fades from the Mix on both channels to left OUT, right AUX (at full, Mix does nothing). Defaults: OUT only, mono, 0 dB | User, 2026-12-05 |
 | Macro 2 range | The hardware's Range and Fine Tune settings are dropped: always the full range (MIDI sets the pitch). The parameters stay hidden for the order | User, 2026-12-05 |
 | Macro 2 rate | Plaits runs at 47872.34 Hz, the hardware's real rate (its tuning assumes it), blocks of 12, resampled to the host | 2026-12-05 |
-| Licence | Open source (user, 2026-12-06); licence for our own code not yet chosen | Upstream MI code is MIT (check each module); DPF is ISC |
+| Licence | GPL-3.0-or-later for our code (user, 2026-12-06); `LICENSE` at the root | Upstream MI code is MIT (check each module); DPF is ISC |
 
 ## Reference projects
 
