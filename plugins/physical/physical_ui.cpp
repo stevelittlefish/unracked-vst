@@ -1235,8 +1235,12 @@ protected:
             mb_menu_add(&menu, "Ominous Voice", 1.0f);
             mb_menu_add(&menu, "Elements voice (normal)", 0.0f);
         } else if (p == PS_RESONATOR_MODEL) {
-            for (int i = 0; i < PS_MODEL_COUNT; ++i)
-                mb_menu_add(&menu, ps_model_names[i], (float)i);
+            static char names[PS_MODEL_COUNT][64];
+            for (int i = 0; i < PS_MODEL_COUNT; ++i) {
+                snprintf(names[i], sizeof(names[i]), "%s%s", ps_model_names[i],
+                         i == 0 ? " (default)" : "");
+                mb_menu_add(&menu, names[i], (float)i);
+            }
         } else if (p == PS_VOICES) {
             static const char* names[PS_MAX_VOICES] = { "1 voice (the module)", "2 voices", "3 voices",
                 "4 voices", "5 voices", "6 voices", "7 voices", "8 voices" };
