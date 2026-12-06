@@ -7,6 +7,7 @@ dpf_add_plugin(physical
 
 target_include_directories(physical PUBLIC .)
 target_link_libraries(physical-dsp PRIVATE eurorack_elements mb_common)
+target_link_libraries(physical-ui PRIVATE eurorack_elements)
 
 include(${PROJECT_SOURCE_DIR}/cmake/embed.cmake)
 set(gen ${CMAKE_CURRENT_BINARY_DIR}/generated)

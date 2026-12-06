@@ -12,6 +12,8 @@
 
 #include "DistrhoUI.hpp"
 
+#include "elements/dsp/multistage_envelope.h"   // for the Contour window
+
 #include "physical_params.h"
 #include "fish_logo_png.h"
 #include "font_bold_ttf.h"
@@ -24,6 +26,7 @@
 #include <math.h>
 #include <chrono>
 #include <stdio.h>
+#include <string.h>
 
 START_NAMESPACE_DISTRHO
 
@@ -214,6 +217,8 @@ protected:
         for (int i = 0; i < PS_CONTROL_COUNT; ++i)
             draw_control(&ps_controls[i]);
         draw_hint();
+        if (dragging && dragging->param == PS_CONTOUR)
+            draw_envelope_window(dragging);
         restore();
         if (font >= 0)
             fontFaceId(font);
@@ -507,6 +512,74 @@ protected:
             rect(x - 0.4f, y - 1.8f, 0.8f, 3.6f);
         fillColor(Color(250, 250, 250));
         fill();
+    }
+
+    // While Contour is dragged, a window under the knob shows the
+    // exciter envelope as Elements makes it: voice.cc's mapping of the
+    // shape to an ADSR, run through the module's own envelope once per
+    // 16-sample block at 32 kHz, for a gate held 1 s (the dashed line)
+    // then released. The percussive end is also louder (up to 5x).
+    void draw_envelope_window(const ps_control* c)
+    {
+        enum { POINTS = 120, RATE = 2000, HELD = RATE, TOTAL = RATE * 3 };
+        const float shape = values[PS_CONTOUR];
+        // Zeroed first, as the voice's memory on the hardware: once done
+        // the envelope reads the shape of a segment set_adsr leaves unset.
+        elements::MultistageEnvelope env;
+        memset((void*)&env, 0, sizeof(env));
+        env.Init();
+        if (shape < 0.4f) {
+            const float a = shape * 0.75f + 0.15f;
+            env.set_adsr(a, a * 1.8f, 0.0f, a * 1.8f);
+        } else if (shape < 0.6f) {
+            env.set_adsr(0.45f, 0.81f, (shape - 0.4f) * 5.0f, 0.81f);
+        } else {
+            const float a = (1.0f - shape) * 0.75f + 0.15f;
+            env.set_adsr(a, a * 1.8f, 1.0f, a * 1.8f);
+        }
+        float peak[POINTS] = { 0 };
+        for (int i = 0; i < TOTAL; ++i) {
+            // As Voice::GetGateFlags.
+            uint8_t flags = i < HELD ? elements::ENVELOPE_FLAG_GATE : 0;
+            if (i == 0)
+                flags |= elements::ENVELOPE_FLAG_RISING_EDGE;
+            if (i == HELD)
+                flags = elements::ENVELOPE_FLAG_FALLING_EDGE;
+            const float v = env.Process(flags);
+            float* p = &peak[i * POINTS / TOTAL];
+            if (v > *p)
+                *p = v;
+        }
+
+        const float w = 52.0f, h = 26.0f;
+        const float x0 = c->x - w * 0.5f, y0 = c->y + c->r + 4.0f;
+        beginPath();
+        roundedRect(x0, y0, w, h, 2.0f);
+        fillColor(Color(35, 31, 32, 235));
+        fill();
+        const float px = x0 + 3.0f, pw = w - 6.0f;
+        const float py = y0 + 3.0f, ph = h - 6.0f;
+        // The gate's release.
+        const float rx = px + pw * HELD / TOTAL;
+        for (float y = py; y < py + ph; y += 2.0f) {
+            beginPath();
+            moveTo(rx, y);
+            lineTo(rx, std::min(y + 1.0f, py + ph));
+            strokeColor(Color(245, 245, 245, 110));
+            strokeWidth(0.4f);
+            stroke();
+        }
+        beginPath();
+        moveTo(px, py + ph);
+        for (int i = 0; i < POINTS; ++i)
+            lineTo(px + pw * (i + 0.5f) / POINTS, py + ph * (1.0f - peak[i]));
+        lineTo(px + pw, py + ph);
+        closePath();
+        fillColor(Color(245, 245, 245, 60));
+        fill();
+        strokeColor(Color(245, 245, 245));
+        strokeWidth(0.7f);
+        stroke();
     }
 
     // A tiny envelope in a dot: a sharp decay, or a slow swell.
