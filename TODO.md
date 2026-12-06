@@ -22,7 +22,7 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 - [x] Macro 1 (Braids)
 - [x] Macro 2 (Plaits)
 - [x] Physical Synth (Elements)
-- [ ] Resonator (Rings)
+- [x] Resonator (Rings)
 - [ ] Then: freeze parameter order (only append after v1), tag v1.0.0
 
 ## Setup
@@ -77,7 +77,7 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 ## Resonator (Rings)
 
 - [x] **Resonator** (Rings) v1: DSP at 48 kHz, all six models, polyphony 1–4, the string synth easter egg, panel from the hardware drawing with its LEDs, MIDI as V/oct and strum, the IN jack with an Auto mode, every CV jack as a voltage
-- [ ] Resonator: review and test (user): by ear in Reaper as an effect and as an instrument, the Auto input, MIDI chords, save/reload; the points marked "to check" in docs/resonator.md
+- [x] Resonator: review and test (user): by ear in Reaper as an effect and as an instrument, the Auto input, MIDI chords, save/reload; the points marked "to check" in docs/resonator.md
 - [x] Resonator: confirm the CV scaling (now 0.0606 of the range per volt, from the offset calibration and the schematic; was 0.1424)
 - [ ] Resonator: what the hardware's ODD jack carries alone
 
