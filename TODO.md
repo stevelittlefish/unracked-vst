@@ -18,7 +18,7 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
   README entry and screenshot
 
 - [x] Granular 2 (Beads)
-- [ ] Granular 1 (Clouds)
+- [x] Granular 1 (Clouds)
 - [ ] Macro 1 (Braids)
 - [ ] Macro 2 (Plaits)
 - [ ] Physical Synth (Elements)
@@ -89,9 +89,9 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 ## Future plugins
 
 - [x] **Granular 1** (Clouds) v1: DSP at 32 kHz (all four modes, all four qualities), panel from the hardware drawing, LEDs and Blend button as the hardware, MIDI as trigger and V/oct
-- [ ] Granular 1: full review and test (user): every mode and quality by ear in Reaper, panel and LEDs, Blend button presses, automation, MIDI trigger and V/oct, save/reload
+- [x] Granular 1: full review and test (user): every mode and quality by ear in Reaper, panel and LEDs, Blend button presses, automation, MIDI trigger and V/oct, save/reload
 - [x] Granular 1: Load and Save buttons (audio file in, WAV out, one buffer, saved in the project while frozen)
-- [ ] Granular 1: test Load and Save in Reaper (file dialogs, freeze after load, project reopen, quality changes)
+- [x] Granular 1: test Load and Save in Reaper (file dialogs, freeze after load, project reopen, quality changes)
 - [x] Granular 1: Load reads FLAC, MP3 and Ogg Vorbis too (dr_libs, stb_vorbis)
 - [x] Granular 1: freeze gate, trigger and CV jacks as voltage parameters, as Granular 2 (scaling from cv_scaler.cc; freeze gate held high freezes, as Granular 2)
 - [x] Granular 1: a small CV jack per Blend setting (dry/wet, spread, feedback, reverb), under the outputs
