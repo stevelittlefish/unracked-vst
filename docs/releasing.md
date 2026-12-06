@@ -26,7 +26,7 @@ so local and untagged builds report the next version.
 |---|---|---|
 | `Unracked-X-Windows-x64-Setup.exe` | `windows-latest`, MSYS2 UCRT64 GCC | Inno Setup installer: VST3 and CLAP as components, all users or just me |
 | `Unracked-X-Windows-x64.zip` | same | The plugins, to copy by hand |
-| `Unracked-X-macOS.pkg` | `macos-14` | Universal (arm64 + x86_64), macOS 10.13+; VST3 and CLAP as choices |
+| `Unracked-X-macOS.pkg` | `macos-latest` | Universal (arm64 + x86_64), macOS 10.13+; VST3 and CLAP as choices |
 | `Unracked-X-Linux-x86_64.tar.gz` | `ubuntu-22.04` | The plugins and `install.sh` (to `~/.vst3`, `~/.clap`) |
 
 Each build job runs the unit tests, [tests/smoke.sh](../tests/smoke.sh)
