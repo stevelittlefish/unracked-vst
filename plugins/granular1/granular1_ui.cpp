@@ -18,6 +18,9 @@
 
 #include "DistrhoUI.hpp"
 
+#include "clouds/resources.h"       // lut_window, for the grain window
+#include "stmlib/dsp/dsp.h"
+
 #include "granular1_params.h"
 #include "fish_logo_png.h"
 #include "font_bold_ttf.h"
@@ -198,6 +201,9 @@ protected:
         for (int i = 0; i < G1_CONTROL_COUNT; ++i)
             draw_control(&g1_controls[i]);
         draw_hint();
+        if (dragging && dragging->param == G1_TEXTURE &&
+            ((int)values[G1_MODE] & 3) == G1_MODE_GRANULAR)
+            draw_grain_window(dragging);
         restore();
         if (font >= 0)
             fontFaceId(font);
@@ -479,6 +485,62 @@ protected:
         circle(x, y, down ? r * 0.94f : r);
         fillPaint(radialGradient(x, y - r * 0.4f, r * 0.1f, r, Color(62, 62, 64), Color(14, 14, 16)));
         fill();
+    }
+
+    // While Texture is dragged in granular mode, a window above the knob
+    // shows the grain envelope as Clouds makes it (grain.h at high
+    // quality; granular_processor.cc maps Texture to the window shape),
+    // with the Texture jack added. Above 3/4 Texture also adds diffusion.
+    void draw_grain_window(const g1_control* c)
+    {
+        enum { POINTS = 96 };
+        float texture = values[G1_TEXTURE] + values[G1_TEXTURE_CV] * 0.2f;
+        CONSTRAIN(texture, 0.0f, 1.0f);
+        const float shape = texture < 0.75f ? texture * 1.333f : 1.0f;
+        const float smoothness = shape >= 0.5f ? (shape - 0.5f) * 2.0f : 0.0f;
+        const float slope = shape >= 0.5f ? 0.0f : 0.5f / (shape + 0.01f);
+
+        const float w = 46.0f, h = 26.0f;
+        const float x0 = c->x - w * 0.5f, y0 = c->y - c->r - h - 3.0f;
+        beginPath();
+        roundedRect(x0, y0, w, h, 2.0f);
+        fillColor(Color(35, 31, 32, 235));
+        fill();
+        const float px = x0 + 3.0f, pw = w - 6.0f;
+        // Room for the diffusion label above the curve when it shows.
+        const float top = texture > 0.75f ? 7.5f : 3.0f;
+        const float py = y0 + top, ph = h - top - 3.0f;
+        beginPath();
+        moveTo(px, py + ph);
+        for (int i = 0; i <= POINTS; ++i) {
+            const float phase = 2.0f * i / POINTS;
+            float gain = phase >= 1.0f ? 2.0f - phase : phase;
+            if (smoothness > 0.0f) {
+                const float win = stmlib::Interpolate(clouds::lut_window, gain, 4096.0f);
+                gain += smoothness * (win - gain);
+            } else {
+                gain = std::min(1.0f, gain * slope);
+            }
+            lineTo(px + pw * i / POINTS, py + ph * (1.0f - gain));
+        }
+        lineTo(px + pw, py + ph);
+        closePath();
+        fillColor(Color(245, 245, 245, 60));
+        fill();
+        strokeColor(Color(245, 245, 245));
+        strokeWidth(0.7f);
+        stroke();
+
+        if (texture > 0.75f) {
+            char buf[32];
+            snprintf(buf, sizeof(buf), "DIFFUSION %.0f%%", (texture - 0.75f) * 400.0f);
+            fontFaceId(font_bold);
+            fontSize(4.2f);
+            textAlign(ALIGN_CENTER | ALIGN_TOP);
+            fillColor(Color(3, 163, 172));
+            text(c->x, y0 + 2.0f, buf, NULL);
+            fontFaceId(font);
+        }
     }
 
     // A jack's voltage: an arc around it from 12 o'clock (orange

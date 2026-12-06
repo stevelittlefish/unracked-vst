@@ -17,3 +17,4 @@ mb_embed(${gen}/font_bold_ttf.h g1_font_bold_ttf
 mb_embed(${gen}/font_regular_ttf.h g1_font_regular_ttf
          ${PROJECT_SOURCE_DIR}/assets/fonts/DejaVuSans.ttf)
 target_include_directories(granular1-ui PRIVATE ${gen} ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(granular1-ui PRIVATE eurorack_clouds)
