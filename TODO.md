@@ -1,5 +1,30 @@
 # TODO
 
+## v1: test and polish pass (do first)
+
+Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
+
+- **Sound:** every model/mode by ear against the manual (and the hardware's
+  demos); levels sensible, no clicks on parameter jumps, safety clip where needed
+- **Controls:** every knob, button and jack does what its hint says; ranges,
+  defaults, pot laws, right-click menus, double-click reset
+- **Panel:** layout against the hardware, labels, LEDs, tuning marks, resizing,
+  high-DPI
+- **MIDI and automation:** notes, velocity, pitch bend, voices; automate every
+  parameter; no zipper noise
+- **Host:** save/reload, presets, latency, offline render, sample rates 44.1 to
+  192 kHz, buffer sizes; CPU use
+- **Docs:** resolve every "to check" and open question in the plugin's doc;
+  README entry and screenshot
+
+- [ ] Granular 2 (Beads)
+- [ ] Granular 1 (Clouds)
+- [ ] Macro 1 (Braids)
+- [ ] Macro 2 (Plaits)
+- [ ] Physical Synth (Elements)
+- [ ] Resonator (Rings)
+- [ ] Then: freeze parameter order (only append after v1), tag v1.0.0
+
 ## Setup
 
 - [x] Choose plugin formats and framework (VST3 + CLAP, DPF)
