@@ -61,6 +61,29 @@ is kept.
   hardware's jacks (an out-of-range read hung clap-validator on Windows).
 - Note-offs do nothing: Rings has no gate; strings ring until damped.
 
+## Pitch correction (experimental)
+
+A plugin-only TUNE toggle, left of Frequency, off by default. Off, the
+plugin runs the original firmware exactly. In the modal model, Rings
+keeps the first partial at the note and stretches the ones above it
+with Structure (`Resonator::ComputeFilters`: sharp above about 1
+o'clock, flat below about 11), so a note sounds out of tune even though
+its fundamental is exact. On, the plugin transposes the note through
+Rings' own FM input (no change to the firmware, no strums from the note
+filter): by a least-squares fit in log frequency of the first eight
+partials, as `ComputeFilters` places them, onto a harmonic series at the
+note. Each partial is weighted by an estimate of its level: Position's
+cosine amplitudes, as the resonator applies them, and a roll-off above
+about 1.4, 2, 2.8 and 4 harmonics at Brightness 0.3, 0.5, 0.7 and 0.9,
+fitted to renders.
+
+Measured as an amplitude-weighted harmonic fit on renders of A3: within
+about 5 cents up to Structure 0.6 at Brightness 0.5 or lower (up to 110
+cents off without it). At high Brightness with high Structure, the
+spectrum stops having one clear pitch and the fit is rough. The
+fundamental then reads flat on a tuner: that is the point. Other models
+ignore the toggle.
+
 ## Polyphony, models and the easter egg
 
 As the hardware's buttons: Polyphony steps 1, 2, 4 (3 is the long

@@ -13,6 +13,10 @@
 #include "rings/dsp/part.h"
 #include "rings/dsp/strummer.h"
 #include "rings/dsp/string_synth_part.h"
+#include "rings/resources.h"
+#include "stmlib/dsp/cosine_oscillator.h"
+#include "stmlib/dsp/dsp.h"
+#include "stmlib/dsp/units.h"
 
 #include "mb_arena.h"
 #include "mb_fifo.h"
@@ -45,6 +49,47 @@ static const int RS_AUTO_HOLD_BLOCKS = (int)(2.0 * RS_RATE / RS_BLOCK);
 // strum instead of losing notes.
 static const int RS_STRUM_GAP_BLOCKS = (int)(0.01 * RS_RATE / RS_BLOCK) + 1;
 static const int RS_QUEUE = 16;
+
+// Pitch correction for the modal resonator (plugin-only, off by
+// default). Rings' modal model keeps the first partial at the note and
+// stretches the ones above it by Structure's stiffness (sharp above
+// noon, flat below), so the note sounds out of tune though the
+// fundamental is exact. This returns a transposition in semitones that
+// pulls the loudest partials onto a harmonic series at the note: a
+// least-squares fit in log frequency, each partial weighted by an
+// estimate of its level (Position's cosine amplitudes, as the
+// resonator applies them, and a roll-off from Brightness). It mirrors
+// Resonator::ComputeFilters and is applied through the FM input, so
+// the firmware itself runs unchanged.
+static const int RS_PC_PARTIALS = 8;
+
+float rs_pitch_correction(float structure, float brightness, float position)
+{
+    float stiffness = stmlib::Interpolate(rings::lut_stiffness, structure, 256.0f);
+    stmlib::CosineOscillator amplitudes;
+    amplitudes.Init<stmlib::COSINE_OSCILLATOR_APPROXIMATE>(position);
+    // Partials above a cutoff (in harmonics) set by Brightness fall away
+    // steeply: the exciter's low-pass and the shorter decay of the upper
+    // modes together. Fitted to renders: about 1.4, 2, 2.8 and 4
+    // harmonics at Brightness 0.3, 0.5, 0.7 and 0.9.
+    const float fc = 2.0f * stmlib::SemitonesToRatio((brightness - 0.5f) * 30.0f);
+    float stretch = 1.0f;
+    float sum = 0.0f;
+    float weights = 0.0f;
+    for (int k = 1; k <= RS_PC_PARTIALS; ++k) {
+        const float r = (float)k * stretch / fc;
+        const float r2 = r * r;
+        const float w = fabsf(amplitudes.Next()) / (1.0f + r2 * r2);
+        sum += w * logf(stretch);
+        weights += w;
+        stretch += stiffness;
+        stiffness *= stiffness < 0.0f ? 0.93f : 0.98f;
+    }
+    if (weights <= 0.0f)
+        return 0.0f;
+    // ln(ratio) -> semitones.
+    return -(sum / weights) * (12.0f / 0.69314718f);
+}
 
 class Resonator : public Plugin {
 public:
@@ -151,6 +196,11 @@ protected:
             p.name = "MIDI Strum"; p.symbol = "midi_strum";
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
             p.ranges.def = 1.0f;
+            break;
+        case RS_PITCH_CORRECT:
+            p.name = "Pitch Correction"; p.symbol = "pitch_correction";
+            p.hints |= kParameterIsBoolean | kParameterIsInteger;
+            p.ranges.def = 0.0f;
             break;
         case RS_INPUT_MODE: {
             p.name = "Input"; p.symbol = "input_mode";
@@ -411,6 +461,9 @@ private:
             fm_cv += 0.02f * error;
         ps->fm = fm_cv * lp[RS_LP_ATT_FREQ];
         CONSTRAIN(ps->fm, -48.0f, 48.0f);
+        if (values[RS_PITCH_CORRECT] > 0.5f && (int)values[RS_MODEL] == rings::RESONATOR_MODEL_MODAL
+            && values[RS_STRING_SYNTH] < 0.5f)
+            ps->fm += rs_pitch_correction(patch->structure, patch->brightness, patch->position);
 
         // Frequency: semitone steps with hysteresis (V/Oct counts as
         // patched: MIDI sets the note). Noon is the note itself.

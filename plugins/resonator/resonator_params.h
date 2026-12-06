@@ -38,6 +38,8 @@ enum rs_param {
     RS_BRIGHTNESS_CV,
     RS_DAMPING_CV,
     RS_POSITION_CV,
+    // Plugin-only, appended.
+    RS_PITCH_CORRECT,   // modal model: retune so the stretched partials sound in tune
     RS_PARAM_COUNT
 };
 

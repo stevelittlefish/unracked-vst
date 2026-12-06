@@ -94,6 +94,7 @@ static const rs_control rs_controls[] = {
     { RS_KNOB_SMALL, RS_STEREO, 137.03f, RS_JACK_Y, RS_R_SMALL, "Stereo" },
     { RS_KNOB_SMALL, RS_VOLUME, 173.81f, RS_JACK_Y, RS_R_SMALL, "Volume" },
 
+    { RS_LIT_LABEL, RS_PITCH_CORRECT, 12.5f, 94.55f, 7.0f, "Pitch correction (plugin-only, Modal model): retunes the note so the partials Structure stretches sound in tune; off runs the original firmware" },
     { RS_LIT_LABEL, RS_MIDI_STRUM, 26.66f, 327.6f, 7.0f, "MIDI notes strum (off: Strum is only its jack; a new note still strums when Strum is unplugged)" },
 
     { RS_VALUE_BOX, RS_INPUT_GAIN,   45.0f, RS_STRIP_Y, RS_BOX_HALF, "Input gain, for the IN jack (the audio input, summed to mono)" },
@@ -418,7 +419,8 @@ protected:
                                          Color(255, 190, 60, 55), Color(255, 190, 60, 0)));
                 fill();
             }
-            label(c->x, c->y, "MIDI", 4.2f, on ? lit : Color(168, 168, 166));
+            label(c->x, c->y, c->param == RS_PITCH_CORRECT ? "TUNE" : "MIDI", 4.2f,
+                  on ? lit : Color(168, 168, 166));
             break;
         }
         case RS_VALUE_BOX:
@@ -883,7 +885,8 @@ protected:
             press_button(c->param == 0 ? RS_POLYPHONY : RS_MODEL);
         } else if (c->kind == RS_INPUT_JACK) {
             tap_param(RS_INPUT_MODE, (float)((input_mode() + 1) % RS_INPUT_MODE_COUNT));
-        } else if (c->param == RS_MIDI_STRUM || c->param == RS_STRING_SYNTH) {
+        } else if (c->param == RS_MIDI_STRUM || c->param == RS_STRING_SYNTH
+                   || c->param == RS_PITCH_CORRECT) {
             tap_param(c->param, values[c->param] > 0.5f ? 0.0f : 1.0f);
         } else {
             const uint32_t t = ev.time;
@@ -1083,6 +1086,7 @@ private:
         case RS_VOLUME: return 1.0f;
         case RS_MODEL:
         case RS_STRING_SYNTH:
+        case RS_PITCH_CORRECT:
         case RS_INPUT_MODE:
         case RS_INPUT_GAIN: return 0.0f;
         default: return 0.5f;

@@ -95,6 +95,7 @@ workarounds.
 | Physical Synth voices | 1–8, default 1 (the module), as Macro 2: each voice a whole Elements part | User, 2026-12-06 |
 | Resonator | Rings (all six models, polyphony 1–4 and the string synth easter egg as parameters); runs at 48 kHz, blocks of 24; stereo audio effect that also takes MIDI (a note sets V/oct and strums, chords queued 10 ms apart); its own polyphony only, no plugin voices | 2026-12-06, agent while the user slept: to review (docs/resonator.md) |
 | Resonator IN jack | Auto by default: patched while the input has signal, the internal exciter otherwise; Patched and Unplugged as the other modes | 2026-12-06, agent: so it works as an effect and as an instrument with no setting; to review |
+| Resonator pitch correction | Plugin-only TUNE toggle beside Frequency, off by default (off is the untouched firmware). Modal model only: transposes the note through Rings' FM input so the partials Structure stretches sound in tune | User, 2026-12-06: experimental, on branch `modal-pitch-correction`; docs/resonator.md |
 | Licence | GPL-3.0-or-later for our code (user, 2026-12-06); `LICENSE` at the root | Upstream MI code is MIT (check each module); DPF is ISC |
 
 ## Reference projects
