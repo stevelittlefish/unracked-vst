@@ -101,7 +101,7 @@ protected:
         return "Macro oscillator, based on Mutable Instruments Plaits.";
     }
     const char* getMaker() const override { return "Little Fish Audio"; }
-    const char* getLicense() const override { return "Proprietary"; }
+    const char* getLicense() const override { return "GPL-3.0-or-later"; }
     uint32_t getVersion() const override { return d_version(MB_VERSION_MAJOR, MB_VERSION_MINOR, MB_VERSION_PATCH); }
 
     void initParameter(uint32_t index, Parameter& p) override
