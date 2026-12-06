@@ -110,8 +110,10 @@ Calibration and the normalization probe are dropped.
 
 Every CV jack is a -5..+5 V parameter; 0 V exactly is unplugged (it
 matters for Strum). The ADC reads the jacks inverted with 0 V at the
-calibration offset; the V/Oct calibration defaults make a volt 0.1424
-of the ADC's range, assumed for the other CVs too (**to check**). FM is
+calibration offset. Checked 2026-12-06: the offset default (0.505: a
+10 V reference through 120k into 20k feedback) and the schematic's 100k
+CV inputs make a volt 0.0606 of the ADC's range (0.2 per volt at a full
+attenuverter, as Physical Synth); it was 0.1424, from the V/Oct stage. FM is
 48 semitones per ADC unit × the FM attenuverter (±3.3, quartic).
 
 ## Outputs

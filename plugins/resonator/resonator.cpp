@@ -30,10 +30,11 @@ static const int RS_BLOCK = 24;
 static const int RS_REVERB_WORDS = 32768;
 
 // CV inputs. The ADC reads the jacks inverted, with 0 V at the
-// calibration offset; the V/Oct calibration defaults (84.26 semitones
-// per ADC unit, as Elements) put a volt at 0.1424 of the ADC's range.
-// The other CV channels are assumed to share that scaling.
-static const float RS_CV_UNIT = 12.0f / 84.26f;
+// calibration offset (settings.cc: 0.505, a 10 V reference through 120k
+// into 20k feedback); the schematic's CV inputs are 100k, so a volt is
+// 0.2 V at the 3.3 V ADC: 0.0606 of its range (x3.3 at full
+// attenuverter: 0.2 per volt, +-5 V spans the knob). As Physical Synth.
+static const float RS_CV_UNIT = 20.0f / 100.0f / 3.3f;
 static const float RS_BEND_RANGE = 2.0f;        // semitones
 // rings.cc: the soft noise gate on the input.
 static const float RS_NOISE_GATE = 0.00003f;
