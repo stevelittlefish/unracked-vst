@@ -38,6 +38,9 @@ enum rs_param {
     RS_BRIGHTNESS_CV,
     RS_DAMPING_CV,
     RS_POSITION_CV,
+    // Panel settings (hidden, not automatable), from the settings menu.
+    RS_MARKS_TUNE,      // marks where Structure sounds in tune
+    RS_MARKS_OCTAVE,    // marks where it sounds in tune, octaves away
     RS_PARAM_COUNT
 };
 

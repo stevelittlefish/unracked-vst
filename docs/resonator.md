@@ -61,6 +61,35 @@ is kept.
   hardware's jacks (an out-of-range read hung clap-validator on Windows).
 - Note-offs do nothing: Rings has no gate; strings ring until damped.
 
+## Tuning marks
+
+Arcs outside Structure's rosette show where it sounds in tune for the
+current model (and, for sympathetic strings, polyphony): green where the
+note is in tune, blue where it is in tune but heard octaves away (with a
+label). The settings button (the cog right of the title) hides either
+kind; both are hidden, non-automatable parameters saved with the
+project. Off in the string synth. First guesses, from the firmware's
+tables and renders of A2 and A3:
+
+- **Modal:** no stiffness from 0.250 to 0.297 (`lut_stiffness` is zero),
+  within 5 cents from 0.245 to 0.32. Higher up, the stretched partials
+  land on harmonics again: 1, 3, 6, 10 at 0.812; 1, 4, 9, 16 at about
+  0.90 to 0.93, where the fourth partial (two octaves up) is louder than
+  the fundamental at high Brightness (blue, "+2 oct"); 1, 5, 12, 22 at
+  0.9715.
+- **String, String and Reverb:** no dispersion from 0.24 to 0.26; below,
+  the curved bridge drifts a few cents sharp (16 cents at A1 at 0);
+  above, the allpass sharpens quickly (+4 cents at 0.27, +25 at 0.30).
+  Marked 0.18 to 0.27.
+- **Sympathetic strings:** where every string is within 5 cents of an
+  octave or fifth of the note (`Squash` flattens the steps of
+  `ComputeSympatheticStringsNotes`), by polyphony. Below about 0.14 a
+  string sits at the tonic alone, which MIDI does not move.
+- **FM:** the flat steps of `lut_fm_frequency_quantizer` at whole-number
+  ratios (1, 2, 3, 4, 5, 8), and 0.5 and 2.25, harmonic one and two
+  octaves down.
+- **Quantized sympathetic strings:** always in tune.
+
 ## Polyphony, models and the easter egg
 
 As the hardware's buttons: Polyphony steps 1, 2, 4 (3 is the long

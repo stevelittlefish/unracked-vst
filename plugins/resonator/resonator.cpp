@@ -152,6 +152,13 @@ protected:
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
             p.ranges.def = 1.0f;
             break;
+        case RS_MARKS_TUNE:
+        case RS_MARKS_OCTAVE:
+            p.name = index == RS_MARKS_TUNE ? "In-Tune Marks" : "Octave Marks";
+            p.symbol = index == RS_MARKS_TUNE ? "marks_tune" : "marks_octave";
+            p.hints = kParameterIsBoolean | kParameterIsInteger | kParameterIsHidden;
+            p.ranges.def = 1.0f;
+            break;
         case RS_INPUT_MODE: {
             p.name = "Input"; p.symbol = "input_mode";
             p.hints |= kParameterIsInteger;
