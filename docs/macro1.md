@@ -36,9 +36,9 @@ The plugin sums them in the same places:
 | ADC channel | What is summed | Plugin scaling |
 |---|---|---|
 | Pitch | MIDI note, V/Oct jack, pitch bend, Coarse, Fine | 1 V/oct; Coarse ±4 octaves, Fine ±1 semitone **(question)** |
-| FM | FM jack × FM attenuverter | 6 semitones per volt (from `adc_to_fm`, assuming a 10 V span as the V/Oct calibration implies) **(question)** |
-| Timbre | Timbre knob + Timbre jack × Modulation attenuverter | 0.1 of the range per volt (same assumption) **(question)** |
-| Color | Color knob + Color jack | 0.1 of the range per volt **(question)** |
+| FM | FM jack × FM attenuverter | 6 semitones per volt (from `adc_to_fm`, with the 10 V span the default V/Oct calibration gives; the manual gives no figure) |
+| Timbre | Timbre knob + Timbre jack × Modulation attenuverter | 0.2 of the range per volt: the manual says 0 V is the knob's minimum and +5 V its maximum |
+| Color | Color knob + Color jack | 0.2 of the range per volt (as Timbre) |
 
 With **Meta** on, the FM channel moves the shape instead of the pitch:
 9.6 shapes per volt, from the set shape, up to QPSK.
@@ -116,9 +116,12 @@ our own drawing; the module's paisley artwork is left out.
 1. Coarse ±4 octaves and Fine ±1 semitone around the MIDI note: right
    ranges?
 2. Decided: Env VCA on by default, MIDI Gate off (user, 2026-12-05).
-3. Drop Range entirely, as on Macro 2?
-4. The CV scalings (FM 6 st/V, Timbre/Color 0.1 per volt) are read from
-   the firmware with an assumed 10 V ADC span; check against the
-   hardware if possible.
-5. The display is green; the module's colour is to confirm.
+3. Decided: Range is dropped (MIDI always sets the pitch), as on Macro 2.
+4. Checked (2026-12-06): FM 6 st/V from the firmware with the 10 V
+   span its default V/Oct calibration gives (`pitch_cv_scale` 15401:
+   408.5 codes per volt); Timbre and Color 0.2 per volt from the
+   manual (0 V to +5 V spans the knob), not the 0.1 first assumed. The
+   Timbre and Color hints were checked against the manual too.
+5. The display is green; the module's colour is to confirm (the manual
+   doesn't say).
 6. The strip's choice (Voices, Attack, Decay, Env VCA): the right ones?

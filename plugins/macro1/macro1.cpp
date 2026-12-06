@@ -38,13 +38,15 @@ static const int M1_BLOCK = 24;
 // Knob ranges (plugin choices: the MIDI note sets the pitch).
 static const float M1_COARSE_RANGE = 48.0f;  // semitones each way
 static const float M1_FINE_RANGE = 1.0f;     // semitones each way
-// CV inputs, from the firmware's scaling (settings.h) with the ADC
-// reading a 10 V span, as the V/Oct calibration implies (409.6 codes
-// per volt): FM is 6 semitones per volt; Meta moves 9.6 shapes per volt;
-// Timbre and Color move a tenth of their range per volt.
+// CV inputs. FM and Meta from the firmware's scaling (settings.h) with
+// the ADC reading a 10 V span, as the default V/Oct calibration gives
+// (408.5 codes per volt): FM is 6 semitones per volt; Meta moves 9.6
+// shapes per volt. Timbre and Color from the manual: 0 V is the knob's
+// minimum, +5 V its maximum, so a fifth of their range per volt (their
+// jacks have more gain than V/Oct's).
 static const float M1_CV_FM = 6.0f;
 static const float M1_CV_META = 48.0f / 5.0f;
-static const float M1_CV_PARAM = 0.1f;
+static const float M1_CV_PARAM = 0.2f;
 static const float M1_BEND_RANGE = 2.0f;      // semitones
 // MIDI Gate: a one-pole VCA, about 2 ms, so notes don't click.
 static const float M1_GATE_COEF = 0.005f;
