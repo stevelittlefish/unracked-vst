@@ -21,7 +21,7 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 - [x] Granular 1 (Clouds)
 - [x] Macro 1 (Braids)
 - [x] Macro 2 (Plaits)
-- [ ] Physical Synth (Elements)
+- [x] Physical Synth (Elements)
 - [ ] Resonator (Rings)
 - [ ] Then: freeze parameter order (only append after v1), tag v1.0.0
 
@@ -68,7 +68,7 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 ## Physical Synth (Elements)
 
 - [x] **Physical Synth** (Elements) v1: DSP at 32 kHz, all three resonator models and the Ominous Voice, panel from the hardware drawing, LEDs, MIDI (gate, velocity as Strength, voices 1–8), audio input to Strike and/or Blow, every CV jack as a voltage
-- [ ] Physical Synth: review and test (user): by ear in Reaper, the panel, audio input as a resonator effect, MIDI, save/reload; the points marked "to check" in docs/physical.md
+- [x] Physical Synth: review and test (user): by ear in Reaper, the panel, audio input as a resonator effect, MIDI, save/reload; the points marked "to check" in docs/physical.md
 - [x] Physical Synth: confirm the CV scaling (now 0.0606 of the range per volt, from the offset calibration and the schematic's 100k/20k stage; was 0.1424)
 - [x] Physical Synth: an envelope window while Contour is dragged (the module's own envelope, gate held 1 s)
 - [ ] Physical Synth: Strength scaling (0.1 per volt) by ear
