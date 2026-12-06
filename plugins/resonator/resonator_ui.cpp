@@ -501,6 +501,13 @@ protected:
             const float a0 = knob_angle(lo) - (float)M_PI * 0.5f;
             const float a1 = knob_angle(hi) - (float)M_PI * 0.5f;
             const Color col = is_oct ? Color(40, 120, 230) : Color(40, 175, 70);
+            // A faint wedge from the knob out to the arc, to line up with.
+            beginPath();
+            arc(cx, cy, r, a0, a1, CW);
+            arc(cx, cy, 17.0f, a1, a0, CCW);
+            closePath();
+            fillColor(is_oct ? Color(40, 120, 230, 0.16f) : Color(40, 175, 70, 0.16f));
+            fill();
             beginPath();
             arc(cx, cy, r, a0, a1, CW);
             strokeColor(col);
