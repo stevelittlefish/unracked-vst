@@ -937,6 +937,8 @@ protected:
                 if (i >= 0 && menu.tag == 1) {
                     const int p = (int)menu.values[i];
                     tap_param(p, values[p] > 0.5f ? 0.0f : 1.0f);
+                } else if (i >= 0 && menu_param == RS_MODEL && menu.values[i] == RS_MENU_STRING_SYNTH) {
+                    tap_param(RS_STRING_SYNTH, values[RS_STRING_SYNTH] > 0.5f ? 0.0f : 1.0f);
                 } else if (i >= 0) {
                     tap_param(menu_param, menu.values[i]);
                 }
@@ -1090,6 +1092,10 @@ protected:
                     mb_menu_add(&menu, NULL, 0.0f);
                 mb_menu_add(&menu, synth ? rs_fx_names[i] : rs_model_names[i], (float)i);
             }
+            // The easter egg, as a last "mode" (toggles RS_STRING_SYNTH).
+            mb_menu_add(&menu, NULL, 0.0f);
+            mb_menu_add(&menu, synth ? "Back to the resonator (leave the easter egg)"
+                                     : "String synth (easter egg)", RS_MENU_STRING_SYNTH);
         } else if (p == RS_INPUT_MODE) {
             for (int i = 0; i < RS_INPUT_MODE_COUNT; ++i)
                 mb_menu_add(&menu, rs_input_mode_names[i], (float)i);
@@ -1226,6 +1232,8 @@ private:
     mb_menu menu = {};
     mb_screws screws;
     int menu_param = 0;
+    // The Model menu's string synth item (not a model number).
+    static constexpr float RS_MENU_STRING_SYNTH = 100.0f;
     bool menu_swallow_release = false;
 
     unsigned last_strums = 0;
