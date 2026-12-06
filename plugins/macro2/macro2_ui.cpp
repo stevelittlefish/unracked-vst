@@ -783,7 +783,10 @@ protected:
             default:
                 break;
             }
-            if (m2_is_jack(c->param)) {
+            if (c->action != M2_ACT_PARAM) {
+                // Buttons, LEDs, glyphs and switches: param is a row or
+                // model number (or a toggle), not a knob to describe.
+            } else if (m2_is_jack(c->param)) {
                 const float v = values[c->param];
                 if (v == 0.0f)
                     snprintf(buf, sizeof(buf), "%s: unplugged (drag for a voltage; right click for presets)", c->hint);
