@@ -222,7 +222,7 @@ protected:
         const float holes[4][2] = { { 21.30f, 8.41f }, { 179.46f, 8.41f },
                                     { 21.30f, 354.98f }, { 179.46f, 354.98f } };
         for (int i = 0; i < 4; ++i)
-            mb_screw_draw(this, holes[i][0], holes[i][1], 3.4f, mb_screw_angles[i]);
+            mb_screw_draw(this, holes[i][0], holes[i][1], MB_SCREW_R, mb_screw_angles[i]);
 
         beginPath();
         rect(0, 21.5f, RS_PANEL_W, 8.0f);

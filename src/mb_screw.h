@@ -38,12 +38,14 @@ static inline void mb_screw_draw(DGL::NanoVG* vg, float x, float y, float r, flo
     vg->save();
     vg->translate(x, y);
     vg->rotate(angle);
-    const float l = r * 0.62f, w = r * 0.2f;
+    const float l = r * 0.6f, w = r * 0.34f;
     for (int pass = 0; pass < 2; ++pass) {
         const float o = pass ? 0.0f : 0.22f;
         vg->beginPath();
         vg->rect(-l + o, -w * 0.5f + o, 2.0f * l, w);
         vg->rect(-w * 0.5f + o, -l + o, w, 2.0f * l);
+        // The cone in the middle, wider than the slots.
+        vg->circle(o, o, w * 0.9f);
         vg->fillColor(pass ? DGL::Color(52, 52, 54) : DGL::Color(250, 250, 248, 0.7f));
         vg->fill();
     }
@@ -52,3 +54,6 @@ static inline void mb_screw_draw(DGL::NanoVG* vg, float x, float y, float r, flo
 
 // Turns for the four screws of a panel, so they don't all sit square.
 static const float mb_screw_angles[4] = { 0.35f, 1.1f, 0.8f, 0.15f };
+
+// The screw heads' radius, in panel points (a little over the M3 hole).
+static const float MB_SCREW_R = 4.2f;

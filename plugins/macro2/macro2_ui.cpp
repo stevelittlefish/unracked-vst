@@ -248,7 +248,7 @@ protected:
         const float holes[4][2] = { { 21.36f, 8.47f }, { 150.85f, 8.47f },
                                     { 21.36f, 355.73f }, { 150.85f, 355.73f } };
         for (int i = 0; i < 4; ++i)
-            mb_screw_draw(this, holes[i][0], holes[i][1], 3.4f, mb_screw_angles[i]);
+            mb_screw_draw(this, holes[i][0], holes[i][1], MB_SCREW_R, mb_screw_angles[i]);
 
         // Patterned band under the title, as on the module.
         beginPath();
