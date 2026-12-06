@@ -389,9 +389,9 @@ protected:
         dotted(166.0f, y, 172.0f, y);
     }
 
-    // The settings button, right of the title.
-    static constexpr float RS_GEAR_X = 191.0f;
-    static constexpr float RS_GEAR_Y = 12.5f;
+    // The settings button, under the title strip, at the right edge.
+    static constexpr float RS_GEAR_X = 192.5f;
+    static constexpr float RS_GEAR_Y = 37.0f;
     static constexpr float RS_GEAR_R = 4.2f;
 
     void draw_settings_button()

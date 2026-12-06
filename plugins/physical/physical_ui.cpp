@@ -303,9 +303,9 @@ protected:
         restore();
     }
 
-    // The settings button, right of the title.
+    // The settings button, under the title strip, at the right edge.
     static constexpr float PS_COG_X = 479.0f;
-    static constexpr float PS_COG_Y = 12.5f;
+    static constexpr float PS_COG_Y = 40.0f;
     static constexpr float PS_COG_R = 4.2f;
 
     // Arcs and faint wedges round Geometry where it sounds in tune for

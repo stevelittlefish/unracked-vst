@@ -66,7 +66,7 @@ is kept.
 Arcs outside Structure's rosette show where it sounds in tune for the
 current model (and, for sympathetic strings, polyphony): green where the
 note is in tune, blue where it is in tune but heard octaves away (with a
-label). The settings button (the cog right of the title) hides either
+label). The settings button (the cog under the title strip, at the right edge) hides either
 kind; both are hidden, non-automatable parameters saved with the
 project. Off in the string synth. First guesses, from the firmware's
 tables and renders of A2 and A3:

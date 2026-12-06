@@ -104,7 +104,7 @@ Calibration is dropped.
 
 Green arcs and faint wedges round Geometry show where it sounds in tune
 for the resonator model (drawn by `src/mb_tuning.h`, shared with
-Resonator). The cog right of the title hides them (a hidden parameter,
+Resonator). The cog under the title strip, at the right edge hides them (a hidden parameter,
 on by default). Off for the Ominous Voice.
 
 Elements' modal resonator uses Rings' `lut_stiffness` and the same
