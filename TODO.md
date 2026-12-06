@@ -25,7 +25,7 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 - [x] Resonator (Rings)
 - [x] Then: freeze parameter order (only append after v1), tag v1.0.0
 
-- [ ] Macro 1: a crash seen once in pluginval (Allocations during process, 44.1 kHz around block 512-1024, real-time checks on), 2026-12-06; not reproduced in 57 more runs
+- [x] Macro 1: a crash seen once in pluginval, found with AddressSanitizer: the flute shape read past its filter table when the Octave setting took the pitch over the firmware's range (the hardware has the same over-read); the final pitch is now clamped
 
 ## Setup
 

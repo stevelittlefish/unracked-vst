@@ -512,7 +512,13 @@ private:
             CONSTRAIN(pitch, 0, 16383);
             if (flatten)
                 pitch = stmlib::Interpolate88(braids::lut_vco_detune, (uint16_t)(pitch << 2));
-            v->osc.set_pitch((int16_t)(pitch + transposition));
+            // The firmware adds the Octave setting after its clamp, so high
+            // octaves can pass 16383: the flute then reads past its
+            // 128-entry filter table (harmless on the module, undefined
+            // here). Clamp the sum to the same range.
+            int32_t osc_pitch = pitch + transposition;
+            CONSTRAIN(osc_pitch, 0, 16383);
+            v->osc.set_pitch((int16_t)osc_pitch);
 
             // The trigger delay (TDLY): 125 us times 2^(n-1), counted in
             // blocks as the firmware checks it once per block.
