@@ -9,9 +9,12 @@
 //   --block N                           frames per process call (default 256)
 //   --note N                            hold MIDI note N from the start
 //   --notes K:START:LEN[:VEL],...       play notes (seconds; velocity 0..1)
+//   --state-in FILE                     load the plugin's state before rendering
+//   --state-out FILE                    save the plugin's state after rendering
 //
 // Parameters are set by name (as the plugin lists them) before the first
-// block, e.g. "Dry/Wet=1" "Mode=1". Prints the parameter list, the
+// block, e.g. "Dry/Wet=1" "Mode=1", or at a time in seconds with
+// "Name@T=value", e.g. "Freeze@2=1". Prints the parameter list, the
 // reported latency, and the output's peak and RMS in dBFS.
 
 #include "clap/entry.h"
@@ -19,6 +22,7 @@
 #include "clap/ext/audio-ports.h"
 #include "clap/ext/latency.h"
 #include "clap/ext/params.h"
+#include "clap/ext/state.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -156,7 +160,11 @@ int main(int argc, char** argv)
     struct timed_note { long frame; bool on; int key; double velocity; };
     std::vector<timed_note> notes;
     std::string notes_arg;
-    std::vector<std::pair<std::string, double>> settings;
+    struct setting { std::string name; double value; long frame; };
+    std::vector<setting> settings;
+    std::vector<std::pair<long, clap_event_param_value_t>> timed_params;
+    const char* state_in = NULL;
+    const char* state_out = NULL;
 
     for (int i = 3; i < argc; ++i) {
         std::string a = argv[i];
@@ -166,13 +174,22 @@ int main(int argc, char** argv)
         else if (a == "--block" && i + 1 < argc) block = atoi(argv[++i]);
         else if (a == "--note" && i + 1 < argc) note = atoi(argv[++i]);
         else if (a == "--notes" && i + 1 < argc) notes_arg = argv[++i];
+        else if (a == "--state-in" && i + 1 < argc) state_in = argv[++i];
+        else if (a == "--state-out" && i + 1 < argc) state_out = argv[++i];
         else {
             size_t eq = a.find('=');
             if (eq == std::string::npos) {
                 fprintf(stderr, "unknown argument: %s\n", a.c_str());
                 return 2;
             }
-            settings.push_back({ a.substr(0, eq), atof(a.c_str() + eq + 1) });
+            std::string name = a.substr(0, eq);
+            double at = 0.0;
+            size_t amp = name.find('@');
+            if (amp != std::string::npos) {
+                at = atof(name.c_str() + amp + 1);
+                name = name.substr(0, amp);
+            }
+            settings.push_back({ name, atof(a.c_str() + eq + 1), (long)(at * rate) });
         }
     }
 
@@ -222,7 +239,7 @@ int main(int argc, char** argv)
             printf("  %-14s %g .. %g (default %g)\n", info.name,
                    info.min_value, info.max_value, info.default_value);
             for (auto& s : settings) {
-                if (s.first != info.name)
+                if (s.name != info.name)
                     continue;
                 clap_event_param_value_t e = {};
                 e.header.size = sizeof(e);
@@ -230,15 +247,18 @@ int main(int argc, char** argv)
                 e.header.type = CLAP_EVENT_PARAM_VALUE;
                 e.param_id = info.id;
                 e.note_id = e.port_index = e.channel = e.key = -1;
-                e.value = s.second;
-                add_event(&in_events, e);
-                s.first = "";   // mark used
+                e.value = s.value;
+                if (s.frame > 0)
+                    timed_params.push_back({ s.frame, e });
+                else
+                    add_event(&in_events, e);
+                s.name = "";    // mark used
             }
         }
     }
     for (auto& s : settings)
-        if (!s.first.empty()) {
-            fprintf(stderr, "no parameter named \"%s\"\n", s.first.c_str());
+        if (!s.name.empty()) {
+            fprintf(stderr, "no parameter named \"%s\"\n", s.name.c_str());
             return 2;
         }
     if (note >= 0) {
@@ -252,6 +272,26 @@ int main(int argc, char** argv)
         e.key = (int16_t)note;
         e.velocity = 1.0;
         add_event(&in_events, e);
+    }
+
+    const clap_plugin_state_t* state =
+        (const clap_plugin_state_t*)plugin->get_extension(plugin, CLAP_EXT_STATE);
+    if (state_in) {
+        FILE* f = fopen(state_in, "rb");
+        if (!f || !state) {
+            fprintf(stderr, "can't load state from %s\n", state_in);
+            return 1;
+        }
+        clap_istream_t is = { f, [](const clap_istream_t* s, void* buf, uint64_t size) -> int64_t {
+            return (int64_t)fread(buf, 1, (size_t)size, (FILE*)s->ctx);
+        } };
+        const bool ok = state->load(plugin, &is);
+        fclose(f);
+        if (!ok) {
+            fprintf(stderr, "plugin refused the state\n");
+            return 1;
+        }
+        printf("state loaded from %s\n", state_in);
     }
 
     if (!plugin->activate(plugin, rate, 1, (uint32_t)block) || !plugin->start_processing(plugin)) {
@@ -301,6 +341,13 @@ int main(int argc, char** argv)
             e.velocity = tn.velocity;
             add_event(&block_events, e);
         }
+        for (const auto& tp : timed_params) {
+            if (tp.first < done || tp.first >= done + (long)n)
+                continue;
+            clap_event_param_value_t e = tp.second;
+            e.header.time = (uint32_t)(tp.first - done);
+            add_event(&block_events, e);
+        }
         in_list.ctx = &block_events;
 
         clap_process_t proc = {};
@@ -332,6 +379,23 @@ int main(int argc, char** argv)
         printf("latency: %u frames\n", latency->get(plugin));
 
     plugin->stop_processing(plugin);
+    if (state_out) {
+        FILE* f = fopen(state_out, "wb");
+        if (!f || !state) {
+            fprintf(stderr, "can't save state to %s\n", state_out);
+            return 1;
+        }
+        clap_ostream_t os = { f, [](const clap_ostream_t* s, const void* buf, uint64_t size) -> int64_t {
+            return (int64_t)fwrite(buf, 1, (size_t)size, (FILE*)s->ctx);
+        } };
+        const bool ok = state->save(plugin, &os);
+        fclose(f);
+        if (!ok) {
+            fprintf(stderr, "plugin failed to save its state\n");
+            return 1;
+        }
+        printf("state saved to %s\n", state_out);
+    }
     plugin->deactivate(plugin);
     plugin->destroy(plugin);
     entry->deinit();

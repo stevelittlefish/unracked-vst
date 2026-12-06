@@ -27,6 +27,9 @@
 #define DISTRHO_PLUGIN_WANT_LATENCY     1
 // The panel reads the meter from the DSP; see g1_shared.
 #define DISTRHO_PLUGIN_WANT_DIRECT_ACCESS 1
+#define DISTRHO_PLUGIN_WANT_STATE       1
+#define DISTRHO_PLUGIN_WANT_FULL_STATE  1
+#define DISTRHO_UI_FILE_BROWSER         1
 
 // Notes only: no VST3 MIDI CC parameters (our DPF patch, docs/upstream.md).
 #define DPF_VST3_NO_MIDI_CC_PARAMETERS

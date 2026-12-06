@@ -32,6 +32,9 @@
 #include <math.h>
 #include <chrono>
 #include <stdio.h>
+#include <stdarg.h>
+#include <string.h>
+#include <strings.h>
 
 START_NAMESPACE_DISTRHO
 
@@ -57,6 +60,8 @@ enum g1_action {
     G1_ACT_BLEND,       // the Blend knob: whichever parameter is selected
     G1_ACT_FREEZE,      // toggles Freeze
     G1_ACT_BLEND_BUTTON,
+    G1_ACT_LOAD,        // load a WAV into the buffer
+    G1_ACT_SAVE,        // save the buffer as a WAV
 };
 
 struct g1_control {
@@ -75,7 +80,9 @@ static const g1_control g1_controls[] = {
     // Buttons
     { G1_BUTTON_LIT,   G1_ACT_FREEZE, G1_FREEZE, 26.01f, 55.62f, 10.5f, "Freeze: stop recording; the grains play what is in the buffer" },
     { G1_BUTTON_BLACK, G1_ACT_BLEND_BUTTON, -1, 209.23f, 55.61f, 6.6f, "Blend button: click picks what Blend sets; hold 1 s for quality, 4 s for mode; right click for all" },
-    { G1_BUTTON_BLACK, G1_ACT_NONE, -1, 236.16f, 55.61f, 6.6f, "Load/save: not used yet (saving the recording comes later)" },
+    // The hardware's one Load/Save button is two here, side by side.
+    { G1_BUTTON_BLACK, G1_ACT_LOAD, -1, 229.6f, 55.61f, 5.8f, "Load: a WAV file into the buffer (its start; Freeze turns on)" },
+    { G1_BUTTON_BLACK, G1_ACT_SAVE, -1, 248.4f, 55.61f, 5.8f, "Save: the buffer as a WAV file" },
 
     // LEDs
     { G1_LED, G1_ACT_NONE, 0, 83.94f, G1_LED_Y, 4.6f, NULL },
@@ -356,9 +363,9 @@ protected:
         // The Blend button to the LEDs; the pencil marks Load/Save.
         dotted(189.0f, 44.0f, 209.23f, 44.0f);
         dotted(209.23f, 44.0f, 209.23f, 47.5f);
-        label(236.16f, 44.0f, "LOAD", 4.4f, Color(90, 90, 90));
         label(209.23f, 67.4f, "BLEND", 4.4f, Color(90, 90, 90));
-        label(236.16f, 67.4f, "SAVE", 4.4f, Color(90, 90, 90));
+        label(229.6f, 67.4f, "LOAD", 4.4f, Color(90, 90, 90));
+        label(248.4f, 67.4f, "SAVE", 4.4f, Color(90, 90, 90));
 
         pill_label(51.15f, 152.5f, "POSITION", G1_RED);
         pill_label(129.29f, 152.5f, "SIZE", G1_TEAL);
@@ -681,9 +688,16 @@ protected:
         const char* hint = NULL;
         char buf[200];
         const g1_control* c = dragging ? dragging : hovered;
-        if (c) {
+        const bool spectral = ((int)values[G1_MODE] & 3) == G1_MODE_SPECTRAL;
+        if (status[0] && g1_now_ms() < status_until_ms) {
+            hint = status;
+        } else if (c) {
             hint = c->hint;
-            if (c->kind == G1_LED) {
+            if ((c->action == G1_ACT_LOAD || c->action == G1_ACT_SAVE) && spectral) {
+                snprintf(buf, sizeof(buf), "%s (not in the spectral mode)",
+                         c->action == G1_ACT_LOAD ? "Load" : "Save");
+                hint = buf;
+            } else if (c->kind == G1_LED) {
                 hint = led_hint();
             } else if (c->action == G1_ACT_BLEND) {
                 const int b = blend_select();
@@ -886,6 +900,73 @@ protected:
         editParameter(index, false);
     }
 
+    // -----------------------------------------------------------------------
+    // Load and Save: the host's file dialog; the plugin does the work.
+
+    void open_buffer_dialog(bool saving)
+    {
+        if (((int)values[G1_MODE] & 3) == G1_MODE_SPECTRAL) {
+            show_status(saving ? "Save: not in the spectral mode (its buffer isn't audio)"
+                               : "Load: not in the spectral mode (its buffer isn't audio)");
+            return;
+        }
+        FileBrowserOptions opts;
+        opts.saving = saving;
+        opts.defaultName = saving ? "Granular 1 buffer.wav" : NULL;
+        opts.title = saving ? "Save the buffer as WAV" : "Load a WAV into the buffer";
+        browsing_save = saving;
+        if (!openFileBrowser(opts))
+            show_status("Can't open a file dialog");
+    }
+
+    void uiFileBrowserSelected(const char* filename) override
+    {
+        if (!filename || !*filename)
+            return;
+        char err[160];
+        char path[4096];
+        if (browsing_save) {
+            // Add the extension if the dialog didn't.
+            const size_t n = strlen(filename);
+            const bool has_ext = n > 4 && strcasecmp(filename + n - 4, ".wav") == 0;
+            snprintf(path, sizeof(path), "%s%s", filename, has_ext ? "" : ".wav");
+            if (g1_save_wav(getPluginInstancePointer(), path, err, sizeof(err)))
+                show_status("Saved the buffer to %s", base_name(path));
+            else
+                show_status("Save failed: %s", err);
+        } else {
+            if (g1_load_wav(getPluginInstancePointer(), filename, err, sizeof(err))) {
+                // Freeze, or the input would record over it.
+                tap_param(G1_FREEZE, 1.0f);
+                show_status("Loaded %s (Freeze is on)", base_name(filename));
+            } else {
+                show_status("Load failed: %s", err);
+            }
+        }
+        repaint();
+    }
+
+    static const char* base_name(const char* path)
+    {
+        const char* b = path;
+        for (const char* p = path; *p; ++p)
+            if (*p == '/' || *p == '\\')
+                b = p + 1;
+        return b;
+    }
+
+    // A message in the hint strip for a few seconds.
+    void show_status(const char* fmt, ...)
+    {
+        va_list ap;
+        va_start(ap, fmt);
+        vsnprintf(status, sizeof(status), fmt, ap);
+        va_end(ap);
+        status_until_ms = g1_now_ms() + 4000;
+        status_shown = true;
+        repaint();
+    }
+
     // Any button press or blend change keeps the LEDs' display up.
     void ui_touch() { last_event_ms = g1_now_ms(); }
 
@@ -1000,6 +1081,10 @@ protected:
         case G1_ACT_BLEND_BUTTON:
             blend_press_ms = g1_now_ms();
             blend_long_done = false;
+            break;
+        case G1_ACT_LOAD:
+        case G1_ACT_SAVE:
+            open_buffer_dialog(c->action == G1_ACT_SAVE);
             break;
         default:
             break;
@@ -1212,6 +1297,11 @@ protected:
     {
         const long long now = g1_now_ms();
 
+        if (status_shown && now >= status_until_ms) {
+            status_shown = false;
+            repaint();
+        }
+
         // The Blend button's long presses fire while it is held
         // (ui.cc Poll), so the LEDs change under the finger.
         if (blend_press_ms > 0) {
@@ -1264,6 +1354,11 @@ private:
     FontId font = -1;
     FontId font_bold = -1;
     NanoImage logo;
+
+    char status[256] = "";
+    long long status_until_ms = 0;
+    bool status_shown = false;
+    bool browsing_save = false;
 
     const g1_control* hovered = NULL;
     const g1_control* pressed = NULL;

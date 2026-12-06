@@ -83,6 +83,7 @@ workarounds.
 | Granular 1 Blend | Dry/wet, stereo spread, feedback and reverb are four automatable parameters; the panel's Blend knob and button select and edit one at a time, as the hardware (no knob pickup needed: the knob jumps to the selected value) | User, 2026-12-05 |
 | Granular 1 hidden settings | Playback mode (the hardware's long-press secret) is a plain parameter with a selector in the strip under the jacks; quality and mode also on the Blend button's long presses and right-click menu | 2026-12-05 |
 | Recording buffer | Not saved in the plugin state: a project reopens with an empty buffer (Freeze stays on, but holds nothing until audio comes in) | User, 2026-12-05: too big for project files, little benefit; bounce to audio to keep a frozen texture |
+| Granular 1 buffer | The exception: Clouds' buffer is small (1–7 s), so it is saved in the plugin state whenever Freeze is on (nothing when not). Separate LOAD and SAVE buttons side by side (the hardware's one button and four slots dropped): Load reads the start of a WAV into the buffer and turns Freeze on; Save writes the buffer as a 16-bit WAV at its own rate. A quality change while frozen reloads the sample in the new format. Not in the spectral mode. WAV only for now | User, 2026-12-06: the hardware's slot UI works around having few buttons; users keep "slots" as files |
 | Macro 1 | Braids (firmware 1.9, all 47 shapes); instrument only. MIDI, voices, the MIDI Trigger switch and Volume as Macro 2. Env to VCA on by default (the module ships with it off; off, it drones as the module); plugin-only MIDI Gate, off by default: a held note opens a VCA at its velocity. Range setting dropped (always EXT: MIDI sets the pitch); Coarse ±4 octaves, Fine ±1 semitone around the note. Runs at 96 kHz, blocks of 24, as the hardware | 2026-12-05, agent while the user was away: to review (docs/macro1.md lists the open questions) |
 | Macro 2 | Plaits, firmware 1.2 (all 24 models, three banks); instrument only (no audio input) | User, 2026-12-05 |
 | Macro 2 MIDI | A note sets V/oct (C4 = 0 V, summed with the jack) and fires Trigger; velocity is the Level input while the note is held. Each is a switch (MIDI Trigger, MIDI Level), on by default; both off, the plugin drones like the unpatched module. Pitch bend ±2 semitones | 2026-12-05 |
@@ -122,6 +123,10 @@ workarounds.
   hardware boots latched), and Time reads from up to 4–20 s back
   depending on quality, so a short render with a high Time can be
   silent for good reason. Use `Time=0.05` for quick checks.
+- `clap_render` also takes `Name@T=value` (set a parameter T seconds
+  in) and `--state-in FILE` / `--state-out FILE` (load or save the
+  plugin's state), e.g. to freeze Granular 1 after recording and check
+  its buffer survives a save and reload.
 - `./validate.sh` runs clap-validator on every `.clap` and pluginval
   (strictness 10, real-time checks, no GUI) on every `.vst3`. Both
   tools live in `~/.local/bin` (from their GitHub releases);
