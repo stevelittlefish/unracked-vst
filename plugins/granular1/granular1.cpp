@@ -252,6 +252,10 @@ protected:
         case G1_BLEND_CV:     jack(p, "Blend CV", "blend_cv");         break;
         case G1_DENSITY_CV:   jack(p, "Density CV", "density_cv");     break;
         case G1_TEXTURE_CV:   jack(p, "Texture CV", "texture_cv");     break;
+        case G1_DRY_WET_CV:   jack(p, "Dry/Wet CV", "dry_wet_cv");     break;
+        case G1_SPREAD_CV:    jack(p, "Spread CV", "spread_cv");       break;
+        case G1_FEEDBACK_CV:  jack(p, "Feedback CV", "feedback_cv");   break;
+        case G1_REVERB_CV:    jack(p, "Reverb CV", "reverb_cv");       break;
         }
     }
 
@@ -509,6 +513,8 @@ private:
         for (int i = 0; i < 4; ++i) {
             const bool sel = i == blend_sel;
             blend_mod[i] += (sel ? 0.1f : 0.002f) * ((sel ? blend_cv : 0.0f) - blend_mod[i]);
+            // Each setting's own jack, smoothed as the Blend jack.
+            own_cv[i] += 0.2f * (values[G1_DRY_WET_CV + i] * 0.2f - own_cv[i]);
         }
 
         clouds::Parameters* p = processor->mutable_parameters();
@@ -516,14 +522,14 @@ private:
         p->size = clamp01(smoothed[G1_SIZE] + size_cv);
         p->density = clamp01(smoothed[G1_DENSITY]);
         p->texture = clamp01(smoothed[G1_TEXTURE] + texture_cv);
-        float dry_wet = (smoothed[G1_DRY_WET] + blend_mod[0]) * 1.05f - 0.025f;
+        float dry_wet = (smoothed[G1_DRY_WET] + blend_mod[0] + own_cv[0]) * 1.05f - 0.025f;
         // Just under 1: at exactly 1 Clouds reads one past the end of
         // its crossfade tables (granular_processor.cc).
         CONSTRAIN(dry_wet, 0.0f, 0.99999f);
         p->dry_wet = dry_wet;
-        p->stereo_spread = clamp01(smoothed[G1_SPREAD] + blend_mod[1]);
-        p->feedback = clamp01(smoothed[G1_FEEDBACK] + blend_mod[2]);
-        p->reverb = clamp01(smoothed[G1_REVERB] + blend_mod[3]);
+        p->stereo_spread = clamp01(smoothed[G1_SPREAD] + blend_mod[1] + own_cv[1]);
+        p->feedback = clamp01(smoothed[G1_FEEDBACK] + blend_mod[2] + own_cv[2]);
+        p->reverb = clamp01(smoothed[G1_REVERB] + blend_mod[3] + own_cv[3]);
 
         // V/oct: the MIDI note plus the jack. Jumps of more than half a
         // semitone are taken at once, smaller changes glide (cv_scaler.cc).
@@ -925,6 +931,7 @@ private:
     float texture_cv = 0.0f;
     float blend_cv = 0.0f;
     float blend_mod[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+    float own_cv[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
     // Loading and saving the buffer.
     mb_arena buffer_arena;

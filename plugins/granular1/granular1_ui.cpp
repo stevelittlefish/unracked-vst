@@ -116,6 +116,11 @@ static const g1_control g1_controls[] = {
     { G1_JACK, G1_ACT_PARAM, G1_TEXTURE_CV,   149.96f, 314.28f, 9.0f, "Texture CV" },
     { G1_JACK, G1_ACT_NONE, -1,               191.27f, 314.28f, 9.0f, "Left output" },
     { G1_JACK, G1_ACT_NONE, -1,               232.58f, 314.28f, 9.0f, "Right output" },
+    // Plugin-only: small jacks for each Blend setting, under the outputs.
+    { G1_JACK, G1_ACT_PARAM, G1_DRY_WET_CV,  183.9f, 337.9f, 4.3f, "Dry/wet CV (plugin only)" },
+    { G1_JACK, G1_ACT_PARAM, G1_SPREAD_CV,   202.6f, 337.9f, 4.3f, "Stereo spread CV (plugin only)" },
+    { G1_JACK, G1_ACT_PARAM, G1_FEEDBACK_CV, 221.4f, 337.9f, 4.3f, "Feedback CV (plugin only)" },
+    { G1_JACK, G1_ACT_PARAM, G1_REVERB_CV,   240.1f, 337.9f, 4.3f, "Reverb CV (plugin only)" },
 };
 
 static const int G1_CONTROL_COUNT = (int)(sizeof(g1_controls) / sizeof(g1_controls[0]));
@@ -392,6 +397,11 @@ protected:
         pill_label(108.64f, 296.0f, "DENS", G1_RED, 6.6f);
         pill_label(149.96f, 296.0f, "TEXT", G1_TEAL, 6.6f);
         label(191.27f, 296.0f, "OUT L", 6.6f, Color(240, 240, 240));
+        // The small Blend-setting jacks' labels, in the box above them.
+        label(183.9f, 326.6f, "MIX", 3.6f, Color(240, 240, 240));
+        label(202.6f, 326.6f, "SPREAD", 3.6f, Color(240, 240, 240));
+        label(221.4f, 326.6f, "FEEDBK", 3.6f, Color(240, 240, 240));
+        label(240.1f, 326.6f, "REVERB", 3.6f, Color(240, 240, 240));
         label(232.58f, 296.0f, "OUT R", 6.6f, Color(240, 240, 240));
         dotted(37.0f, 314.28f, 56.0f, 314.28f);
     }
@@ -561,9 +571,11 @@ protected:
         const float a1 = a0 + v / G1_CV_MAX * 2.0f * (float)M_PI * 0.999f;
         const Color col = v > 0.0f ? Color(226, 118, 0) : Color(40, 120, 200);
         beginPath();
-        arc(c->x, c->y, c->r + 1.6f, std::min(a0, a1), std::max(a0, a1), CW);
+        // Thinner and closer on the small jacks.
+        const float w = std::min(1.6f, c->r * 0.2f);
+        arc(c->x, c->y, c->r + w, std::min(a0, a1), std::max(a0, a1), CW);
         strokeColor(col);
-        strokeWidth(1.6f);
+        strokeWidth(w);
         lineCap(ROUND);
         stroke();
         beginPath();

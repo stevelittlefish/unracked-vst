@@ -39,6 +39,12 @@ enum g1_param {
     G1_BLEND_CV,
     G1_DENSITY_CV,
     G1_TEXTURE_CV,
+    // Plugin-only jacks, one per Blend setting, each always driving its
+    // own (the Blend jack drives the one selected): +0.2 per volt.
+    G1_DRY_WET_CV,
+    G1_SPREAD_CV,
+    G1_FEEDBACK_CV,
+    G1_REVERB_CV,
     G1_PARAM_COUNT
 };
 
@@ -49,7 +55,7 @@ static const float G1_GATE_THRESHOLD = 1.0f;
 
 static inline bool g1_is_jack(int param)
 {
-    return param >= G1_FREEZE_GATE && param <= G1_TEXTURE_CV;
+    return param >= G1_FREEZE_GATE && param <= G1_REVERB_CV;
 }
 
 static inline bool g1_is_gate(int param)

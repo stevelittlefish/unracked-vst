@@ -94,5 +94,6 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 - [ ] Granular 1: test Load and Save in Reaper (file dialogs, freeze after load, project reopen, quality changes)
 - [x] Granular 1: Load reads FLAC, MP3 and Ogg Vorbis too (dr_libs, stb_vorbis)
 - [x] Granular 1: freeze gate, trigger and CV jacks as voltage parameters, as Granular 2 (scaling from cv_scaler.cc; freeze gate held high freezes, as Granular 2)
+- [x] Granular 1: a small CV jack per Blend setting (dry/wet, spread, feedback, reverb), under the outputs
 - [ ] Granular 1: Monsoon mode, after v1
 - [ ] Optional helper modulation module (toggled on/off) to feed the CV inputs; idea: a "mini Tides", one channel per modulation input (low priority)
