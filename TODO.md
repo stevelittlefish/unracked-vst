@@ -23,7 +23,7 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 - [x] Macro 2 (Plaits)
 - [x] Physical Synth (Elements)
 - [x] Resonator (Rings)
-- [ ] Then: freeze parameter order (only append after v1), tag v1.0.0
+- [x] Then: freeze parameter order (only append after v1), tag v1.0.0
 
 ## Setup
 

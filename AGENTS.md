@@ -45,6 +45,11 @@ workarounds.
   `third_party/eurorack/` (same paths as upstream, MIT licence beside
   it). Change it only when needed, keep changes minimal and marked, and
   record each one in [docs/upstream.md](docs/upstream.md).
+- **Parameters are frozen since v1.0.0.** Hosts save parameters by
+  index: never reorder, remove or renumber one, and never change a
+  parameter's range or meaning in a way that changes what a saved value
+  does. New parameters go at the end of the enum only (hidden ones
+  included).
 - **Licences are tracked.** Every vendored file's licence is recorded;
   nothing GPL goes into a plugin without asking the user.
 
@@ -100,6 +105,7 @@ workarounds.
 | Resonator IN jack | Auto by default: patched while the input has signal, the internal exciter otherwise; Patched and Unplugged as the other modes | 2026-12-06, agent: so it works as an effect and as an instrument with no setting; to review |
 | Tuning marks | Resonator's Structure and Physical Synth's Geometry (same modal and string DSP): arcs where it sounds in tune for the model: green in tune, blue octaves away; a cog under the title strip, at the right edge opens a settings menu to hide them (hidden parameters, on by default); shared code in `src/mb_tuning.h` | User, 2026-12-06: first guesses, to check by ear; zones in docs/resonator.md. (Retuning the modal model through FM was tried on branch `modal-pitch-correction` and dropped: it did not sound right) |
 | Audio files | dr_libs (dr_wav, dr_flac, dr_mp3) and stb_vorbis, copied into `third_party/`, wrapped by `src/mb_audio_file` | User, 2026-12-06: header-only audio libraries are a good reason for a dependency. Public domain / MIT-0 / MIT |
+| Parameter order | Frozen at v1.0.0: append only, never reorder, remove or change what a saved value means | User, 2026-12-06: saved projects and presets must keep loading |
 | Licence | GPL-3.0-or-later for our code (user, 2026-12-06); `LICENSE` at the root | Upstream MI code is MIT (check each module); DPF is ISC |
 
 ## Reference projects
