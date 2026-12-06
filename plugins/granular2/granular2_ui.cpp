@@ -16,6 +16,7 @@
 #include "font_bold_ttf.h"
 #include "font_regular_ttf.h"
 #include "mb_hint.h"
+#include "mb_screw.h"
 #include "mb_menu.h"
 #include "stmlib/dsp/dsp.h"          // SmoothStep, which grain_envelope.h uses
 #include "beads/dsp/grain_envelope.h"
@@ -238,15 +239,11 @@ protected:
         fillPaint(linearGradient(0, 0, 0, G2_PANEL_H, Color(240, 240, 238), Color(226, 226, 224)));
         fill();
 
-        // Mounting holes.
+        // Mounting screws.
         const float holes[4][2] = { { 21.27f, 8.48f }, { 179.35f, 8.48f },
                                     { 21.27f, 355.02f }, { 179.35f, 355.02f } };
-        for (int i = 0; i < 4; ++i) {
-            beginPath();
-            circle(holes[i][0], holes[i][1], 3.4f);
-            fillColor(Color(20, 20, 20));
-            fill();
-        }
+        for (int i = 0; i < 4; ++i)
+            mb_screw_draw(this, holes[i][0], holes[i][1], 3.4f, mb_screw_angles[i]);
 
         // Patterned band under the title, as on the module.
         beginPath();

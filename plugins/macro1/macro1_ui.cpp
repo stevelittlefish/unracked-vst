@@ -23,6 +23,7 @@
 #include "font_bold_ttf.h"
 #include "font_regular_ttf.h"
 #include "mb_hint.h"
+#include "mb_screw.h"
 #include "mb_menu.h"
 
 #include <math.h>
@@ -192,15 +193,11 @@ protected:
         fillPaint(linearGradient(0, 0, 0, M1_PANEL_H, Color(240, 240, 238), Color(226, 226, 224)));
         fill();
 
-        // Mounting holes.
+        // Mounting screws.
         const float holes[4][2] = { { 21.24f, 8.49f }, { 208.22f, 8.49f },
                                     { 21.24f, 355.33f }, { 208.22f, 355.33f } };
-        for (int i = 0; i < 4; ++i) {
-            beginPath();
-            circle(holes[i][0], holes[i][1], 3.4f);
-            fillColor(Color(20, 20, 20));
-            fill();
-        }
+        for (int i = 0; i < 4; ++i)
+            mb_screw_draw(this, holes[i][0], holes[i][1], 3.4f, mb_screw_angles[i]);
 
         // Patterned band under the title.
         beginPath();

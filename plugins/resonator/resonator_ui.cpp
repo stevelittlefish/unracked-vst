@@ -17,6 +17,7 @@
 #include "font_bold_ttf.h"
 #include "font_regular_ttf.h"
 #include "mb_hint.h"
+#include "mb_screw.h"
 #include "mb_menu.h"
 #include "mb_tuning.h"
 
@@ -220,12 +221,8 @@ protected:
 
         const float holes[4][2] = { { 21.30f, 8.41f }, { 179.46f, 8.41f },
                                     { 21.30f, 354.98f }, { 179.46f, 354.98f } };
-        for (int i = 0; i < 4; ++i) {
-            beginPath();
-            circle(holes[i][0], holes[i][1], 3.4f);
-            fillColor(Color(20, 20, 20));
-            fill();
-        }
+        for (int i = 0; i < 4; ++i)
+            mb_screw_draw(this, holes[i][0], holes[i][1], 3.4f, mb_screw_angles[i]);
 
         beginPath();
         rect(0, 21.5f, RS_PANEL_W, 8.0f);
