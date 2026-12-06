@@ -689,9 +689,14 @@ private:
                                            host_tmp, host_tmp_cap);
         // Several voices can sum past full scale, and the resonators can
         // ring hard: clip what the host gets, as a safety.
+        // Decaying resonators reach subnormal numbers: flush them, as
+        // the hardware's 16-bit DAC would.
         for (int c = 0; c < 2; ++c)
-            for (int k = 0; k < n; ++k)
+            for (int k = 0; k < n; ++k) {
                 CONSTRAIN(host_tmp[c][k], -1.0f, 1.0f);
+                if (fabsf(host_tmp[c][k]) < 1e-20f)
+                    host_tmp[c][k] = 0.0f;
+            }
         mb_fifo_push(&out_fifo, host_tmp, n);
     }
 

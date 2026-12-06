@@ -46,6 +46,12 @@
 - [ ] Physical Synth: confirm the CV scaling (0.1424 of the range per volt, from the V/Oct calibration) and the Strength scaling (0.1 per volt) against the hardware
 - [ ] Physical Synth polyphony: gain staging, stealing with a fade, sustain; maybe feed the audio input to every voice (a chord of resonators) as an option
 
+## Resonator (Rings)
+
+- [x] **Resonator** (Rings) v1: DSP at 48 kHz, all six models, polyphony 1–4, the string synth easter egg, panel from the hardware drawing with its LEDs, MIDI as V/oct and strum, the IN jack with an Auto mode, every CV jack as a voltage
+- [ ] Resonator: review and test (user): by ear in Reaper as an effect and as an instrument, the Auto input, MIDI chords, save/reload; the points marked "to check" in docs/resonator.md
+- [ ] Resonator: confirm the CV scaling and what the hardware's ODD jack carries alone
+
 ## Releases
 
 - [x] CI builds, tests and packages Linux, Windows and macOS; a `v*` tag publishes a GitHub Release (docs/releasing.md)
@@ -62,5 +68,4 @@
 - [ ] Granular 1: Load/Save button (the hardware's four sample-memory slots; tie in with saving the buffer in the plugin state)
 - [ ] Granular 1: freeze gate, trigger and CV jacks as voltage parameters, as Granular 2
 - [ ] Granular 1: Monsoon mode, after v1
-- [ ] **Resonator** (Rings)
 - [ ] Optional helper modulation module (toggled on/off) to feed the CV inputs; idea: a "mini Tides", one channel per modulation input (low priority)

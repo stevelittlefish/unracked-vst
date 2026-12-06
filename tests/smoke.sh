@@ -22,6 +22,8 @@ cases=(
   "macro2|--note 60"
   "physical|--note 60 --input silence"
   "physical|--input noise"
+  "resonator|--input sine:220"
+  "resonator|--note 60 --input silence"
 )
 
 for c in "${cases[@]}"; do
