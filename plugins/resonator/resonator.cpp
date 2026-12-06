@@ -419,6 +419,12 @@ private:
         transpose_q = (float)(int)(transpose + hysteresis + 0.5f);
         ps->tonic = 12.0f + transpose_q;
         ps->note = values[RS_VOCT_CV] * 12.0f + (float)key + bend - 42.0f;
+        // Keep the pitch (tonic + note + FM) within C-1..C9: Rings looks
+        // it up in a table of +-128 semitones around A4 without a bounds
+        // check, and the jacks, MIDI and FM together can go past it
+        // (clap-validator's parameter bounds test hung on Windows).
+        const float base = ps->tonic + ps->fm;
+        CONSTRAIN(ps->note, 0.0f - base, 120.0f - base);
 
         // The chord, with its own hysteresis, read without the CV's
         // low-pass (cv_scaler.cc).

@@ -55,7 +55,10 @@ is kept.
 - V/Oct always counts as patched (MIDI sets the pitch), so Frequency is
   always quantized to semitones: noon is the MIDI note, ±30 semitones
   around it. The hardware's unquantized Frequency (V/Oct unplugged) is
-  not reachable. Pitch bend is ±2 semitones.
+  not reachable. Pitch bend is ±2 semitones. The total pitch (Frequency,
+  V/Oct, MIDI, FM) is kept within C-1..C9: Rings reads it from a table
+  without a bounds check, and the plugin can reach further than the
+  hardware's jacks (an out-of-range read hung clap-validator on Windows).
 - Note-offs do nothing: Rings has no gate; strings ring until damped.
 
 ## Polyphony, models and the easter egg
