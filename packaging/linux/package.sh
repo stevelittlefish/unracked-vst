@@ -5,6 +5,7 @@
 # -> OUT_DIR/Unracked-VERSION-Linux-x86_64.tar.gz
 
 set -euo pipefail
+[ -n "${CI:-}" ] && set -x
 version="$1"; build="$2"; out="$3"
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"

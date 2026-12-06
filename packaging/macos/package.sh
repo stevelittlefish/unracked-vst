@@ -12,6 +12,7 @@
 # quarantined, so the plugins then load without further prompts.
 
 set -euo pipefail
+[ -n "${CI:-}" ] && set -x
 version="$1"; build="$2"; out="$3"
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"

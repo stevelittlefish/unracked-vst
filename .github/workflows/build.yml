@@ -23,7 +23,7 @@ jobs:
     # The oldest supported runner: its glibc (2.35) is the floor for users.
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Version
         run: ci/version.sh >> "$GITHUB_ENV"
       - name: Dependencies
@@ -35,24 +35,24 @@ jobs:
       - name: Build
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUNRACKED_VERSION="$VERSION"
-          cmake --build build -j"$(nproc)"
+          ci/run.sh cmake --build build -j"$(nproc)"
       - name: Test
         run: |
-          ctest --test-dir build --output-on-failure
-          tests/smoke.sh build
+          ci/run.sh ctest --test-dir build --output-on-failure
+          ci/run.sh tests/smoke.sh build
       - name: Validate
         run: |
           export PATH="$(ci/fetch_validators.sh linux "$RUNNER_TEMP/tools"):$PATH"
-          xvfb-run -a ./validate.sh
+          ci/run.sh xvfb-run -a ./validate.sh
       - name: Package
-        run: packaging/linux/package.sh "$VERSION" build dist
-      - uses: actions/upload-artifact@v4
+        run: ci/run.sh packaging/linux/package.sh "$VERSION" build dist
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: logs-linux
           path: build/validate
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: Unracked-linux
           path: dist/*
@@ -64,7 +64,7 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -86,24 +86,24 @@ jobs:
       - name: Build
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DUNRACKED_VERSION="$VERSION"
-          cmake --build build
+          ci/run.sh cmake --build build
       - name: Test
         run: |
-          ctest --test-dir build --output-on-failure
-          tests/smoke.sh build
+          ci/run.sh ctest --test-dir build --output-on-failure
+          ci/run.sh tests/smoke.sh build
       - name: Validate
         run: |
           export PATH="$(ci/fetch_validators.sh windows "$RUNNER_TEMP/tools"):$PATH"
-          ./validate.sh
+          ci/run.sh ./validate.sh
       - name: Package
-        run: packaging/windows/package.sh "$VERSION" build dist
-      - uses: actions/upload-artifact@v4
+        run: ci/run.sh packaging/windows/package.sh "$VERSION" build dist
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: logs-windows
           path: build/validate
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: Unracked-windows
           path: dist/*
@@ -111,31 +111,31 @@ jobs:
   macos:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Version
         run: ci/version.sh >> "$GITHUB_ENV"
       - name: Build
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUNRACKED_VERSION="$VERSION" \
             -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
-          cmake --build build -j"$(sysctl -n hw.ncpu)"
+          ci/run.sh cmake --build build -j"$(sysctl -n hw.ncpu)"
       - name: Test
         run: |
-          ctest --test-dir build --output-on-failure
-          tests/smoke.sh build
+          ci/run.sh ctest --test-dir build --output-on-failure
+          ci/run.sh tests/smoke.sh build
       - name: Validate
         run: |
           export PATH="$(ci/fetch_validators.sh macos "$RUNNER_TEMP/tools"):$PATH"
-          ./validate.sh
+          ci/run.sh ./validate.sh
       - name: Package
-        run: packaging/macos/package.sh "$VERSION" build dist
-      - uses: actions/upload-artifact@v4
+        run: ci/run.sh packaging/macos/package.sh "$VERSION" build dist
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: logs-macos
           path: build/validate
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: Unracked-macos
           path: dist/*
@@ -147,8 +147,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
         with:
           pattern: Unracked-*
           path: dist
