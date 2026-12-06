@@ -30,6 +30,7 @@ sed 's/$/\r/' "$root/LICENSE" > "$dir/LICENSE.txt"
 (cd "$stage" && zip -qr "$out/$name.zip" "$name")
 echo "$out/$name.zip"
 
-"$iscc" /Q "/DVersion=$version" "/DStageDir=$(cygpath -w "$dir")" \
+# MSYS2 would rewrite ISCC's /switches as paths; pass them through as is.
+MSYS2_ARG_CONV_EXCL='*' "$iscc" /Q "/DVersion=$version" "/DStageDir=$(cygpath -w "$dir")" \
   "/DOutputDir=$(cygpath -w "$out")" "$(cygpath -w "$here/unracked.iss")"
 echo "$out/$name-Setup.exe"
