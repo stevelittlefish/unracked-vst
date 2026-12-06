@@ -113,8 +113,8 @@ our own drawing; the module's paisley artwork is left out.
 
 ## Open questions for the user
 
-1. Coarse ±4 octaves and Fine ±1 semitone around the MIDI note: right
-   ranges?
+1. Decided: Coarse ±4 octaves and Fine ±1 semitone around the MIDI
+   note (user, 2026-12-06).
 2. Decided: Env VCA on by default, MIDI Gate off (user, 2026-12-05).
 3. Decided: Range is dropped (MIDI always sets the pitch), as on Macro 2.
 4. Checked (2026-12-06): FM 6 st/V from the firmware with the 10 V
@@ -122,6 +122,8 @@ our own drawing; the module's paisley artwork is left out.
    408.5 codes per volt); Timbre and Color 0.2 per volt from the
    manual (0 V to +5 V spans the knob), not the 0.1 first assumed. The
    Timbre and Color hints were checked against the manual too.
-5. The display is green; the module's colour is to confirm (the manual
-   doesn't say).
-6. The strip's choice (Voices, Attack, Decay, Env VCA): the right ones?
+5. Decided: the display stays green (user, 2026-12-06). It draws the
+   module's 14-segment characters from the firmware's table by default;
+   the settings cog switches to plain text.
+6. Decided: the strip shows Voices, Attack, Decay and Env VCA (user,
+   2026-12-06).

@@ -207,6 +207,22 @@ protected:
         case M1_FM_CV:     jack(p, "FM CV", "fm_cv");         break;
         case M1_TIMBRE_CV: jack(p, "Timbre CV", "timbre_cv"); break;
         case M1_COLOR_CV:  jack(p, "Color CV", "color_cv");   break;
+        case M1_DISPLAY_STYLE: {
+            // Panel only: saved with the project, not automated.
+            p.name = "Display"; p.symbol = "display_style";
+            p.hints = kParameterIsInteger | kParameterIsHidden;
+            p.ranges.min = 0.0f;
+            p.ranges.max = 1.0f;
+            p.ranges.def = M1_DISPLAY_SEGMENTS;
+            static ParameterEnumerationValue v[2] = {
+                { 0.0f, "Segments" }, { 1.0f, "Text" },
+            };
+            p.enumValues.count = 2;
+            p.enumValues.restrictedMode = true;
+            p.enumValues.values = v;
+            p.enumValues.deleteLater = false;
+            break;
+        }
         }
     }
 

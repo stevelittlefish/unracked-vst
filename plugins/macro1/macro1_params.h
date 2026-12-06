@@ -45,6 +45,7 @@ enum m1_param {
     M1_FM_CV,
     M1_TIMBRE_CV,
     M1_COLOR_CV,
+    M1_DISPLAY_STYLE,   // hidden: the panel's display (m1_display_style)
     M1_PARAM_COUNT
 };
 
@@ -53,6 +54,10 @@ static const float M1_CV_MAX = 5.0f;
 // The trigger input reads high above this, low again below a third of it.
 static const float M1_GATE_THRESHOLD = 1.0f;
 
+// The display: the module's 14-segment characters (default), or plain
+// text in a font. Chosen with the settings cog.
+enum m1_display_style { M1_DISPLAY_SEGMENTS, M1_DISPLAY_TEXT };
+
 static inline bool m1_is_jack(int param)
 {
     return param >= M1_TRIG_CV && param <= M1_COLOR_CV;
@@ -60,6 +65,19 @@ static inline bool m1_is_jack(int param)
 
 static const int M1_SHAPE_COUNT = 47;
 static const int M1_MAX_VOICES = 8;
+
+// The shapes as the module's display spells them (settings.cc
+// algo_values), with its own glyphs (0x80 and up) for waveforms: used
+// by the segment display, whose character table has them.
+static const char* const m1_shape_segments[] = {
+    "CSAW", "^\x88\x8D_", "\x88\x8A\x8C\x8D", "FOLD", "\x8E\x8E\x8E\x8E",
+    "SUB\x8C", "SUB\x88", "SYN\x8C", "SYN\x88", "\x88\x88x3", "\x8C_x3",
+    "/\\x3", "SIx3", "RING", "\x88\x89\x88\x89", "\x88\x88\x8E\x8E", "TOY*",
+    "ZLPF", "ZPKF", "ZBPF", "ZHPF", "VOSM", "VOWL", "VFOF", "HARM", "FM  ",
+    "FBFM", "WTFM", "PLUK", "BOWD", "BLOW", "FLUT", "BELL", "DRUM", "KICK",
+    "CYMB", "SNAR", "WTBL", "WMAP", "WLIN", "WTx4", "NOIS", "TWNQ", "CLKN",
+    "CLOU", "PRTC", "QPSK",
+};
 
 // The shapes, by index: the display's four letters (spelt in plain
 // ASCII where the module uses its own waveform glyphs) and a name.

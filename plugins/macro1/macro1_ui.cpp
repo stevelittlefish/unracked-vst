@@ -25,6 +25,8 @@
 #include "mb_hint.h"
 #include "mb_screw.h"
 #include "mb_menu.h"
+#include "mb_cog.h"
+#include "braids/resources.h"     // chr_characters, the display's segments
 
 #include <math.h>
 #include <chrono>
@@ -116,7 +118,7 @@ static const Color M1_INK(35, 31, 32);
 // Knob travel: 300 degrees, centred on 12 o'clock.
 static const float M1_KNOB_ANGLE = 150.0f * (float)M_PI / 180.0f;
 
-enum m1_menu_tag { M1_MENU_PARAM, M1_MENU_SETTINGS, M1_MENU_PAGES };
+enum m1_menu_tag { M1_MENU_PARAM, M1_MENU_SETTINGS, M1_MENU_PAGES, M1_MENU_COG };
 
 // Menus longer than this are split into pages.
 static const int M1_PAGE = 24;
@@ -180,6 +182,7 @@ protected:
         draw_markings();
         for (int i = 0; i < M1_CONTROL_COUNT; ++i)
             draw_control(&m1_controls[i]);
+        mb_cog_draw(this, M1_COG_X, M1_COG_Y, M1_COG_R, cog_hover, Color(240, 240, 238));
         draw_hint();
         restore();
         if (font >= 0)
@@ -543,6 +546,15 @@ protected:
             stroke();
         }
 
+        if ((int)values[M1_DISPLAY_STYLE] == M1_DISPLAY_TEXT)
+            draw_display_text();
+        else
+            draw_display_segments();
+    }
+
+    // The display as text in a font, one character per cell.
+    void draw_display_text()
+    {
         char txt[32];
         display_text(txt, sizeof(txt));
 
@@ -587,6 +599,128 @@ protected:
             }
         }
         fontFaceId(font);
+    }
+
+    // The display as the module's: four 14-segment characters, lit from
+    // the firmware's own character table (resources.cc chr_characters),
+    // unlit segments faintly visible.
+    void draw_display_segments()
+    {
+        char txt[8];
+        segment_text(txt);
+        const float cell_w = 29.0f, cell_h = 38.0f;
+        const float x0 = (M1_DISP_X0 + M1_DISP_X1) * 0.5f - cell_w * 2.0f;
+        const float yc = (M1_DISP_Y0 + M1_DISP_Y1) * 0.5f;
+        for (int i = 0; i < 4; ++i) {
+            const uint16_t bits = braids::chr_characters[(uint8_t)txt[i]];
+            const float cx = x0 + cell_w * (i + 0.5f);
+            draw_segments(cx - cell_w * 0.36f, yc - cell_h * 0.42f, cell_w * 0.72f, cell_h * 0.84f, bits);
+        }
+    }
+
+    // One character. The bit of each segment in chr_characters, found
+    // from characters of known shape ('-', '0', 'A', 'L', 'J', 'K', '/',
+    // '\\', 'I', '<', '>'): bits 0 and 1 are unused.
+    void draw_segments(float x, float y, float w, float h, uint16_t bits)
+    {
+        // Ends of each segment in the cell (0..1), then its bit.
+        struct seg { float x0, y0, x1, y1; int bit; bool diag; };
+        const float l = 0.0f, r = 1.0f, c = 0.5f, t = 0.0f, m = 0.5f, b = 1.0f;
+        static const seg segs[14] = {
+            { l, t, r, t, 15, false },  // top
+            { r, t, r, m, 14, false },  // upper right
+            { r, m, r, b, 13, false },  // lower right
+            { l, b, r, b, 12, false },  // bottom
+            { l, m, l, b, 11, false },  // lower left
+            { l, t, l, m, 10, false },  // upper left
+            { l, m, c, m, 2, false },   // middle, left half
+            { c, m, r, m, 6, false },   // middle, right half
+            { c, t, c, m, 8, false },   // centre, upper
+            { c, m, c, b, 4, false },   // centre, lower
+            { l, t, c, m, 9, true },    // diagonal, upper left
+            { r, t, c, m, 7, true },    // diagonal, upper right
+            { c, m, l, b, 3, true },    // diagonal, lower left
+            { c, m, r, b, 5, true },    // diagonal, lower right
+        };
+        const Color lit(120, 236, 120);
+        const Color glow(120, 236, 120, 0.28f);
+        const Color off(44, 42, 43);
+        const float thick = w * 0.13f;
+        const float slant = w * 0.12f;      // the italic lean of LED displays
+        for (int pass = 0; pass < 3; ++pass) {
+            for (int i = 0; i < 14; ++i) {
+                const seg& sg = segs[i];
+                const bool on = (bits >> sg.bit) & 1;
+                if ((pass == 0) == on)      // pass 0: unlit; 1: glow; 2: lit
+                    continue;
+                // Endpoints in panel points, leaning right towards the top.
+                float ax = x + sg.x0 * w + (0.5f - sg.y0) * slant, ay = y + sg.y0 * h;
+                float bx = x + sg.x1 * w + (0.5f - sg.y1) * slant, by = y + sg.y1 * h;
+                float dx = bx - ax, dy = by - ay;
+                const float len = sqrtf(dx * dx + dy * dy);
+                dx /= len;
+                dy /= len;
+                // Gaps at the joints; the diagonals keep clear of the bars.
+                const float gap = sg.diag ? thick * 1.1f : thick * 0.18f;
+                ax += dx * gap; ay += dy * gap;
+                bx -= dx * gap; by -= dy * gap;
+                const float nx = -dy * thick * 0.5f, ny = dx * thick * 0.5f;
+                const float tip = sg.diag ? thick * 0.25f : thick * 0.5f;
+                beginPath();
+                moveTo(ax, ay);
+                lineTo(ax + dx * tip + nx, ay + dy * tip + ny);
+                lineTo(bx - dx * tip + nx, by - dy * tip + ny);
+                lineTo(bx, by);
+                lineTo(bx - dx * tip - nx, by - dy * tip - ny);
+                lineTo(ax + dx * tip - nx, ay + dy * tip - ny);
+                closePath();
+                if (pass == 0) {
+                    fillColor(off);
+                    fill();
+                } else if (pass == 1) {
+                    strokeColor(glow);
+                    strokeWidth(thick * 1.4f);
+                    lineJoin(ROUND);
+                    stroke();
+                } else {
+                    fillColor(lit);
+                    fill();
+                }
+            }
+        }
+    }
+
+    // What the segment display shows, in the firmware's character codes:
+    // shape names as the module spells them, with its waveform glyphs;
+    // the envelope arrow as its glyph (0x8F). Always four characters.
+    void segment_text(char out[8]) const
+    {
+        const m1_setting* st = &m1_settings[disp_setting];
+        if (disp_mode == M1_DISP_EDIT && st->param == M1_SHAPE) {
+            const int v = values[M1_META] > 0.5f ? active_shape() : setting_value(st);
+            snprintf(out, 8, "%s", m1_shape_segments[v]);
+        } else {
+            char txt[32];
+            display_text(txt, sizeof(txt));
+            int n = 0;
+            for (const unsigned char* p = (const unsigned char*)txt; *p && n < 4;) {
+                if (p[0] == 0xE2 && p[1] == 0x86 && p[2] == 0x97) {     // the arrow
+                    out[n++] = (char)0x8F;
+                    p += 3;
+                } else if (*p >= 0x80) {
+                    out[n++] = '?';
+                    ++p;
+                    while ((*p & 0xC0) == 0x80)
+                        ++p;
+                } else {
+                    out[n++] = (char)*p++;
+                }
+            }
+            out[n] = 0;
+        }
+        for (int n = (int)strlen(out); n < 4; ++n)
+            out[n] = ' ';
+        out[4] = 0;
     }
 
     // What the display shows (ui.cc RefreshDisplay): in edit mode the
@@ -928,6 +1062,14 @@ protected:
             return true;
         }
 
+        // The settings cog: either button opens its menu.
+        if (ev.press && (ev.button == kMouseButtonLeft || ev.button == kMouseButtonRight)
+            && mb_cog_hit(M1_COG_X, M1_COG_Y, M1_COG_R, px, py)) {
+            open_cog_menu(px, py);
+            repaint();
+            return true;
+        }
+
         if (ev.button == kMouseButtonRight && ev.press) {
             const m1_control* c = hit(px, py);
             if (c && open_menu(c, px, py)) {
@@ -1031,8 +1173,10 @@ protected:
         }
 
         const m1_control* h = hit(px, py);
-        if (h != hovered) {
+        const bool cog = mb_cog_hit(M1_COG_X, M1_COG_Y, M1_COG_R, px, py);
+        if (h != hovered || cog != cog_hover) {
             hovered = h;
+            cog_hover = cog;
             repaint();
         }
         return false;
@@ -1248,10 +1392,30 @@ protected:
         mb_menu_add(&menu, NULL, 0.0f);
     }
 
+    // The settings cog, under the title strip at the right edge, as on
+    // the other modules: plugin-only options.
+    static constexpr float M1_COG_X = 221.5f;
+    static constexpr float M1_COG_Y = 37.0f;
+    static constexpr float M1_COG_R = 4.2f;
+
+    void open_cog_menu(float px, float py)
+    {
+        mb_menu_clear(&menu, M1_MENU_COG);
+        mb_menu_add(&menu, "Display: segments, as the module", (float)M1_DISPLAY_SEGMENTS);
+        mb_menu_add(&menu, "Display: plain text", (float)M1_DISPLAY_TEXT);
+        menu.checked = (int)values[M1_DISPLAY_STYLE] == M1_DISPLAY_TEXT ? 1 : 0;
+        fontFaceId(font);
+        mb_menu_open(&menu, this, px, py, M1_PANEL_W, M1_PANEL_H, 5.6f);
+        hovered = NULL;
+        cog_hover = false;
+    }
+
     void menu_chosen(int i, float px, float py)
     {
         const float v = menu.values[i];
-        if (menu.tag == M1_MENU_SETTINGS) {
+        if (menu.tag == M1_MENU_COG) {
+            tap_param(M1_DISPLAY_STYLE, v);
+        } else if (menu.tag == M1_MENU_SETTINGS) {
             // Jump to that setting, showing its value, as after a click
             // in the hardware's menu.
             disp_setting = (int)v;
@@ -1306,6 +1470,7 @@ private:
     NanoImage logo;
 
     const m1_control* hovered = NULL;
+    bool cog_hover = false;
     const m1_control* pressed = NULL;
     const m1_control* dragging = NULL;
     float drag_y = 0.0f;
