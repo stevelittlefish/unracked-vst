@@ -1,4 +1,4 @@
-# Mutabubble documentation
+# Unracked documentation
 
 In-depth documentation. Short, always-current summaries live in the root
 [README.md](../README.md), [AGENTS.md](../AGENTS.md) and [TODO.md](../TODO.md);

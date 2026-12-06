@@ -42,24 +42,24 @@ way without editing the source.
 ## Patches
 
 - **DPF: `DPF_VST3_NO_MIDI_CC_PARAMETERS`** (`distrho/src/DistrhoPluginVST.hpp`,
-  `distrho/src/DistrhoPluginVST3.cpp`, marked `MUTABUBBLE PATCH`). A VST3
+  `distrho/src/DistrhoPluginVST3.cpp`, marked `UNRACKED PATCH`). A VST3
   plugin with MIDI input gets 16 × 130 MIDI CC parameters from DPF, which
   Reaper lists in front of ours although they are flagged hidden. Defining
   the macro in a plugin's `DistrhoPluginInfo.h` removes them; notes still
   arrive. Re-apply when updating DPF.
 - **DPF: report CLAP latency inside `activate`**
-  (`distrho/src/DistrhoPluginCLAP.cpp`, marked `MUTABUBBLE PATCH`). CLAP
+  (`distrho/src/DistrhoPluginCLAP.cpp`, marked `UNRACKED PATCH`). CLAP
   only allows `clap_host_latency::changed` during `activate`; DPF noticed
   the latency set in a plugin's `activate()` only later and reported it
   from process/main-thread callbacks, failing clap-validator.
 - **Clouds: `Window::Start` resets `done_`** (`clouds/dsp/window.h`,
-  marked `MUTABUBBLE PATCH`). The line was there twice; in 2023 two
+  marked `UNRACKED PATCH`). The line was there twice; in 2023 two
   clean-ups (`fbb53ba`, `0e3756f`) each removed one copy, and merging
   them (`d1d8839`) lost both. Without it no window ever starts, so the
   pitch shifter / time stretcher mode is silent. The shipped firmware has
   the line; we put one back.
 - **Clouds: correlator shift by 32** (`clouds/dsp/correlator.cc`, marked
-  `MUTABUBBLE PATCH`). `x >> (32 - offset_bits)` with `offset_bits == 0`
+  `UNRACKED PATCH`). `x >> (32 - offset_bits)` with `offset_bits == 0`
   shifts by 32: 0 on ARM, undefined in C++ (x86 leaves `x` unchanged,
   which corrupts the stretch mode's correlation search). Guarded to give
   0, as on the hardware.

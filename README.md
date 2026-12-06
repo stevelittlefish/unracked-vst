@@ -1,4 +1,4 @@
-# Mutabubble
+# Unracked
 
 Audio plugins by **Little Fish Audio**, based on Mutable Instruments Eurorack modules, built from
 Émilie Gillet's open-source DSP code. One repo, many plugins.

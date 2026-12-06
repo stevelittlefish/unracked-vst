@@ -827,7 +827,7 @@ public:
         fPlugin.setBufferSize(maxFramesCount, true);
         fPlugin.activate();
        #if DISTRHO_PLUGIN_WANT_LATENCY
-        // MUTABUBBLE PATCH: CLAP only allows latency changes to be reported
+        // UNRACKED PATCH: CLAP only allows latency changes to be reported
         // inside activate; without this DPF reported them later, from
         // process/main-thread callbacks. See docs/upstream.md.
         checkForLatencyChanges(false, true);

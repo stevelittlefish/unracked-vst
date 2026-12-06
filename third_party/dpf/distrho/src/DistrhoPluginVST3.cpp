@@ -3427,7 +3427,7 @@ struct dpf_midi_mapping : v3_midi_mapping_cpp {
         DISTRHO_SAFE_ASSERT_INT_RETURN(cc >= 0 && cc < 130, cc, V3_FALSE);
 
        #ifdef DPF_VST3_NO_MIDI_CC_PARAMETERS
-        // MUTABUBBLE PATCH: no CC parameters to map to.
+        // UNRACKED PATCH: no CC parameters to map to.
         return V3_FALSE;
        #endif
         *id = kVst3InternalParameterMidiCC_start + channel * 130 + cc;

@@ -1,4 +1,4 @@
-# Agent Instructions — Mutabubble
+# Agent Instructions — Unracked
 
 Read this before changing anything. Where this file and anything in
 [docs/](docs/README.md) disagree, **this file wins** (it records the
@@ -11,11 +11,12 @@ check that `git status` shows no `T` (type change) for `CLAUDE.md`.
 
 ## Project in one paragraph
 
-Mutabubble, by Little Fish Audio, is a monorepo of audio plugins based on Mutable Instruments
+Unracked, by Little Fish Audio, is a monorepo of audio plugins based on Mutable Instruments
 Eurorack modules (Émilie Gillet's open-source DSP). Each module becomes
 its own plugin; they share one build, one platform layer and one set of
-UI widgets. Closed source for now, planned to go open source and
-cross-platform later, so write everything as if it will be published.
+UI widgets. Open source on GitHub
+(`stevelittlefish/unracked-vst`); cross-platform later. Everything is
+public: write it that way.
 
 **Linux is first class.** Every plugin must build, load and sound right
 on Linux before anything else. Windows and macOS come later; keep them
@@ -59,7 +60,8 @@ workarounds.
 | Area | Decision | Notes |
 |---|---|---|
 | Brand | Little Fish Audio | Vendor name in plugin metadata and UI; logo in `assets/brand/` |
-| Repo | Monorepo, one folder per plugin under `plugins/` | Shared code in `src/` |
+| Name | Unracked (was Mutabubble) | User, 2026-12-06: hints at Eurorack modules out of the rack; never "Mutable" or module names in our names (their trademark). Say "based on Mutable Instruments modules" in descriptions |
+| Repo | Monorepo, one folder per plugin under `plugins/`; `origin` is `git@github.com:stevelittlefish/unracked-vst.git` | Shared code in `src/`. Old self-hosted remote kept as `seaslug` |
 | Language | C++, C-like style | Upstream MI code kept in its own style |
 | Build | CMake, wrapped by `build_all.sh` | User shouldn't need to think about it; keep CMakeLists flat. Installs (symlinks into `~/.vst3`, `~/.clap`) only with `--install` (user, 2026-12-06) |
 | Platforms | Linux first; Windows/macOS later | |
@@ -87,7 +89,7 @@ workarounds.
 | Macro 2 outputs | One stereo output. Where the OUT and AUX jacks were: a Mix knob (crossfades OUT to AUX) and a Volume knob (attenuator, audio taper, 0 dB max). Stereo is a slider box in the strip: fades from the Mix on both channels to left OUT, right AUX (at full, Mix does nothing). Defaults: OUT only, mono, 0 dB | User, 2026-12-05 |
 | Macro 2 range | The hardware's Range and Fine Tune settings are dropped: always the full range (MIDI sets the pitch). The parameters stay hidden for the order | User, 2026-12-05 |
 | Macro 2 rate | Plaits runs at 47872.34 Hz, the hardware's real rate (its tuning assumes it), blocks of 12, resampled to the host | 2026-12-05 |
-| Licence | Closed for now, open source planned | Upstream MI code is MIT (check each module) |
+| Licence | Open source (user, 2026-12-06); licence for our own code not yet chosen | Upstream MI code is MIT (check each module); DPF is ISC |
 
 ## Reference projects
 

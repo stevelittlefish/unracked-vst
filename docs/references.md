@@ -1,6 +1,6 @@
 # References
 
-Material the user has pointed to for how Mutabubble should sound or
+Material the user has pointed to for how Unracked should sound or
 work. Add new ones at the end, with a line on why each one matters.
 
 | Reference | Why it matters |

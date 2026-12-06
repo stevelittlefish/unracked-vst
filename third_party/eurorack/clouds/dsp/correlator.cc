@@ -57,7 +57,7 @@ void Correlator::EvaluateNextCandidate() {
     uint32_t source_bits = source[i];
     uint32_t destination_bits = 0;
     destination_bits |= destination[i] << offset_bits;
-    // MUTABUBBLE PATCH: a shift by 32 is 0 on ARM, undefined in C++
+    // UNRACKED PATCH: a shift by 32 is 0 on ARM, undefined in C++
     // (docs/upstream.md).
     if (offset_bits) {
       destination_bits |= destination[i + 1] >> (32 - offset_bits);
