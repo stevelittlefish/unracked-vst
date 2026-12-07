@@ -130,6 +130,7 @@ static void shot_send(Display* d, const shot_click& c)
         b.xbutton.x = wx;
         b.xbutton.y = wy;
         b.xbutton.button = c.button;
+        b.xbutton.time = (Time)now_ms();   // real times, as a server sends
         b.xbutton.same_screen = True;
         XSendEvent(d, w, True, press ? ButtonPressMask : ButtonReleaseMask, &b);
     }

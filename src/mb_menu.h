@@ -25,6 +25,8 @@ struct mb_menu {
     int hover;
     float x, y, w;                    // top-left and width
     float font_size;
+    unsigned press_ms;                // time of the last press while closed
+    unsigned opened_ms;               // time of the press that opened it
 };
 
 static const float MB_MENU_ROW = 1.7f;       // row height, in font sizes
@@ -32,7 +34,9 @@ static const float MB_MENU_SEP = 0.7f;       // separator height, in font sizes
 
 static inline void mb_menu_clear(mb_menu* m, int tag)
 {
+    const unsigned press_ms = m->press_ms;
     memset(m, 0, sizeof(*m));
+    m->press_ms = press_ms;
     m->checked = -1;
     m->hover = -1;
     m->tag = tag;
@@ -83,6 +87,27 @@ static inline void mb_menu_open(mb_menu* m, DGL::NanoVG* vg, float x, float y,
     if (m->y < 0.0f) m->y = 0.0f;
     m->hover = -1;
     m->open = true;
+    m->opened_ms = m->press_ms;
+}
+
+// Call first thing in the panel's onMouse, with every event: notes the
+// time of each press while the menu is closed, so a menu knows which
+// press opened it.
+static inline void mb_menu_note_event(mb_menu* m, bool press, unsigned time_ms)
+{
+    if (press && !m->open)
+        m->press_ms = time_ms;
+}
+
+// True for a press that comes too soon after the one that opened the menu
+// to be a real click: drop it and keep the menu open. In Reaper on macOS
+// menus closed as soon as they opened and chose the item under the mouse,
+// as if a second press came with the right-click that opened them (cause
+// not pinned down; this guards against it whatever sends it).
+// Hosts without timestamps (always 0) are never filtered.
+static inline bool mb_menu_too_soon(const mb_menu* m, unsigned time_ms)
+{
+    return time_ms != 0 && time_ms - m->opened_ms < 250u;
 }
 
 // The item at (px, py), or -1 (separators and outside).

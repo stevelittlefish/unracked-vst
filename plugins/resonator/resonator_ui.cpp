@@ -924,6 +924,7 @@ protected:
 
     bool onMouse(const MouseEvent& ev) override
     {
+        mb_menu_note_event(&menu, ev.press, ev.time);
         const float s = getWidth() / RS_PANEL_W;
         const float px = ev.pos.getX() / s, py = ev.pos.getY() / s;
         if (!menu.open && mb_screws_mouse(&screws, ev.press, ev.button == kMouseButtonLeft, px, py)) {
@@ -932,6 +933,8 @@ protected:
         }
 
         if (menu.open) {
+            if (ev.press && mb_menu_too_soon(&menu, ev.time))
+                return true;
             if (ev.press) {
                 const int i = mb_menu_item_at(&menu, px, py);
                 if (i >= 0 && menu.tag == 1) {
