@@ -160,6 +160,11 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           flags=()
           case "$version" in *-*) flags+=(--prerelease) ;; esac
+          # This version's changes (packaging/changes/X.Y.Z.md), if written,
+          # above the install instructions.
+          notes="$RUNNER_TEMP/notes.md"
+          changes="packaging/changes/${version%%-*}.md"
+          { [ -f "$changes" ] && cat "$changes"; cat packaging/release_notes.md; } > "$notes"
           gh release create "$GITHUB_REF_NAME" dist/* \
             --verify-tag --title "Unracked $version" \
-            --notes-file packaging/release_notes.md --generate-notes "${flags[@]}"
+            --notes-file "$notes" --generate-notes "${flags[@]}"

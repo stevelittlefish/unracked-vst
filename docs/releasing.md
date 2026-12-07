@@ -7,6 +7,10 @@ run's page (Artifacts) for testing before a release.
 
 ## Making a release
 
+First write `packaging/changes/X.Y.Z.md`: what changed for users, in a
+few bullets, committed before the tag. The release puts it above the
+install instructions. Then:
+
 ```sh
 git tag v0.2.0
 git push origin v0.2.0
