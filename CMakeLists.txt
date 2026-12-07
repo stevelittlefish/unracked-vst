@@ -9,7 +9,7 @@ endif()
 
 # The release version. CI sets it from the git tag (v1.2.3 -> 1.2.3);
 # plugins report it to hosts through MB_VERSION_*.
-set(UNRACKED_VERSION "1.0.1" CACHE STRING "Release version, MAJOR.MINOR.PATCH")
+set(UNRACKED_VERSION "1.0.2" CACHE STRING "Release version, MAJOR.MINOR.PATCH")
 if(NOT UNRACKED_VERSION MATCHES "^([0-9]+)\\.([0-9]+)\\.([0-9]+)$")
   message(FATAL_ERROR "UNRACKED_VERSION must be MAJOR.MINOR.PATCH, got '${UNRACKED_VERSION}'")
 endif()
