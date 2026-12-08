@@ -10,20 +10,19 @@ Linux is first class. Windows and macOS are built and packaged by CI
 (see [docs/releasing.md](docs/releasing.md)). No AAX: Pro Tools can
 suck a dick.
 
-## Status
-
-Granular 2 (Beads), Granular 1 (Clouds), Macro 1 (Braids), Macro 2 (Plaits), Physical Synth (Elements) and Resonator (Rings) build as VST3 and CLAP with their own panels. Granular 2 works in Reaper on Linux; Granular 1, the Macros, Physical Synth and Resonator are new and not yet tried in Reaper. See [TODO.md](TODO.md) for the plan.
-
 ## Plugins
 
-| Plugin | Module | Status |
+| Plugin | Based on | What it is |
 |---|---|---|
-| Granular 2 | Beads (granular texture synthesizer) | Working: DSP, panel |
-| Granular 1 | Clouds (granular texture processor) | v1: DSP, panel; Monsoon mode later |
-| Macro 1 | Braids (macro oscillator), instrument | v1: all 47 shapes, every menu setting, panel, MIDI; polyphony (1–8 voices) to be refined |
-| Macro 2 | Plaits (macro oscillator), instrument | v1: all 24 models, panel, MIDI; polyphony (1–8 voices) to be refined |
-| Physical Synth | Elements (modal synthesis voice), instrument with audio input | v1: all three resonator models and the Ominous Voice, panel, MIDI, audio input; polyphony (1–8 voices) to be refined |
-| Resonator | Rings (resonator), effect with MIDI | v1: all six models, polyphony, the string synth, panel, MIDI strum, audio in with an Auto mode |
+| Granular 2 | Beads | Granular texture synthesizer: granular, delay and oscillator modes; tempo sync |
+| Granular 1 | Clouds | Granular texture processor: granular, stretch, looping delay and spectral modes; load and save the buffer |
+| Macro 1 | Braids | Macro oscillator, instrument: all 47 shapes and every menu setting; 1–8 voices |
+| Macro 2 | Plaits | Macro oscillator, instrument: all 24 models; 1–8 voices |
+| Physical Synth | Elements | Modal synthesis voice, instrument with audio input: all three resonator models and the Ominous Voice; 1–8 voices |
+| Resonator | Rings | Resonator, effect with MIDI: all six models, polyphony, the string synth; MIDI strum |
+
+All build as VST3 and CLAP for Linux, Windows and macOS, with panels laid
+out like the hardware.
 
 ## Building
 
