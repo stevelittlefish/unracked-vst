@@ -64,7 +64,7 @@ workarounds.
 
 | Area | Decision | Notes |
 |---|---|---|
-| Brand | Little Fish Audio | Vendor name in plugin metadata and UI; logo in `assets/brand/`. Website https://www.littlefishaudio.co.uk/ (live 2026-12-08): plugin homepage URL, README, installer texts |
+| Brand | Little Fish Audio | Vendor name in plugin metadata and UI; logo in `assets/brand/`. Website https://www.littlefishaudio.co.uk/ (live 2026-12-08); link to the Unracked page, https://www.littlefishaudio.co.uk/unracked, from the plugin homepage URL, README and installer texts (the Windows installer's publisher URL is the main site) |
 | Name | Unracked (was Mutabubble) | User, 2026-12-06: hints at Eurorack modules out of the rack; never "Mutable" or module names in our names (their trademark). Say "based on Mutable Instruments modules" in descriptions |
 | Repo | Monorepo, one folder per plugin under `plugins/`; `origin` is `git@github.com:stevelittlefish/unracked-vst.git` | Shared code in `src/`. Old self-hosted remote kept as `seaslug` |
 | Language | C++, C-like style | Upstream MI code kept in its own style |

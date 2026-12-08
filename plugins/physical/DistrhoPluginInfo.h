@@ -10,7 +10,7 @@
 #define DISTRHO_PLUGIN_NAME    "Physical Synth"
 #define DISTRHO_PLUGIN_URI     "urn:littlefishaudio:physical"
 #define DISTRHO_PLUGIN_CLAP_ID "audio.littlefish.physical"
-#define DISTRHO_PLUGIN_HOMEPAGE "https://www.littlefishaudio.co.uk/"
+#define DISTRHO_PLUGIN_HOMEPAGE "https://www.littlefishaudio.co.uk/unracked"
 
 #define DISTRHO_PLUGIN_BRAND_ID  LFsh
 #define DISTRHO_PLUGIN_UNIQUE_ID Phys

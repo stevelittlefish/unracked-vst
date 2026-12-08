@@ -21,4 +21,4 @@ Source, issues and licence (GPL-3.0-or-later):
 https://github.com/stevelittlefish/unracked-vst
 
 Website:
-https://www.littlefishaudio.co.uk/
+https://www.littlefishaudio.co.uk/unracked
