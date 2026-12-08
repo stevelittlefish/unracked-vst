@@ -19,6 +19,7 @@
 #include "mb_hint.h"
 #include "mb_screw.h"
 #include "mb_menu.h"
+#include "mb_midi_mode.h"
 #include "mb_tuning.h"
 
 #include <math.h>
@@ -29,6 +30,9 @@ START_NAMESPACE_DISTRHO
 
 static const float RS_PANEL_W = 200.69f;
 static const float RS_PANEL_H = 364.25f;
+
+// The MIDI switches, for the settings menu's MIDI modes.
+static const mb_midi_switches rs_midi = { RS_MIDI_PITCH, { RS_MIDI_STRUM, -1, -1 }, -1, "Strum" };
 static const float RS_UI_SCALE = 2.3f;
 
 enum rs_kind {
@@ -412,9 +416,21 @@ protected:
         mb_menu_add(&menu, oct ? "Hide octave marks (Structure)" : "Show octave marks (Structure)",
                     (float)RS_MARKS_OCTAVE);
         fontFaceId(font);
+        mb_midi_mode_add(&menu, &rs_midi, values, midi_labels);
         mb_menu_open(&menu, this, px, py, RS_PANEL_W, RS_PANEL_H, 5.6f);
         hovered = NULL;
     }
+
+    // A MIDI mode from the settings menu: sets the switches.
+    void set_midi_mode(int mode)
+    {
+        int p[5];
+        float v[5];
+        const int n = mb_midi_mode_values(&rs_midi, mode, p, v);
+        for (int i = 0; i < n; ++i)
+            tap_param(p[i], v[i]);
+    }
+    char midi_labels[MB_MIDI_MODE_COUNT][48];
 
     // Arcs outside Structure's rosette where it sounds in tune for the
     // current model (and polyphony): green in tune, blue octaves away.
@@ -938,7 +954,9 @@ protected:
                 return true;
             if (ev.press) {
                 const int i = mb_menu_item_at(&menu, px, py);
-                if (i >= 0 && menu.tag == 1) {
+                if (i >= 0 && menu.tag == 1 && mb_midi_mode_item(menu.values[i]) >= 0) {
+                    set_midi_mode(mb_midi_mode_item(menu.values[i]));
+                } else if (i >= 0 && menu.tag == 1) {
                     const int p = (int)menu.values[i];
                     tap_param(p, values[p] > 0.5f ? 0.0f : 1.0f);
                 } else if (i >= 0 && menu_param == RS_MODEL && menu.values[i] == RS_MENU_STRING_SYNTH) {

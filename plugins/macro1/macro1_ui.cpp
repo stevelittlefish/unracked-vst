@@ -26,6 +26,7 @@
 #include "mb_screw.h"
 #include "mb_menu.h"
 #include "mb_cog.h"
+#include "mb_midi_mode.h"
 #include "braids/resources.h"     // chr_characters, the display's segments
 
 #include <math.h>
@@ -40,6 +41,10 @@ START_NAMESPACE_DISTRHO
 
 static const float M1_PANEL_W = 229.05f;
 static const float M1_PANEL_H = 363.82f;
+
+// The MIDI switches, for the cog menu's MIDI modes (Off also turns
+// MIDI Gate, the plugin's VCA, off).
+static const mb_midi_switches m1_midi = { M1_MIDI_PITCH, { M1_MIDI_TRIGGER, -1, -1 }, M1_MIDI_GATE, "Trigger" };
 static const float M1_UI_SCALE = 2.3f;      // default pixels per point
 
 enum m1_kind {
@@ -1407,12 +1412,15 @@ protected:
     static constexpr float M1_COG_Y = 37.0f;
     static constexpr float M1_COG_R = 4.2f;
 
+    char midi_labels[MB_MIDI_MODE_COUNT][48];
+
     void open_cog_menu(float px, float py)
     {
         mb_menu_clear(&menu, M1_MENU_COG);
         mb_menu_add(&menu, "Display: segments, as the module", (float)M1_DISPLAY_SEGMENTS);
         mb_menu_add(&menu, "Display: plain text", (float)M1_DISPLAY_TEXT);
         menu.checked = (int)values[M1_DISPLAY_STYLE] == M1_DISPLAY_TEXT ? 1 : 0;
+        mb_midi_mode_add(&menu, &m1_midi, values, midi_labels);
         fontFaceId(font);
         mb_menu_open(&menu, this, px, py, M1_PANEL_W, M1_PANEL_H, 5.6f);
         hovered = NULL;
@@ -1422,7 +1430,13 @@ protected:
     void menu_chosen(int i, float px, float py)
     {
         const float v = menu.values[i];
-        if (menu.tag == M1_MENU_COG) {
+        if (menu.tag == M1_MENU_COG && mb_midi_mode_item(v) >= 0) {
+            int p[5];
+            float pv[5];
+            const int n = mb_midi_mode_values(&m1_midi, mb_midi_mode_item(v), p, pv);
+            for (int k = 0; k < n; ++k)
+                tap_param(p[k], pv[k]);
+        } else if (menu.tag == M1_MENU_COG) {
             tap_param(M1_DISPLAY_STYLE, v);
         } else if (menu.tag == M1_MENU_SETTINGS) {
             // Jump to that setting, showing its value, as after a click

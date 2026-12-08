@@ -20,6 +20,8 @@
 #include "mb_hint.h"
 #include "mb_screw.h"
 #include "mb_menu.h"
+#include "mb_cog.h"
+#include "mb_midi_mode.h"
 
 #include <math.h>
 #include <chrono>
@@ -169,7 +171,14 @@ static const Color M2_RED(222, 30, 72);
 // Knob travel: 300 degrees, centred on 12 o'clock.
 static const float M2_KNOB_ANGLE = 150.0f * (float)M_PI / 180.0f;
 
-enum m2_menu_tag { M2_MENU_PARAM, M2_MENU_MODEL };
+enum m2_menu_tag { M2_MENU_PARAM, M2_MENU_MODEL, M2_MENU_COG };
+
+// The settings cog, under the title strip at the right edge, as on the
+// other modules: plugin-only options (the MIDI modes).
+static const float M2_COG_X = 163.6f;
+static const float M2_COG_Y = 37.0f;
+static const float M2_COG_R = 4.2f;
+static const mb_midi_switches m2_midi = { M2_MIDI_PITCH, { M2_MIDI_TRIGGER, M2_MIDI_LEVEL, -1 }, -1, "Trigger" };
 
 // Menu values that aren't parameter values.
 static const float M2_MENU_NAV = 1000.0f;
@@ -234,6 +243,7 @@ protected:
             fontFaceId(font);
 
         draw_panel();
+        mb_cog_draw(this, M2_COG_X, M2_COG_Y, M2_COG_R, cog_hover, Color(240, 240, 238));
         draw_markings();
         for (int i = 0; i < M2_CONTROL_COUNT; ++i)
             draw_control(&m2_controls[i]);
@@ -970,6 +980,14 @@ protected:
             return true;
         }
 
+        // The settings cog: either button opens its menu.
+        if (ev.press && (ev.button == kMouseButtonLeft || ev.button == kMouseButtonRight)
+            && mb_cog_hit(M2_COG_X, M2_COG_Y, M2_COG_R, px, py)) {
+            open_cog_menu(px, py);
+            repaint();
+            return true;
+        }
+
         if (ev.button == kMouseButtonRight && ev.press) {
             const m2_control* c = hit(px, py);
             if (c && open_menu(c, px, py)) {
@@ -1064,8 +1082,10 @@ protected:
         }
 
         const m2_control* h = hit(px, py);
-        if (h != hovered) {
+        const bool cog = mb_cog_hit(M2_COG_X, M2_COG_Y, M2_COG_R, px, py);
+        if (h != hovered || cog != cog_hover) {
             hovered = h;
+            cog_hover = cog;
             repaint();
         }
         return false;
@@ -1251,10 +1271,32 @@ protected:
         mb_menu_add(&menu, NULL, 0.0f);
     }
 
+    void open_cog_menu(float px, float py)
+    {
+        mb_menu_clear(&menu, M2_MENU_COG);
+        mb_midi_mode_add(&menu, &m2_midi, values, midi_labels);
+        fontFaceId(font);
+        mb_menu_open(&menu, this, px, py, M2_PANEL_W, M2_PANEL_H, 6.5f);
+        hovered = NULL;
+        cog_hover = false;
+    }
+
+    // A MIDI mode from the cog menu: sets the switches.
+    void set_midi_mode(int mode)
+    {
+        int p[5];
+        float pv[5];
+        const int n = mb_midi_mode_values(&m2_midi, mode, p, pv);
+        for (int k = 0; k < n; ++k)
+            tap_param(p[k], pv[k]);
+    }
+
     void menu_chosen(int i)
     {
         const float v = menu.values[i];
-        if (v == M2_MENU_NAV) {
+        if (menu.tag == M2_MENU_COG && mb_midi_mode_item(v) >= 0) {
+            set_midi_mode(mb_midi_mode_item(v));
+        } else if (v == M2_MENU_NAV) {
             tap_param(M2_NAVIGATION, values[M2_NAVIGATION] > 0.5f ? 0.0f : 1.0f);
         } else if (v == M2_MENU_MIDI) {
             const int p = m2_midi_switch(menu_param);
@@ -1322,6 +1364,8 @@ private:
     char menu_labels[M2_MODEL_COUNT][56];
     int menu_param = 0;
     bool menu_swallow_release = false;
+    bool cog_hover = false;
+    char midi_labels[MB_MIDI_MODE_COUNT][48];
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Macro2UI)
 };

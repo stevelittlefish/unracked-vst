@@ -44,6 +44,7 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 - [x] Granular 2 panel: right-click menus (`src/mb_menu.h`): Pitch intervals, Input Gain steps, Quality, reset for other knobs
 - [x] Granular 2: Time Sync in the delay mode: the host tempo clocks the delay, Density snaps to note values and Time to ×1–×16, both menus show the resulting delay (user, 2026-12-08)
 - [x] MIDI switches: one per input MIDI stands in for (pitch, trigger/gate/strum/seed, velocity), independent, a lit label by each jack, on every plugin; granulars off by default, the rest on (user, 2026-12-08)
+- [x] Settings cog on every plugin, with MIDI modes (on, gate only, pitch only, off) that set the switches (user, 2026-12-08)
 
 ## Later (Granular 2)
 

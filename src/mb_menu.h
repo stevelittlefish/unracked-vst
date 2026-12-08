@@ -20,6 +20,7 @@ struct mb_menu {
     float values[MB_MENU_MAX];        // what each item sets, for the caller
     int count;
     int checked;                      // item drawn with a tick, or -1
+    bool ticked[MB_MENU_MAX];         // more items with a tick
     int tag;                          // what the menu is for, for the caller
     bool open;
     int hover;
@@ -175,7 +176,7 @@ static inline void mb_menu_draw(const mb_menu* m, DGL::NanoVG* vg, float scale)
                 vg->fill();
             }
             vg->fillColor(Color(242, 242, 242));
-            if (i == m->checked) {
+            if (i == m->checked || m->ticked[i]) {
                 const float cx = x + roundf(f * 0.9f), cy = mid;
                 vg->beginPath();
                 vg->moveTo(cx - f * 0.3f, cy);

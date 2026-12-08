@@ -21,6 +21,7 @@
 #include "mb_hint.h"
 #include "mb_screw.h"
 #include "mb_menu.h"
+#include "mb_midi_mode.h"
 #include "mb_tuning.h"
 
 #include <math.h>
@@ -35,6 +36,9 @@ START_NAMESPACE_DISTRHO
 
 static const float PS_PANEL_W = 488.98f;
 static const float PS_PANEL_H = 364.25f;
+
+// The MIDI switches, for the settings menu's MIDI modes.
+static const mb_midi_switches ps_midi = { PS_MIDI_PITCH, { PS_MIDI_GATE, PS_MIDI_STRENGTH, -1 }, -1, "Gate" };
 static const float PS_UI_SCALE = 2.0f;      // default pixels per point
 
 enum ps_kind {
@@ -340,9 +344,21 @@ protected:
                                                         : "Show in-tune marks (Geometry)",
                     (float)PS_MARKS_TUNE);
         fontFaceId(font);
+        mb_midi_mode_add(&menu, &ps_midi, values, midi_labels);
         mb_menu_open(&menu, this, px, py, PS_PANEL_W, PS_PANEL_H, 5.6f);
         hovered = NULL;
     }
+
+    // A MIDI mode from the settings menu: sets the switches.
+    void set_midi_mode(int mode)
+    {
+        int p[5];
+        float v[5];
+        const int n = mb_midi_mode_values(&ps_midi, mode, p, v);
+        for (int i = 0; i < n; ++i)
+            tap_param(p[i], v[i]);
+    }
+    char midi_labels[MB_MIDI_MODE_COUNT][48];
 
     void draw_rosette(float x, float y)
     {
@@ -1056,7 +1072,9 @@ protected:
                 return true;
             if (ev.press) {
                 const int i = mb_menu_item_at(&menu, px, py);
-                if (i >= 0 && menu.tag == 1) {
+                if (i >= 0 && menu.tag == 1 && mb_midi_mode_item(menu.values[i]) >= 0) {
+                    set_midi_mode(mb_midi_mode_item(menu.values[i]));
+                } else if (i >= 0 && menu.tag == 1) {
                     const int p = (int)menu.values[i];
                     tap_param(p, values[p] > 0.5f ? 0.0f : 1.0f);
                 } else if (i >= 0) {

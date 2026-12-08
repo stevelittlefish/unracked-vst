@@ -18,6 +18,8 @@
 #include "mb_hint.h"
 #include "mb_screw.h"
 #include "mb_menu.h"
+#include "mb_cog.h"
+#include "mb_midi_mode.h"
 #include "stmlib/dsp/dsp.h"          // SmoothStep, which grain_envelope.h uses
 #include "beads/dsp/grain_envelope.h"
 
@@ -158,7 +160,14 @@ static float g2_pitch_plateau(float v)
     return v < 0.5f ? -g2_intervals[k] : g2_intervals[k];
 }
 
-enum g2_menu_tag { G2_MENU_PARAM, G2_MENU_QUALITY };
+enum g2_menu_tag { G2_MENU_PARAM, G2_MENU_QUALITY, G2_MENU_COG };
+
+// The settings cog, under the title strip at the right edge, as on the
+// other modules: plugin-only options (the MIDI modes).
+static const float G2_COG_X = 192.5f;
+static const float G2_COG_Y = 37.0f;
+static const float G2_COG_R = 4.2f;
+static const mb_midi_switches g2_midi = { G2_MIDI_PITCH, { G2_MIDI_SEED, -1, -1 }, -1, "Seed" };
 
 // Quality colours, from the hardware's media LED palette (ui.cc), by
 // quality index (dirty tape, clean tape, vintage digital, digital).
@@ -222,6 +231,7 @@ protected:
             fontFaceId(font);
 
         draw_panel();
+        mb_cog_draw(this, G2_COG_X, G2_COG_Y, G2_COG_R, cog_hover, Color(240, 240, 238));
         draw_source_switch();
         draw_markings();
         for (int i = 0; i < G2_CONTROL_COUNT; ++i)
@@ -952,6 +962,14 @@ protected:
             return true;
         }
 
+        // The settings cog: either button opens its menu.
+        if (ev.press && (ev.button == kMouseButtonLeft || ev.button == kMouseButtonRight)
+            && mb_cog_hit(G2_COG_X, G2_COG_Y, G2_COG_R, px, py)) {
+            open_cog_menu(px, py);
+            repaint();
+            return true;
+        }
+
         if (ev.button == kMouseButtonRight && ev.press) {
             const g2_control* c = hit(px, py);
             // Right click on Seed toggles the latch (the hardware uses a
@@ -1083,9 +1101,11 @@ protected:
 
         const g2_control* h = hit(px, py);
         const bool m = in_mode_switch(px, py);
-        if (h != hovered || m != hover_mode) {
+        const bool cog = mb_cog_hit(G2_COG_X, G2_COG_Y, G2_COG_R, px, py);
+        if (h != hovered || m != hover_mode || cog != cog_hover) {
             hovered = h;
             hover_mode = m;
+            cog_hover = cog;
             repaint();
         }
         return false;
@@ -1389,9 +1409,31 @@ protected:
         mb_menu_add(&menu, NULL, 0.0f);
     }
 
+    void open_cog_menu(float px, float py)
+    {
+        mb_menu_clear(&menu, G2_MENU_COG);
+        mb_midi_mode_add(&menu, &g2_midi, values, midi_labels);
+        fontFaceId(font);
+        mb_menu_open(&menu, this, px, py, G2_PANEL_W, G2_PANEL_H, 6.5f);
+        hovered = NULL;
+        cog_hover = false;
+    }
+
+    // A MIDI mode from the cog menu: sets the switches.
+    void set_midi_mode(int mode)
+    {
+        int p[5];
+        float pv[5];
+        const int n = mb_midi_mode_values(&g2_midi, mode, p, pv);
+        for (int k = 0; k < n; ++k)
+            tap_param(p[k], pv[k]);
+    }
+
     void menu_chosen(int i)
     {
-        if (menu.tag == G2_MENU_QUALITY)
+        if (menu.tag == G2_MENU_COG && mb_midi_mode_item(menu.values[i]) >= 0)
+            set_midi_mode(mb_midi_mode_item(menu.values[i]));
+        else if (menu.tag == G2_MENU_QUALITY)
             tap_param(G2_QUALITY, menu.values[i]);
         else
             tap_param(menu_param, menu.values[i]);
@@ -1435,6 +1477,8 @@ private:
     char menu_labels[G2_MENU_LABELS][48];
     int menu_param = 0;
     bool menu_swallow_release = false;
+    bool cog_hover = false;
+    char midi_labels[MB_MIDI_MODE_COUNT][48];
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Granular2UI)
 };

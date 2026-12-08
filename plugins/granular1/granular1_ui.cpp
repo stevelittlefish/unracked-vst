@@ -28,6 +28,8 @@
 #include "mb_hint.h"
 #include "mb_screw.h"
 #include "mb_menu.h"
+#include "mb_cog.h"
+#include "mb_midi_mode.h"
 
 #include <math.h>
 #include <chrono>
@@ -154,7 +156,14 @@ static const int G1_LONG_PRESS_MS = 1000;
 static const int G1_VERY_LONG_PRESS_MS = 4000;
 static const int G1_UI_TIMEOUT_MS = 3000;
 
-enum g1_menu_tag { G1_MENU_PARAM, G1_MENU_BUTTON };
+enum g1_menu_tag { G1_MENU_PARAM, G1_MENU_BUTTON, G1_MENU_COG };
+
+// The settings cog, under the title strip at the right edge, as on the
+// other modules: plugin-only options (the MIDI modes).
+static const float G1_COG_X = 250.6f;
+static const float G1_COG_Y = 37.0f;
+static const float G1_COG_R = 4.2f;
+static const mb_midi_switches g1_midi = { G1_MIDI_PITCH, { G1_MIDI_TRIGGER, -1, -1 }, -1, "Trigger" };
 
 // Knob travel: 300 degrees, centred on 12 o'clock.
 static const float G1_KNOB_ANGLE = 150.0f * (float)M_PI / 180.0f;
@@ -213,6 +222,7 @@ protected:
             fontFaceId(font);
 
         draw_panel();
+        mb_cog_draw(this, G1_COG_X, G1_COG_Y, G1_COG_R, cog_hover, Color(240, 240, 238));
         draw_markings();
         draw_mode_switch();
         for (int i = 0; i < G1_CONTROL_COUNT; ++i)
@@ -1057,6 +1067,14 @@ protected:
             return true;
         }
 
+        // The settings cog: either button opens its menu.
+        if (ev.press && (ev.button == kMouseButtonLeft || ev.button == kMouseButtonRight)
+            && mb_cog_hit(G1_COG_X, G1_COG_Y, G1_COG_R, px, py)) {
+            open_cog_menu(px, py);
+            repaint();
+            return true;
+        }
+
         if (ev.button == kMouseButtonRight && ev.press) {
             const g1_control* c = hit(px, py);
             if (c && open_menu(c, px, py)) {
@@ -1168,9 +1186,11 @@ protected:
 
         const g1_control* h = hit(px, py);
         const int m = mode_segment_at(px, py);
-        if (h != hovered || m != hover_mode) {
+        const bool cog = mb_cog_hit(G1_COG_X, G1_COG_Y, G1_COG_R, px, py);
+        if (h != hovered || m != hover_mode || cog != cog_hover) {
             hovered = h;
             hover_mode = m;
+            cog_hover = cog;
             repaint();
         }
         return false;
@@ -1308,10 +1328,27 @@ protected:
         return true;
     }
 
+    void open_cog_menu(float px, float py)
+    {
+        mb_menu_clear(&menu, G1_MENU_COG);
+        mb_midi_mode_add(&menu, &g1_midi, values, midi_labels);
+        fontFaceId(font);
+        mb_menu_open(&menu, this, px, py, G1_PANEL_W, G1_PANEL_H, 6.5f);
+        hovered = NULL;
+        cog_hover = false;
+    }
+
     void menu_chosen(int i)
     {
         const float v = menu.values[i];
-        if (menu.tag == G1_MENU_BUTTON) {
+        if (menu.tag == G1_MENU_COG) {
+            const int mode = mb_midi_mode_item(v);
+            int p[5];
+            float pv[5];
+            const int n = mode >= 0 ? mb_midi_mode_values(&g1_midi, mode, p, pv) : 0;
+            for (int k = 0; k < n; ++k)
+                tap_param(p[k], pv[k]);
+        } else if (menu.tag == G1_MENU_BUTTON) {
             if (v < 10.0f) {
                 tap_param(G1_BLEND_SELECT, v);
                 ui_mode = G1_UI_BLENDING;
@@ -1425,6 +1462,8 @@ private:
     char menu_labels[MB_MENU_MAX][64];
     int menu_param = 0;
     bool menu_swallow_release = false;
+    bool cog_hover = false;
+    char midi_labels[MB_MIDI_MODE_COUNT][48];
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Granular1UI)
 };
