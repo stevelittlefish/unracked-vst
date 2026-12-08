@@ -99,7 +99,8 @@ static const m1_control m1_controls[] = {
     { M1_KNOB_SMALL, M1_VOLUME, 208.00f, 311.5f, 8.6f, "Volume: the output level; full is the module's own level" },
 
     // MIDI switches (not on the hardware).
-    { M1_LIT_LABEL, M1_MIDI_TRIGGER, 21.04f, 329.5f, 6.0f, "MIDI notes fire the Trigger input (off: Trigger is only its jack)" },
+    { M1_LIT_LABEL, M1_MIDI_TRIGGER, 21.04f, 329.5f, 6.0f, "MIDI Trigger: notes fire the Trigger input (off: Trigger is only its jack)" },
+    { M1_LIT_LABEL, M1_MIDI_PITCH,   57.00f, 329.5f, 6.0f, "MIDI Pitch: notes and pitch bend set V/Oct (off: V/Oct is only its jack, as with no note)" },
     { M1_LIT_LABEL, M1_MIDI_GATE,   208.00f, 325.8f, 8.0f, "MIDI Gate: a held note opens a VCA at its velocity (cuts the sound at note off; with Env VCA off, gives held notes)" },
 
     // Plugin-only and envelope settings, in the strip under the rule.
@@ -1312,11 +1313,16 @@ protected:
             mb_menu_add(&menu, "Unplug", 0.0f);
             if (values[c->param] == 0.0f)
                 menu.checked = menu.count - 1;
-            if (c->param == M1_TRIG_CV) {
-                const bool on = values[M1_MIDI_TRIGGER] > 0.5f;
+            if (c->param == M1_TRIG_CV || c->param == M1_VOCT_CV) {
+                const bool trig = c->param == M1_TRIG_CV;
+                const bool on = values[trig ? M1_MIDI_TRIGGER : M1_MIDI_PITCH] > 0.5f;
                 mb_menu_add(&menu, NULL, 0.0f);
-                mb_menu_add(&menu, on ? "MIDI notes fire it: on (click for off)"
-                                      : "MIDI notes fire it: off (click for on)", M1_MENU_MIDI);
+                if (trig)
+                    mb_menu_add(&menu, on ? "MIDI notes fire it: on (click for off)"
+                                          : "MIDI notes fire it: off (click for on)", M1_MENU_MIDI);
+                else
+                    mb_menu_add(&menu, on ? "MIDI notes set it: on (click for off)"
+                                          : "MIDI notes set it: off (click for on)", M1_MENU_MIDI);
             }
         } else if (c->param == M1_VOICES) {
             static const char* names[M1_MAX_VOICES] = { "1 voice (the module)", "2 voices", "3 voices",
@@ -1428,7 +1434,8 @@ protected:
             open_display_menu(menu.x, menu.y, (int)(v - M1_MENU_PAGE));
             (void)px; (void)py;
         } else if (v == M1_MENU_MIDI) {
-            tap_param(M1_MIDI_TRIGGER, values[M1_MIDI_TRIGGER] > 0.5f ? 0.0f : 1.0f);
+            const int mp = menu_param == M1_VOCT_CV ? M1_MIDI_PITCH : M1_MIDI_TRIGGER;
+            tap_param(mp, values[mp] > 0.5f ? 0.0f : 1.0f);
         } else {
             tap_param(menu_param, v);
         }
@@ -1461,7 +1468,7 @@ private:
         case M1_TRIG_DELAY: return 1.0f;
         case M1_AD_DECAY: return 8.0f;
         case M1_OCTAVE: return 2.0f;
-        case M1_VOICES: case M1_MIDI_TRIGGER: case M1_AD_VCA: case M1_VOLUME:
+        case M1_VOICES: case M1_MIDI_TRIGGER: case M1_MIDI_PITCH: case M1_AD_VCA: case M1_VOLUME:
             return 1.0f;
         default: return 0.5f;
         }

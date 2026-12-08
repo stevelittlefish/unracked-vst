@@ -143,9 +143,9 @@ static const ps_control ps_controls[] = {
     { PS_KNOB_SMALL, PS_VOLUME, 47.83f, PS_JACK_Y, PS_R_SMALL, "Volume" },
 
     // MIDI switches under the jacks they drive (not on the hardware).
-    { PS_LIT_LABEL, PS_MIDI,          PS_COL_L, 194.58f, 7.0f, "MIDI: notes set the pitch (and the gate and strength, with the switches below); off, MIDI is ignored, as an effect after a synth" },
-    { PS_LIT_LABEL, PS_MIDI_GATE,     PS_COL_L, 238.6f, 7.0f, "MIDI notes drive the Gate (off: the gate is only Play and its jack)" },
-    { PS_LIT_LABEL, PS_MIDI_STRENGTH, PS_COL_R, 238.6f, 7.0f, "MIDI velocity is the Strength (64 is the unpatched strength)" },
+    { PS_LIT_LABEL, PS_MIDI_PITCH,    PS_COL_L, 194.58f, 7.0f, "MIDI Pitch: notes and pitch bend set V/Oct (off: V/Oct is only its jack, as with no note)" },
+    { PS_LIT_LABEL, PS_MIDI_GATE,     PS_COL_L, 238.6f, 7.0f, "MIDI Gate: notes drive the Gate (off: the gate is only Play and its jack)" },
+    { PS_LIT_LABEL, PS_MIDI_STRENGTH, PS_COL_R, 238.6f, 7.0f, "MIDI Strength: velocity is the Strength (64 is the unpatched strength)" },
 
     // Plugin-only settings, in the strip under the jacks.
     { PS_VALUE_BOX, PS_VOICES,          127.0f, PS_STRIP_Y, PS_BOX_HALF, "Voices: 1 is the module; more play chords, one whole Elements voice each" },
@@ -637,9 +637,7 @@ protected:
                 draw_plug(c, c->param == PS_INPUT_BLOW ? PS_RED : PS_TEAL);
             break;
         case PS_LIT_LABEL: {
-            // MIDI Gate and MIDI Vel only count while MIDI is on.
-            const bool on = values[c->param] > 0.5f
-                && (c->param == PS_MIDI || values[PS_MIDI] > 0.5f);
+            const bool on = values[c->param] > 0.5f;
             const Color lit(226, 118, 0);
             if (on) {
                 beginPath();
@@ -991,7 +989,7 @@ protected:
 
     static bool is_toggle(int param)
     {
-        return param == PS_OMINOUS || param == PS_MIDI || param == PS_MIDI_GATE || param == PS_MIDI_STRENGTH
+        return param == PS_OMINOUS || param == PS_MIDI_PITCH || param == PS_MIDI_GATE || param == PS_MIDI_STRENGTH
             || param == PS_INPUT_BLOW || param == PS_INPUT_STRIKE;
     }
 
@@ -1348,7 +1346,7 @@ private:
         case PS_INPUT_BLOW:
         case PS_INPUT_GAIN: return 0.0f;
         case PS_VOICES:
-        case PS_MIDI:
+        case PS_MIDI_PITCH:
         case PS_MIDI_GATE:
         case PS_MIDI_STRENGTH:
         case PS_INPUT_STRIKE:

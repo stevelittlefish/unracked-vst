@@ -63,9 +63,10 @@ the trigger once per block.
 
 ## MIDI and voices
 
-- A note sets the pitch (C4 = 0 V, added to the V/Oct jack) and, with
-  **MIDI Trigger** on (default), fires the trigger: Strike, the
-  envelope, and (when the envelope is not in use) a hard sync, as the
+- With **MIDI Pitch** on (default; the lit label under V/OCT), a note
+  and pitch bend set the pitch (C4 = 0 V, added to the V/Oct jack); off,
+  V/Oct is only its jack, as with no note. With **MIDI Trigger** on
+  (default; under TRIG), a note fires the trigger: Strike, the envelope, and (when the envelope is not in use) a hard sync, as the
   module's TRIG input.
 - **Env to VCA is on by default** (the module ships with it off): each
   note plays the AD envelope, so a note sounds like a note. Turn it off

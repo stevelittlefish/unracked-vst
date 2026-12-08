@@ -42,10 +42,12 @@ enum g2_param {
     G2_FREEZE_GATE,
     G2_SEED_GATE,
     G2_ASSIGN,          // what the assignable CV drives: feedback, dry/wet, reverb
-    // Plugin-only, added in 1.0.2: MIDI notes transpose (granular mode)
-    // or set the oscillator's pitch. Off by default: usually the plugin
-    // sits after a synth whose notes are not meant for it.
-    G2_MIDI,
+    // Plugin-only, added in 1.0.2, each switched under its jack and off
+    // by default (usually the plugin sits after a synth whose notes are
+    // not meant for it): MIDI notes transpose (granular mode) or set the
+    // oscillator's pitch, and held notes are the Seed gate.
+    G2_MIDI_PITCH,
+    G2_MIDI_SEED,
     G2_PARAM_COUNT
 };
 

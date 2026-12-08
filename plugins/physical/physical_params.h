@@ -71,7 +71,7 @@ enum ps_param {
     // Panel settings (hidden, not automatable), from the settings menu.
     PS_MARKS_TUNE,      // marks where Geometry sounds in tune
     // Plugin-only, added in 1.0.2.
-    PS_MIDI,            // MIDI notes and pitch bend reach the module at all
+    PS_MIDI_PITCH,      // MIDI notes and pitch bend set the pitch (V/Oct)
     PS_PARAM_COUNT
 };
 

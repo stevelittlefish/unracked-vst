@@ -102,7 +102,6 @@ static const g2_control g2_controls[] = {
     { G2_LED, G2_ACT_NONE, -1, 35.49f, 296.32f, 3.6f, "Input level", "Input level: not used by the oscillator" },
 
     // Time Sync, beside the TIME label (not on the hardware).
-    { G2_LIT_LABEL, G2_ACT_TOGGLE, G2_MIDI, 187.69f, 144.5f, 8.0f, "MIDI: notes transpose the grains (C4 = none, held after release); off, MIDI is ignored, as an effect after a synth", "MIDI: notes set the oscillator's pitch (C4 = 0 V, added to the Pitch jack); off, MIDI is ignored" },
     { G2_LIT_LABEL, G2_ACT_TOGGLE, G2_TIME_SYNC, 13.0f, 144.5f, 8.0f, "Sync: Time steps through note values at the host's tempo; in the delay mode, the host clocks the delay (Density picks note values)", "Sync: not used by the oscillator" },
 
     // Plugin-only settings, in the strip under the jacks.
@@ -116,10 +115,13 @@ static const g2_control g2_controls[] = {
     { G2_JACK, G2_ACT_PARAM, G2_SHAPE_CV,   116.39f, 272.98f, 10.6f, "Shape CV", NULL },
     { G2_JACK, G2_ACT_PARAM, G2_PITCH_CV,   148.78f, 272.98f, 10.6f, "Pitch CV, 1 V/oct", "Pitch CV, 1 V/oct, added to the MIDI note" },
     { G2_JACK, G2_ACT_PARAM, G2_DENSITY_CV, 181.17f, 272.98f, 10.6f, "Density CV", NULL },
+    // Plugin-only MIDI switches, under the jacks they stand in for.
+    { G2_LIT_LABEL, G2_ACT_TOGGLE, G2_MIDI_PITCH, 148.78f, 287.6f, 6.0f, "MIDI Pitch: notes transpose the grains (C4 = none, held after release); off, only the knob and jack do", "MIDI Pitch: notes set the oscillator's pitch (C4 = 0 V, added to the Pitch jack); off, only the knob and jack do" },
     { G2_JACK, G2_ACT_NONE, -1,  19.22f, 314.28f, 10.6f, "Left input: the track's audio", "Left input: not used by the oscillator" },
     { G2_JACK, G2_ACT_NONE, -1,  51.61f, 314.28f, 10.6f, "Right input: the track's audio", "Right input: not used by the oscillator" },
     { G2_JACK, G2_ACT_PARAM, G2_FREEZE_GATE, 84.00f, 314.28f, 10.6f, "Freeze gate (high above 1 V)", NULL },
     { G2_JACK, G2_ACT_PARAM, G2_SEED_GATE,  116.39f, 314.28f, 10.6f, "Seed gate (high above 1 V; patched, Density divides it)", NULL },
+    { G2_LIT_LABEL, G2_ACT_TOGGLE, G2_MIDI_SEED, 116.39f, 328.9f, 6.0f, "MIDI Seed: held notes are the Seed gate, as a sequencer patched in (Density then divides them); off, only the jack does", NULL },
     { G2_JACK, G2_ACT_NONE, -1, 148.78f, 314.28f, 10.6f, "Left output", NULL },
     { G2_JACK, G2_ACT_NONE, -1, 181.17f, 314.28f, 10.6f, "Right output", NULL },
 };
@@ -455,14 +457,18 @@ protected:
         case G2_LIT_LABEL: {
             const bool on = values[c->param] > 0.5f;
             const Color lit(226, 118, 0);
+            // SYNC is a big label by its knob; the MIDI switches small,
+            // under their jacks.
+            const bool small = c->param != G2_TIME_SYNC;
+            const float h = small ? 6.0f : 10.0f;
             if (on) {
                 beginPath();
-                roundedRect(c->x - c->r - 2.0f, c->y - 5.0f, c->r * 2.0f + 4.0f, 10.0f, 5.0f);
-                fillPaint(radialGradient(c->x, c->y, 2.0f, c->r + 2.0f,
+                roundedRect(c->x - c->r - 2.0f, c->y - h * 0.5f, c->r * 2.0f + 4.0f, h, h * 0.5f);
+                fillPaint(radialGradient(c->x, c->y, small ? 1.5f : 2.0f, c->r + 2.0f,
                                          Color(255, 190, 60, 55), Color(255, 190, 60, 0)));
                 fill();
             }
-            label(c->x, c->y, c->param == G2_MIDI ? "MIDI" : "SYNC", 5.0f, on ? lit : Color(168, 168, 166));
+            label(c->x, c->y, small ? "MIDI" : "SYNC", small ? 4.2f : 5.0f, on ? lit : Color(168, 168, 166));
             break;
         }
         case G2_VALUE_BOX: {
@@ -1399,7 +1405,7 @@ private:
         case G2_FEEDBACK:
         case G2_REVERB: return 0.0f;
         case G2_INPUT_GAIN: return 0.0f;
-        case G2_MIDI: case G2_TIME_SYNC: return 0.0f;
+        case G2_MIDI_PITCH: case G2_MIDI_SEED: case G2_TIME_SYNC: return 0.0f;
         case G2_ASSIGN_CV: case G2_TIME_CV: case G2_SIZE_CV: case G2_SHAPE_CV:
         case G2_PITCH_CV: case G2_DENSITY_CV: case G2_FREEZE_GATE: case G2_SEED_GATE:
             return 0.0f;    // unplugged

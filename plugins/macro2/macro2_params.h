@@ -42,6 +42,8 @@ enum m2_param {
     // Output section (plugin-only, where the OUT and AUX jacks were).
     M2_SPREAD,          // 0 = both channels get the Mix; 1 = left OUT, right AUX
     M2_OUTPUT_LEVEL,    // attenuator, 1 = the module's level; gain = v^2
+    // Plugin-only, added in 1.0.2.
+    M2_MIDI_PITCH,      // MIDI notes and pitch bend set the pitch (V/Oct)
     M2_PARAM_COUNT
 };
 

@@ -67,14 +67,16 @@ attenuverters).
 
 ## MIDI and voices
 
-- A note sets V/oct (C4 = 0 V) and, with **MIDI Trigger** on (default),
+- Each MIDI switch is a lit label under its jack. With **MIDI Pitch**
+  on (default), a note and pitch bend set V/oct (C4 = 0 V); off, V/Oct
+  is only its jack. With **MIDI Trigger** on (default), a note
   fires the trigger. With **MIDI Level** on (default), velocity is the
   Level input while the note is held, so the low-pass gate follows the
   note and the accent follows the velocity. With MIDI Level off, the
   gate pings on each trigger (Decay sets its length), as with only
   Trigger patched.
-- With both off, MIDI only sets the pitch and the plugin drones like the
-  unpatched module.
+- With Trigger and Level off, MIDI only sets the pitch and the plugin
+  drones like the unpatched module. All three off, MIDI is ignored.
 - Notes land on the next Plaits block (0.25 ms). Pitch bend is
   ±2 semitones.
 - **Voices** (default 1, the module): last-note priority. A new note

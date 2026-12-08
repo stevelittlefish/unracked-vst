@@ -201,10 +201,8 @@ protected:
             p.ranges.max = PS_MAX_VOICES;
             p.ranges.def = 1.0f;
             break;
-        case PS_MIDI:
-            // Off, the plugin ignores notes and bends, so it can sit
-            // after a synth on a MIDI track as an effect on its input.
-            p.name = "MIDI"; p.symbol = "midi";
+        case PS_MIDI_PITCH:
+            p.name = "MIDI Pitch"; p.symbol = "midi_pitch";
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
             p.ranges.def = 1.0f;
             break;
@@ -370,7 +368,9 @@ private:
         const uint8_t status = ev->data[0] & 0xF0;
         const uint8_t d1 = ev->data[1];
         const uint8_t d2 = ev->size > 2 ? ev->data[2] : 0;
-        if (values[PS_MIDI] < 0.5f)
+        // Every MIDI switch off: MIDI is ignored altogether.
+        if (values[PS_MIDI_PITCH] < 0.5f && values[PS_MIDI_GATE] < 0.5f
+            && values[PS_MIDI_STRENGTH] < 0.5f)
             return;
         if (status == 0x90 && d2 > 0)
             note_on(d1, d2 / 127.0f);
@@ -612,18 +612,16 @@ private:
         CONSTRAIN(model, 0, PS_MODEL_COUNT - 1);
         const bool ominous = values[PS_OMINOUS] > 0.5f;
 
-        // MIDI off: as if no note had come (V/Oct alone sets the pitch).
-        const bool midi = values[PS_MIDI] > 0.5f;
-        if (!midi) {
-            for (int i = 0; i < PS_MAX_VOICES; ++i) {
+        // Each MIDI switch on its own: Pitch off, the notes don't reach
+        // V/Oct (as if no note had come); Gate and Strength likewise.
+        const bool midi_pitch = values[PS_MIDI_PITCH] > 0.5f;
+        const bool midi_gate = values[PS_MIDI_GATE] > 0.5f;
+        const bool midi_strength = values[PS_MIDI_STRENGTH] > 0.5f;
+        if (!midi_pitch && !midi_gate && !midi_strength) {
+            for (int i = 0; i < PS_MAX_VOICES; ++i)
                 voices[i].gate = false;
-                voices[i].key = 60;
-            }
             stack_len = 0;
-            bend = 0.0f;
         }
-        const bool midi_gate = midi && values[PS_MIDI_GATE] > 0.5f;
-        const bool midi_strength = midi && values[PS_MIDI_STRENGTH] > 0.5f;
         const bool panel_gate = values[PS_GATE_CV] > PS_GATE_THRESHOLD || values[PS_PLAY] > 0.5f;
         const float fine = pot_lp[PS_FINE] * (2.0f / 3.3f);
 
@@ -660,7 +658,8 @@ private:
             // V/Oct: the jack (C4 = 0 V) plus the voice's MIDI note and
             // the bend, slewed as cv_scaler.cc; Coarse at noon is the
             // note itself.
-            const float target = values[PS_VOCT_CV] * 12.0f + (float)v->key + bend;
+            const float target = values[PS_VOCT_CV] * 12.0f + (midi_pitch ? (float)v->key : 60.0f)
+                + (midi_pitch ? bend : 0.0f);
             const float interval = target - v->note_lp;
             if (interval < -0.4f || interval > 0.4f)
                 v->note_lp = target;

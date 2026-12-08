@@ -43,11 +43,13 @@ is kept.
 
 ## MIDI, strum and pitch
 
-- The **MIDI** switch (lit label under V/OCT, on by default) lets notes
-  and pitch bend in at all. Off, the plugin ignores MIDI, so it can sit
-  after a synth on a MIDI track as a plain effect; V/Oct then counts as
-  unplugged when its jack is, so input onsets strum, as on the module.
-  MIDI Strum (under STRUM) only counts while MIDI is on.
+- Two MIDI switches, lit labels under their jacks, on by default and
+  independent: **MIDI Pitch** (under V/OCT) lets notes and pitch bend
+  set the pitch; **MIDI Strum** (under STRUM) lets notes strum. Both
+  off, the plugin ignores MIDI, so it can sit after a synth on a MIDI
+  track as a plain effect. With MIDI Pitch off, V/Oct counts as
+  unplugged when its jack is, so input onsets strum, as on the module;
+  MIDI Strum still strums on each note, at the knob's pitch.
 - A note sets V/Oct (C4 = 0 V, plus the jack) and, with **MIDI Strum**
   on (default), strums. The strummer ignores strums closer than 10 ms
   (`rings.cc`), so MIDI strums are queued 10 ms apart: a chord becomes
@@ -57,7 +59,7 @@ is kept.
   unplugged too, Rings strums by itself on a change of note (or on
   input onsets), as the hardware with only V/Oct patched.
 - The Strum jack strums on rising edges above 1 V.
-- With MIDI on, V/Oct always counts as patched (MIDI sets the pitch). Frequency is
+- With MIDI Pitch on, V/Oct always counts as patched (MIDI sets the pitch). Frequency is
   always quantized to semitones: noon is the MIDI note, ±30 semitones
   around it. The hardware's unquantized Frequency (V/Oct unplugged) is
   not reachable. Pitch bend is ±2 semitones. The total pitch (Frequency,

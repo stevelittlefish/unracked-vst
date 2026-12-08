@@ -191,8 +191,13 @@ protected:
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
             p.ranges.def = 0.0f;
             break;
-        case G1_MIDI:
-            p.name = "MIDI"; p.symbol = "midi";
+        case G1_MIDI_PITCH:
+            p.name = "MIDI Pitch"; p.symbol = "midi_pitch";
+            p.hints |= kParameterIsBoolean | kParameterIsInteger;
+            p.ranges.def = 0.0f;
+            break;
+        case G1_MIDI_TRIGGER:
+            p.name = "MIDI Trigger"; p.symbol = "midi_trigger";
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
             p.ranges.def = 0.0f;
             break;
@@ -390,22 +395,25 @@ protected:
     }
 
 private:
-    // MIDI is the trigger and V/oct inputs: a note fires a grain (or
-    // restarts the loop), and sets the pitch relative to C4, held after
-    // release as a CV would be. Only with the MIDI switch on.
+    // MIDI is the trigger and V/oct inputs, each with its own switch: a
+    // note fires a grain (or restarts the loop) with MIDI Trigger, and
+    // sets the pitch relative to C4 with MIDI Pitch, held after release
+    // as a CV would be.
     void read_midi(const MidiEvent* midi, uint32_t count)
     {
-        if (values[G1_MIDI] < 0.5f) {
+        const bool pitch = values[G1_MIDI_PITCH] > 0.5f;
+        const bool trig = values[G1_MIDI_TRIGGER] > 0.5f;
+        if (!pitch)
             note = 0.0f;
-            return;
-        }
         for (uint32_t i = 0; i < count; ++i) {
             if (midi[i].size < 3)
                 continue;
             const uint8_t status = midi[i].data[0] & 0xF0;
             if (status == 0x90 && midi[i].data[2] > 0) {
-                note = (float)midi[i].data[1] - 60.0f;
-                trigger = true;
+                if (pitch)
+                    note = (float)midi[i].data[1] - 60.0f;
+                if (trig)
+                    trigger = true;
             }
         }
     }

@@ -191,6 +191,11 @@ protected:
             p.ranges.max = M1_MAX_VOICES;
             p.ranges.def = 1.0f;
             break;
+        case M1_MIDI_PITCH:
+            p.name = "MIDI Pitch"; p.symbol = "midi_pitch";
+            p.hints |= kParameterIsBoolean | kParameterIsInteger;
+            p.ranges.def = 1.0f;
+            break;
         case M1_MIDI_TRIGGER:
             p.name = "MIDI Trigger"; p.symbol = "midi_trigger";
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
@@ -302,6 +307,10 @@ private:
         const uint8_t status = ev->data[0] & 0xF0;
         const uint8_t d1 = ev->data[1];
         const uint8_t d2 = ev->size > 2 ? ev->data[2] : 0;
+        // Every MIDI switch off: MIDI is ignored altogether.
+        if (values[M1_MIDI_PITCH] < 0.5f && values[M1_MIDI_TRIGGER] < 0.5f
+            && values[M1_MIDI_GATE] < 0.5f)
+            return;
         if (status == 0x90 && d2 > 0)
             note_on(d1, d2 / 127.0f);
         else if (status == 0x80 || status == 0x90)
@@ -433,6 +442,7 @@ private:
         const uint16_t bit_mask = m1_bit_masks[setting(M1_BITS)];
         const int32_t transposition = (setting(M1_OCTAVE) - 2) * 12 * 128;
         const bool midi_gate = values[M1_MIDI_GATE] > 0.5f;
+        const bool midi_pitch = values[M1_MIDI_PITCH] > 0.5f;
         const bool ad_used = ad_vca || ad_timbre || ad_color || ad_fm;
         const uint16_t sign_amount = (uint16_t)(signature * signature * 4095);
 
@@ -493,7 +503,9 @@ private:
 
             // Pitch: the V/Oct channel (MIDI note, jack, bend and the
             // tuning knobs) through the quantizer, then FM.
-            const float note = (float)v->key + values[M1_VOCT_CV] * 12.0f + bend + knob_pitch;
+            // MIDI Pitch off: as if no note had come (C4).
+            const float note = (midi_pitch ? (float)v->key : 60.0f) + values[M1_VOCT_CV] * 12.0f
+                + (midi_pitch ? bend : 0.0f) + knob_pitch;
             const int32_t note_code = (int32_t)lrintf(std::max(-8.0f, std::min(136.0f, note)) * 128.0f);
             int32_t pitch = v->quantizer.Process(note_code, (60 + root) << 7);
             if (!meta)

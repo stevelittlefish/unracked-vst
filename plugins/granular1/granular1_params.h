@@ -45,10 +45,12 @@ enum g1_param {
     G1_SPREAD_CV,
     G1_FEEDBACK_CV,
     G1_REVERB_CV,
-    // Plugin-only, added in 1.0.2: MIDI notes fire Trigger and set V/oct.
-    // Off by default: usually the plugin sits after a synth whose notes
-    // are not meant for it.
-    G1_MIDI,
+    // Plugin-only, added in 1.0.2: MIDI notes set V/oct (MIDI Pitch) and
+    // fire Trigger (MIDI Trigger), each switched under its jack. Off by
+    // default: usually the plugin sits after a synth whose notes are not
+    // meant for it.
+    G1_MIDI_PITCH,
+    G1_MIDI_TRIGGER,
     G1_PARAM_COUNT
 };
 

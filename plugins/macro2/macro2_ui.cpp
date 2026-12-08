@@ -116,8 +116,9 @@ static const m2_control m2_controls[] = {
     { M2_KNOB_SMALL, M2_ACT_PARAM, M2_OUTPUT_LEVEL, 150.82f, 314.91f, 8.6f, "Volume: the output level; full is the module's own level" },
 
     // MIDI switches under the jacks they drive (not on the hardware).
-    { M2_LIT_LABEL, M2_ACT_TOGGLE, M2_MIDI_TRIGGER, 21.03f, 328.0f, 6.0f, "MIDI notes fire the Trigger input (off: Trigger is only its jack)" },
-    { M2_LIT_LABEL, M2_ACT_TOGGLE, M2_MIDI_LEVEL,   53.48f, 328.0f, 6.0f, "MIDI velocity is the Level input while a note is held (off: the gate pings)" },
+    { M2_LIT_LABEL, M2_ACT_TOGGLE, M2_MIDI_TRIGGER, 21.03f, 328.0f, 6.0f, "MIDI Trigger: notes fire the Trigger input (off: Trigger is only its jack)" },
+    { M2_LIT_LABEL, M2_ACT_TOGGLE, M2_MIDI_LEVEL,   53.48f, 328.0f, 6.0f, "MIDI Level: velocity is the Level input while a note is held (off: the gate pings)" },
+    { M2_LIT_LABEL, M2_ACT_TOGGLE, M2_MIDI_PITCH,   85.93f, 328.0f, 6.0f, "MIDI Pitch: notes and pitch bend set V/Oct (off: V/Oct is only its jack, as with no note)" },
 
     // Plugin-only settings, in the strip under the jacks.
     { M2_VALUE_BOX, M2_ACT_PARAM, M2_VOICES,      25.0f, M2_STRIP_Y, M2_BOX_HALF, "Voices: 1 is the module; more play chords, one Plaits voice each" },
@@ -173,6 +174,12 @@ enum m2_menu_tag { M2_MENU_PARAM, M2_MENU_MODEL };
 // Menu values that aren't parameter values.
 static const float M2_MENU_NAV = 1000.0f;
 static const float M2_MENU_MIDI = 1001.0f;
+
+// The MIDI switch under a jack.
+static int m2_midi_switch(int jack)
+{
+    return jack == M2_TRIGGER_CV ? M2_MIDI_TRIGGER : (jack == M2_VOCT_CV ? M2_MIDI_PITCH : M2_MIDI_LEVEL);
+}
 
 // ---------------------------------------------------------------------------
 
@@ -1156,12 +1163,15 @@ protected:
                 mb_menu_add(&menu, "Unplug", 0.0f);
                 if (values[c->param] == 0.0f)
                     menu.checked = menu.count - 1;
-                if (c->param == M2_TRIGGER_CV || c->param == M2_LEVEL_CV) {
-                    const bool on = values[c->param == M2_TRIGGER_CV ? M2_MIDI_TRIGGER : M2_MIDI_LEVEL] > 0.5f;
+                if (c->param == M2_TRIGGER_CV || c->param == M2_LEVEL_CV || c->param == M2_VOCT_CV) {
+                    const bool on = values[m2_midi_switch(c->param)] > 0.5f;
                     mb_menu_add(&menu, NULL, 0.0f);
                     if (c->param == M2_TRIGGER_CV)
                         mb_menu_add(&menu, on ? "MIDI notes fire it: on (click for off)"
                                               : "MIDI notes fire it: off (click for on)", M2_MENU_MIDI);
+                    else if (c->param == M2_VOCT_CV)
+                        mb_menu_add(&menu, on ? "MIDI notes set it: on (click for off)"
+                                              : "MIDI notes set it: off (click for on)", M2_MENU_MIDI);
                     else
                         mb_menu_add(&menu, on ? "MIDI velocity drives it: on (click for off)"
                                               : "MIDI velocity drives it: off (click for on)", M2_MENU_MIDI);
@@ -1247,7 +1257,7 @@ protected:
         if (v == M2_MENU_NAV) {
             tap_param(M2_NAVIGATION, values[M2_NAVIGATION] > 0.5f ? 0.0f : 1.0f);
         } else if (v == M2_MENU_MIDI) {
-            const int p = menu_param == M2_TRIGGER_CV ? M2_MIDI_TRIGGER : M2_MIDI_LEVEL;
+            const int p = m2_midi_switch(menu_param);
             tap_param(p, values[p] > 0.5f ? 0.0f : 1.0f);
         } else if (menu.tag == M2_MENU_MODEL) {
             tap_param(M2_MODEL, v);

@@ -315,8 +315,13 @@ protected:
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
             p.ranges.def = 0.0f;
             break;
-        case G2_MIDI:
-            p.name = "MIDI"; p.symbol = "midi";
+        case G2_MIDI_PITCH:
+            p.name = "MIDI Pitch"; p.symbol = "midi_pitch";
+            p.hints |= kParameterIsBoolean | kParameterIsInteger;
+            p.ranges.def = 0.0f;
+            break;
+        case G2_MIDI_SEED:
+            p.name = "MIDI Seed"; p.symbol = "midi_seed";
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
             p.ranges.def = 0.0f;
             break;
@@ -417,14 +422,18 @@ protected:
     void run(const float** inputs, float** outputs, uint32_t frames,
              const MidiEvent* midi, uint32_t midi_count) override
     {
-        if (values[G2_MIDI] > 0.5f) {
+        const bool midi_pitch = values[G2_MIDI_PITCH] > 0.5f;
+        if (midi_pitch || values[G2_MIDI_SEED] > 0.5f) {
             read_midi(midi, midi_count);
         } else {
-            // Off: as if no note had ever come.
-            has_note = false;
+            // Both off: as if no note had ever come.
             for (int n = 0; n < 128; ++n)
                 held[n] = false;
+            seed_pulse = seed_retrigger = false;
         }
+        // MIDI Pitch off: the notes don't reach the pitch.
+        if (!midi_pitch)
+            has_note = false;
         const TimePosition& tp = getTimePosition();
         if (tp.bbt.valid && tp.bbt.beatsPerMinute > 0.0)
             shared.bpm.store((float)tp.bbt.beatsPerMinute, std::memory_order_relaxed);
@@ -483,6 +492,10 @@ private:
                 held[note] = true;
                 last_note = note;
                 has_note = true;
+                // The Seed gate: high while a note is held; a new note
+                // makes an edge even over a held one (low for a block).
+                seed_pulse = true;
+                seed_retrigger = seed_retrigger || seed_sent_high;
             } else if (status == 0x80 || (status == 0x90 && velocity == 0)) {
                 held[note] = false;
                 if (note == last_note)
@@ -612,7 +625,19 @@ private:
         // Seed jack: patched (non-zero), its gate goes to the trigger
         // generator 10 blocks (2.5 ms) late, as on the hardware, so CVs
         // that change with the gate have settled.
-        seed_delay[seed_delay_pos] = values[G2_SEED_GATE] > G2_GATE_THRESHOLD;
+        // MIDI Seed: held notes are the gate, as a sequencer's patched
+        // into the jack (so the jack counts as patched while it is on).
+        const bool midi_seed = values[G2_MIDI_SEED] > 0.5f;
+        bool midi_seed_high = false;
+        if (midi_seed) {
+            bool any = seed_pulse;
+            for (int k = 0; k < 128 && !any; ++k)
+                any = held[k];
+            midi_seed_high = any && !seed_retrigger;
+        }
+        seed_pulse = seed_retrigger = false;
+        seed_sent_high = midi_seed_high;
+        seed_delay[seed_delay_pos] = values[G2_SEED_GATE] > G2_GATE_THRESHOLD || midi_seed_high;
         seed_delay_pos = (seed_delay_pos + 1) % G2_SEED_DELAY;
         const bool seed_high = seed_delay[seed_delay_pos];
         stmlib::GateFlags seed_flags[G2_MAX_BLOCK];
@@ -636,7 +661,7 @@ private:
                 seed_flags[i] = stmlib::GATE_FLAG_LOW;
             previous_seed = stmlib::GATE_FLAG_LOW;
             seed_input = seed_flags;
-        } else if (values[G2_SEED_GATE] != 0.0f) {
+        } else if (values[G2_SEED_GATE] != 0.0f || midi_seed) {
             for (int i = 0; i < n; ++i)
                 previous_seed = seed_flags[i] = stmlib::ExtractGateFlags(previous_seed, seed_high);
             seed_input = seed_flags;
@@ -728,6 +753,9 @@ private:
     float input_gain = 1.0f;
 
     bool held[128] = {};
+    bool seed_pulse = false;        // a note came since the last block
+    bool seed_retrigger = false;    // ... while the gate was high
+    bool seed_sent_high = false;    // MIDI's Seed gate in the last block
     int last_note = 60;
     bool has_note = false;
 

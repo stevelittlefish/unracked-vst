@@ -153,10 +153,8 @@ protected:
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
             p.ranges.def = 1.0f;
             break;
-        case RS_MIDI:
-            // Off, the plugin ignores notes and bends, so it can sit
-            // after a synth on a MIDI track as a plain effect.
-            p.name = "MIDI"; p.symbol = "midi";
+        case RS_MIDI_PITCH:
+            p.name = "MIDI Pitch"; p.symbol = "midi_pitch";
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
             p.ranges.def = 1.0f;
             break;
@@ -342,10 +340,15 @@ private:
         const uint8_t status = ev->data[0] & 0xF0;
         const uint8_t d1 = ev->data[1];
         const uint8_t d2 = ev->size > 2 ? ev->data[2] : 0;
-        if (values[RS_MIDI] < 0.5f)
+        const bool pitch = values[RS_MIDI_PITCH] > 0.5f;
+        const bool strum = values[RS_MIDI_STRUM] > 0.5f;
+        // Both MIDI switches off: MIDI is ignored altogether.
+        if (!pitch && !strum)
             return;
         if (status == 0x90 && d2 > 0) {
-            if (values[RS_MIDI_STRUM] > 0.5f) {
+            if (strum) {
+                // Queued: each strums (and sets the pitch, with MIDI
+                // Pitch on) in turn.
                 if (queue_len < RS_QUEUE)
                     queue[queue_len++] = d1;
             } else {
@@ -353,7 +356,7 @@ private:
                 // nothing is patched into Strum.
                 key = d1;
             }
-        } else if (status == 0xE0) {
+        } else if (status == 0xE0 && pitch) {
             bend = (float)((d2 << 7 | d1) - 8192) / 8192.0f * RS_BEND_RANGE;
         } else if (status == 0xB0 && (d1 == 120 || d1 == 123)) {
             queue_len = 0;
@@ -462,19 +465,23 @@ private:
         rings::PerformanceState ps;
         ps.strum = false;
 
-        // MIDI off: as if no note had come (V/Oct alone sets the pitch).
-        const bool midi = values[RS_MIDI] > 0.5f;
-        if (!midi) {
+        // Each MIDI switch on its own. Pitch off: as if no note had
+        // come (V/Oct alone sets the pitch); Strum off: no MIDI strums.
+        const bool midi_pitch = values[RS_MIDI_PITCH] > 0.5f;
+        const bool midi_strum_on = values[RS_MIDI_STRUM] > 0.5f;
+        if (!midi_pitch) {
             key = 60;
             bend = 0.0f;
-            queue_len = 0;
         }
+        if (!midi_strum_on)
+            queue_len = 0;
 
         // MIDI strums, spaced by the strummer's inhibit time.
         ++blocks_since_strum;
         bool midi_strum = false;
         if (queue_len > 0 && blocks_since_strum >= RS_STRUM_GAP_BLOCKS) {
-            key = queue[0];
+            if (midi_pitch)
+                key = queue[0];
             for (int i = 1; i < queue_len; ++i)
                 queue[i - 1] = queue[i];
             --queue_len;
@@ -508,12 +515,11 @@ private:
             || (strum_gate && strum_v > RS_GATE_THRESHOLD / 3.0f);
         const bool jack_edge = jack_high && !strum_gate;
         strum_gate = jack_high;
-        const bool use_midi = midi && values[RS_MIDI_STRUM] > 0.5f;
-        ps.internal_strum = strum_v == 0.0f && !use_midi;
+        ps.internal_strum = strum_v == 0.0f && !midi_strum_on;
         ps.internal_exciter = !patched;
-        // MIDI on, V/Oct counts as patched (a new note strums); off, as
-        // the module with V/Oct unplugged (input onsets strum).
-        ps.internal_note = !midi && values[RS_VOCT_CV] == 0.0f;
+        // MIDI Pitch on, V/Oct counts as patched (a new note strums); off,
+        // as the module with V/Oct unplugged (input onsets strum).
+        ps.internal_note = !midi_pitch && values[RS_VOCT_CV] == 0.0f;
         ps.strum = jack_edge || midi_strum;
 
         float out[RS_BLOCK], aux[RS_BLOCK];

@@ -96,8 +96,8 @@ static const rs_control rs_controls[] = {
     { RS_KNOB_SMALL, RS_STEREO, 137.03f, RS_JACK_Y, RS_R_SMALL, "Stereo" },
     { RS_KNOB_SMALL, RS_VOLUME, 173.81f, RS_JACK_Y, RS_R_SMALL, "Volume" },
 
-    { RS_LIT_LABEL, RS_MIDI_STRUM, 26.66f, 327.6f, 7.0f, "MIDI notes strum (off: Strum is only its jack; a new note still strums when Strum is unplugged)" },
-    { RS_LIT_LABEL, RS_MIDI,       63.45f, 327.6f, 7.0f, "MIDI: notes set the pitch (and strum, with MIDI under Strum); off, MIDI is ignored, as an effect after a synth" },
+    { RS_LIT_LABEL, RS_MIDI_STRUM, 26.66f, 327.6f, 7.0f, "MIDI Strum: notes strum (off: Strum is only its jack; with MIDI Pitch on, a new note still strums when Strum is unplugged)" },
+    { RS_LIT_LABEL, RS_MIDI_PITCH, 63.45f, 327.6f, 7.0f, "MIDI Pitch: notes and pitch bend set V/Oct (off: V/Oct is only its jack; unplugged, input onsets strum)" },
 
     { RS_VALUE_BOX, RS_INPUT_GAIN,   45.0f, RS_STRIP_Y, RS_BOX_HALF, "Input gain, for the IN jack (the audio input, summed to mono)" },
     { RS_VALUE_BOX, RS_STRING_SYNTH, 155.0f, RS_STRIP_Y, RS_BOX_HALF, "String synth: the hardware's easter egg, a polyphonic string synth with effects (the Model button picks the effect)" },
@@ -504,9 +504,7 @@ protected:
             break;
         }
         case RS_LIT_LABEL: {
-            // MIDI Strum only counts while MIDI is on.
-            const bool on = values[c->param] > 0.5f
-                && (c->param != RS_MIDI_STRUM || values[RS_MIDI] > 0.5f);
+            const bool on = values[c->param] > 0.5f;
             const Color lit(226, 118, 0);
             if (on) {
                 beginPath();
@@ -999,7 +997,7 @@ protected:
             press_button(c->param == 0 ? RS_POLYPHONY : RS_MODEL);
         } else if (c->kind == RS_INPUT_JACK) {
             tap_param(RS_INPUT_MODE, (float)((input_mode() + 1) % RS_INPUT_MODE_COUNT));
-        } else if (c->param == RS_MIDI_STRUM || c->param == RS_MIDI || c->param == RS_STRING_SYNTH) {
+        } else if (c->param == RS_MIDI_STRUM || c->param == RS_MIDI_PITCH || c->param == RS_STRING_SYNTH) {
             tap_param(c->param, values[c->param] > 0.5f ? 0.0f : 1.0f);
         } else {
             const uint32_t t = ev.time;
@@ -1209,7 +1207,7 @@ private:
         switch (param) {
         case RS_POLYPHONY:
         case RS_MIDI_STRUM:
-        case RS_MIDI:
+        case RS_MIDI_PITCH:
         case RS_STEREO:
         case RS_VOLUME:
         case RS_MARKS_TUNE:

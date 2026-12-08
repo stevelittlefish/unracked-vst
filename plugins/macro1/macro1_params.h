@@ -46,6 +46,8 @@ enum m1_param {
     M1_TIMBRE_CV,
     M1_COLOR_CV,
     M1_DISPLAY_STYLE,   // hidden: the panel's display (m1_display_style)
+    // Plugin-only, added in 1.0.2.
+    M1_MIDI_PITCH,      // MIDI notes and pitch bend set the pitch (V/Oct)
     M1_PARAM_COUNT
 };
 

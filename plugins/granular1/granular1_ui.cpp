@@ -104,15 +104,16 @@ static const g1_control g1_controls[] = {
     { G1_KNOB_MEDIUM, G1_ACT_BLEND, -1,           223.60f, 193.95f, 15.0f, NULL },
 
     // Jacks. Each input (but audio) is a voltage, -5..+5 V, dragged like
-    // a knob; 0 V is unplugged. MIDI also fires the trigger and sets
-    // V/oct. The audio jacks show the track's I/O.
+    // a knob; 0 V is unplugged. Beside TRIG and V/OCT, plugin-only MIDI
+    // switches let notes fire the trigger and set V/oct. The audio jacks
+    // show the track's I/O.
     { G1_JACK, G1_ACT_PARAM, G1_FREEZE_GATE,   26.01f, 272.97f, 9.0f, "Freeze gate (high above 1 V; freezes while high)" },
-    { G1_JACK, G1_ACT_PARAM, G1_TRIGGER_GATE,  67.32f, 272.97f, 9.0f, "Trigger gate (rising edge above 1 V; MIDI notes too, with MIDI on)" },
+    { G1_JACK, G1_ACT_PARAM, G1_TRIGGER_GATE,  67.32f, 272.97f, 9.0f, "Trigger gate (rising edge above 1 V; MIDI notes too, with MIDI under it on)" },
+    { G1_LIT_LABEL, G1_ACT_TOGGLE, G1_MIDI_TRIGGER,  86.6f, 272.97f, 6.0f, "MIDI Trigger: notes fire the trigger (a grain, or restart the loop); off, only the jack does" },
     { G1_JACK, G1_ACT_PARAM, G1_POSITION_CV,  108.64f, 272.97f, 9.0f, "Position CV" },
     { G1_JACK, G1_ACT_PARAM, G1_SIZE_CV,      149.96f, 272.97f, 9.0f, "Size CV" },
     { G1_JACK, G1_ACT_PARAM, G1_VOCT_CV,      191.27f, 272.97f, 9.0f, "V/oct CV, added to the MIDI note (C4 = 0)" },
-    // Plugin-only: the MIDI switch, beside the V/OCT label.
-    { G1_LIT_LABEL, G1_ACT_TOGGLE, G1_MIDI,   212.4f, 254.0f, 6.0f, "MIDI: notes fire Trigger and transpose (V/oct, C4 = none); off, MIDI is ignored, as an effect after a synth" },
+    { G1_LIT_LABEL, G1_ACT_TOGGLE, G1_MIDI_PITCH,   210.55f, 272.97f, 6.0f, "MIDI Pitch: notes transpose (V/oct, C4 = none, held after release); off, only the jack does" },
     { G1_JACK, G1_ACT_PARAM, G1_BLEND_CV,     232.58f, 272.97f, 9.0f, "Blend CV" },
     { G1_JACK, G1_ACT_NONE, -1,                26.01f, 314.28f, 9.0f, "Left input: the track's audio" },
     { G1_JACK, G1_ACT_NONE, -1,                67.32f, 314.28f, 9.0f, "Right input: the track's audio" },
@@ -438,12 +439,12 @@ protected:
             const bool on = values[c->param] > 0.5f;
             if (on) {
                 beginPath();
-                roundedRect(c->x - c->r - 2.0f, c->y - 4.0f, c->r * 2.0f + 4.0f, 8.0f, 4.0f);
-                fillPaint(radialGradient(c->x, c->y, 2.0f, c->r + 2.0f,
+                roundedRect(c->x - c->r - 2.0f, c->y - 3.0f, c->r * 2.0f + 4.0f, 6.0f, 3.0f);
+                fillPaint(radialGradient(c->x, c->y, 1.5f, c->r + 2.0f,
                                          Color(255, 190, 60, 55), Color(255, 190, 60, 0)));
                 fill();
             }
-            label(c->x, c->y, "MIDI", 4.6f, on ? Color(226, 118, 0) : Color(168, 168, 166));
+            label(c->x, c->y, "MIDI", 4.2f, on ? Color(226, 118, 0) : Color(168, 168, 166));
             break;
         }
         }
@@ -871,6 +872,11 @@ protected:
     {
         for (int i = 0; i < G1_CONTROL_COUNT; ++i) {
             const g1_control* c = &g1_controls[i];
+            if (c->kind == G1_LIT_LABEL) {
+                if (fabsf(px - c->x) <= c->r && fabsf(py - c->y) <= 3.5f)
+                    return c;
+                continue;
+            }
             const float r = c->kind == G1_LED ? c->r * 2.0f : c->r;
             if (hypotf(px - c->x, py - c->y) <= r)
                 return c;
@@ -1382,7 +1388,7 @@ private:
         case G1_FEEDBACK:
         case G1_REVERB: return 0.0f;
         case G1_INPUT_GAIN: return 0.0f;
-        case G1_MIDI: return 0.0f;
+        case G1_MIDI_PITCH: case G1_MIDI_TRIGGER: return 0.0f;
         default: return g1_is_jack(param) ? 0.0f : 0.5f;    // jacks: unplugged
         }
     }
