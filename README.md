@@ -3,6 +3,9 @@
 Audio plugins by **Little Fish Audio**, based on Mutable Instruments Eurorack modules, built from
 Émilie Gillet's open-source DSP code. One repo, many plugins.
 
+Website and downloads: <https://www.littlefishaudio.co.uk/> (releases also on
+[GitHub](https://github.com/stevelittlefish/unracked-vst/releases)).
+
 Linux is first class. Windows and macOS are built and packaged by CI
 (see [docs/releasing.md](docs/releasing.md)). No AAX: Pro Tools can
 suck a dick.

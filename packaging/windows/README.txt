@@ -19,3 +19,6 @@ Needs 64-bit Windows 10 or 11 and OpenGL.
 
 Source, issues and licence (GPL-3.0-or-later):
 https://github.com/stevelittlefish/unracked-vst
+
+Website:
+https://www.littlefishaudio.co.uk/

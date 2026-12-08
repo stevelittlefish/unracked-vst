@@ -10,6 +10,7 @@
 #define DISTRHO_PLUGIN_NAME    "Granular 2"
 #define DISTRHO_PLUGIN_URI     "urn:littlefishaudio:granular2"
 #define DISTRHO_PLUGIN_CLAP_ID "audio.littlefish.granular2"
+#define DISTRHO_PLUGIN_HOMEPAGE "https://www.littlefishaudio.co.uk/"
 
 #define DISTRHO_PLUGIN_BRAND_ID  LFsh
 #define DISTRHO_PLUGIN_UNIQUE_ID Gra2
