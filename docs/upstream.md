@@ -2,7 +2,7 @@
 
 | Code | Where | Pinned to | Licence | Patches |
 |---|---|---|---|---|
-| DPF (with pugl) | `third_party/dpf/` | `4238e1c7` (`main`, 2025-10-23; pugl `5e2621d`) | ISC | Two, below |
+| DPF (with pugl) | `third_party/dpf/` | `4238e1c7` (`main`, 2025-10-23; pugl `5e2621d`) | ISC | Four, below |
 | Beads (`dsp/`, `resources.*`) | `third_party/eurorack/beads/` | eurorack `f4cfa76` | MIT | One, below |
 | Clouds (`dsp/`, `resources.*`, `drivers/debug_pin.h`) | `third_party/eurorack/clouds/` | eurorack `f4cfa76` | MIT | Three, below |
 | Braids (oscillators, envelope, quantizer, signature, jitter, `resources.*`, `settings.h`) | `third_party/eurorack/braids/` | eurorack `f4cfa76` | MIT | — (the flute's table over-read at high octaves is handled in Macro 1's wrapper, below) |
@@ -73,6 +73,15 @@ of 3, so the 12-bit qualities overran their buffers and crashed.
   there ended a key or value early and the state was lost (clap-validator
   `state-reproducibility-buffered`, seen on Windows). Upstream `main` still
   has it (2026-12-06); worth reporting.
+- **pugl (X11): the window's own cursor from the start**
+  (`dgl/src/pugl-upstream/src/x11.c`, marked `UNRACKED PATCH`). pugl
+  records the arrow as the cursor but only defines one on the X window
+  when it changes, so the window had none and showed its parent's. In
+  Reaper the plugin kept the host's last cursor (the FX window's resize
+  arrows) until the pointer left it. `puglRealize` now defines it
+  (Xcursor's arrow, else X's core `left_ptr`). Checked on Xvfb with a
+  resize cursor on the root: before, the plugin showed it; after, its
+  arrow. Worth reporting upstream.
 - **Beads: delay clock set directly** (`beads/dsp/delay_clock.h`,
   `delay_controller.h`, `processor.h`, marked `UNRACKED PATCH`). Added
   only: `DelayClock::Set`, with pass-throughs

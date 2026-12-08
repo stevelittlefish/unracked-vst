@@ -18,6 +18,7 @@
 #include <X11/Xlib.h>
 #include <X11/Xresource.h>
 #include <X11/Xutil.h>
+#include <X11/cursorfont.h>
 #include <X11/keysym.h>
 
 #ifndef USE_XRANDR
@@ -647,6 +648,20 @@ puglRealize(PuglView* const view)
   puglSetViewString(view, PUGL_WINDOW_TITLE, view->strings[PUGL_WINDOW_TITLE]);
   puglSetTransientParent(view, view->transientParent);
   puglUpdateSizeHints(view);
+
+  // UNRACKED PATCH: give the window its own cursor now. Without one it
+  // shows its parent's, so an embedded plugin window kept whatever the
+  // host had last (Reaper's resize cursor) until the pointer left it;
+  // puglSetCursor(ARROW) did nothing, the arrow being recorded already.
+  // (docs/upstream.md)
+#if USE_XCURSOR
+  if (defineCursorName(view, impl->cursorName) != PUGL_SUCCESS)
+#endif
+  {
+    const Cursor arrow = XCreateFontCursor(display, XC_left_ptr);
+    XDefineCursor(display, impl->win, arrow);
+    XFreeCursor(display, arrow);
+  }
 
   // Set PID and hostname so the window manager can access our process
   char       hostname[256] = PUGL_INIT_STRUCT;
