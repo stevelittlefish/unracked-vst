@@ -59,6 +59,13 @@ workarounds.
   with offline renders first.
 - Resonant/feedback modules (filters, reverbs, physical models) get an
   output safety clip; don't remove it without asking.
+- Bad numbers never reach the DSP or the host (`src/mb_safe.h`): host
+  audio is cleaned on the way in (NaN and infinity become silence),
+  NaN parameter values are ignored, and every plugin cleans its output.
+  One NaN in a Mutable filter's state stays there for good.
+- DSP state lives in arenas, which on Linux and macOS are their own
+  mappings (`mmap`), off the heap the host shares: in Reaper another
+  component's bitmap once overran into Granular 1's processor.
 
 ## Decisions
 
@@ -135,7 +142,8 @@ workarounds.
   silent for good reason. Use `Time=0.05` for quick checks.
 - `clap_render` also takes `--bpm B` (a playing 4/4 transport),
   `--input click:T` (one click at T seconds, to time echoes),
-  `Name@T=value` (set a parameter T seconds in) and `--state-in FILE` / `--state-out FILE` (load or save the
+  `--nan T` (one NaN input sample at T seconds; non-finite output fails
+  the render), `Name@T=value` (set a parameter T seconds in) and `--state-in FILE` / `--state-out FILE` (load or save the
   plugin's state), e.g. to freeze Granular 1 after recording and check
   its buffer survives a save and reload.
 - `./validate.sh` runs clap-validator on every `.clap` and pluginval

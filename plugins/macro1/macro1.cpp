@@ -25,6 +25,7 @@
 #include "mb_arena.h"
 #include "mb_fifo.h"
 #include "mb_resample.h"
+#include "mb_safe.h"
 
 #include "macro1_params.h"
 
@@ -242,7 +243,12 @@ protected:
     }
 
     float getParameterValue(uint32_t index) const override { return values[index]; }
-    void setParameterValue(uint32_t index, float value) override { values[index] = value; }
+    void setParameterValue(uint32_t index, float value) override
+    {
+        // A NaN would stick in the smoothing and the DSP: ignored.
+        if (isfinite(value))
+            values[index] = value;
+    }
 
     void activate() override
     {
@@ -294,6 +300,9 @@ protected:
         for (int c = 0; c < 2; ++c)
             for (uint32_t i = have; i < frames; ++i)
                 outputs[c][i] = 0.0f;
+        // Never hand the host a NaN (mb_safe.h).
+        for (int c = 0; c < 2; ++c)
+            mb_clean_block(outputs[c], (int)frames);
     }
 
 private:

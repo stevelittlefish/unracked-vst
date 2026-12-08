@@ -46,6 +46,9 @@ class Reverb {
     engine_.SetLFOFrequency(LFO_2, 0.3f / 32000.0f);
     lp_ = 0.7f;
     diffusion_ = 0.625f;
+    // UNRACKED PATCH: also clear the loop's low-pass state, so a reset
+    // clears a NaN there too (docs/upstream.md).
+    lp_decay_1_ = lp_decay_2_ = 0.0f;
   }
   
   void Process(FloatFrame* in_out, size_t size) {

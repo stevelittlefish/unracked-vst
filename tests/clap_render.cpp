@@ -9,6 +9,8 @@
 //   --bpm B                             a playing transport at B BPM, 4/4,
 //                                       from bar 1 (default: no transport)
 //   --seconds S                         length (default 4)
+//   --nan T                             one NaN input sample at T seconds
+//                                       (output must recover from it)
 //   --rate R                            sample rate (default 48000)
 //   --block N                           frames per process call (default 256)
 //   --note N                            hold MIDI note N from the start
@@ -160,7 +162,7 @@ int main(int argc, char** argv)
     const char* plugin_path = argv[1];
     const char* out_path = argv[2];
     std::string input = "sine:220";
-    double seconds = 4.0, rate = 48000.0, bpm = 0.0;
+    double seconds = 4.0, rate = 48000.0, bpm = 0.0, nan_at_s = -1.0;
     int block = 256, note = -1;
     struct timed_note { long frame; bool on; int key; double velocity; };
     std::vector<timed_note> notes;
@@ -175,6 +177,7 @@ int main(int argc, char** argv)
         std::string a = argv[i];
         if (a == "--input" && i + 1 < argc) input = argv[++i];
         else if (a == "--seconds" && i + 1 < argc) seconds = atof(argv[++i]);
+        else if (a == "--nan" && i + 1 < argc) nan_at_s = atof(argv[++i]);
         else if (a == "--rate" && i + 1 < argc) rate = atof(argv[++i]);
         else if (a == "--bpm" && i + 1 < argc) bpm = atof(argv[++i]);
         else if (a == "--block" && i + 1 < argc) block = atoi(argv[++i]);
@@ -315,6 +318,8 @@ int main(int argc, char** argv)
     const long click_at = input.rfind("click", 0) == 0
         ? (long)((input.size() > 6 ? atof(input.c_str() + 6) : 0.0) * rate) : -1;
 
+    const long nan_at = nan_at_s >= 0.0 ? (long)(nan_at_s * rate) : -1;
+    long nonfinite = 0, last_nonfinite = -1;
     event_list empty;
     clap_input_events_t in_list = { NULL, in_size, in_get };
     clap_output_events_t out_list = { NULL, out_push };
@@ -331,6 +336,8 @@ int main(int argc, char** argv)
                 seed = seed * 1664525u + 1013904223u;
                 v = 0.25f * ((seed >> 8) / 8388608.0f - 1.0f);
             }
+            if (nan_at >= 0 && done + (long)i == nan_at)
+                v = NAN;
             in_l[i] = in_r[i] = v;
         }
         float* ins[2] = { in_l.data(), in_r.data() };
@@ -393,10 +400,11 @@ int main(int argc, char** argv)
             rendered.push_back(out_l[i]);
             rendered.push_back(out_r[i]);
             peak = std::max(peak, (double)std::max(fabsf(out_l[i]), fabsf(out_r[i])));
-            sum += 0.5 * (out_l[i] * out_l[i] + out_r[i] * out_r[i]);
+            if (isfinite(out_l[i]) && isfinite(out_r[i]))
+                sum += 0.5 * (out_l[i] * out_l[i] + out_r[i] * out_r[i]);
             if (!isfinite(out_l[i]) || !isfinite(out_r[i])) {
-                fprintf(stderr, "non-finite output at frame %ld\n", done + i);
-                return 1;
+                ++nonfinite;
+                last_nonfinite = done + i;
             }
         }
     }
@@ -431,5 +439,10 @@ int main(int argc, char** argv)
     write_wav(out_path, rendered, (int)rate);
     printf("output: peak %.1f dBFS, rms %.1f dBFS, %.1f s -> %s\n",
            to_db(peak), to_db(sqrt(sum / total)), seconds, out_path);
+    if (nonfinite > 0) {
+        fprintf(stderr, "non-finite output: %ld samples, the last at %.3f s\n",
+                nonfinite, last_nonfinite / rate);
+        return 1;
+    }
     return 0;
 }

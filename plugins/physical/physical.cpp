@@ -16,6 +16,7 @@
 #include "mb_arena.h"
 #include "mb_fifo.h"
 #include "mb_resample.h"
+#include "mb_safe.h"
 
 #include "physical_params.h"
 
@@ -268,7 +269,12 @@ protected:
     }
 
     float getParameterValue(uint32_t index) const override { return values[index]; }
-    void setParameterValue(uint32_t index, float value) override { values[index] = value; }
+    void setParameterValue(uint32_t index, float value) override
+    {
+        // A NaN would stick in the smoothing and the DSP: ignored.
+        if (isfinite(value))
+            values[index] = value;
+    }
 
     // The converters and FIFOs depend on the host's rate and block size,
     // so they are rebuilt here, off the audio thread.
@@ -326,7 +332,8 @@ protected:
         const uint32_t n_in = std::min(frames, (uint32_t)(getBufferSize() + 64));
         for (uint32_t i = 0; i < n_in; ++i) {
             input_gain += gain_step;
-            in_tmp[0][i] = in_tmp[1][i] = 0.5f * (inputs[0][i] + inputs[1][i]) * input_gain;
+            // Cleaned: a NaN would stay in the DSP's filters for good.
+            in_tmp[0][i] = in_tmp[1][i] = 0.5f * (mb_clean(inputs[0][i]) + mb_clean(inputs[1][i])) * input_gain;
         }
         input_gain = gain_target;
 
@@ -355,6 +362,9 @@ protected:
         for (int c = 0; c < 2; ++c)
             for (uint32_t i = have; i < frames; ++i)
                 outputs[c][i] = 0.0f;
+        // Never hand the host a NaN (mb_safe.h).
+        for (int c = 0; c < 2; ++c)
+            mb_clean_block(outputs[c], (int)frames);
     }
 
 private:

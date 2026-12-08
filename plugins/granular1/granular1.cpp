@@ -18,6 +18,7 @@
 #include "mb_arena.h"
 #include "mb_fifo.h"
 #include "mb_resample.h"
+#include "mb_safe.h"
 #include "mb_audio_file.h"
 
 #include "granular1_params.h"
@@ -304,7 +305,12 @@ protected:
     }
 
     float getParameterValue(uint32_t index) const override { return values[index]; }
-    void setParameterValue(uint32_t index, float value) override { values[index] = value; }
+    void setParameterValue(uint32_t index, float value) override
+    {
+        // A NaN would stick in the smoothing and the DSP: ignored.
+        if (isfinite(value))
+            values[index] = value;
+    }
 
     // Converters and FIFOs depend on the host's rate and block size, so
     // they are rebuilt here, off the audio thread.
@@ -314,6 +320,7 @@ protected:
         const int host_block = (int)getBufferSize();
         const int max_mid = (int)(host_block * G1_RATE / host_rate) + 64;
         const int max_host = host_block + 64;
+        in_clean_cap = max_host;
 
         mb_arena_free(&io_arena);
         size_t need = 2 * (4 << 20) + 16 * (max_mid + max_host + 4096) * sizeof(float);
@@ -326,6 +333,7 @@ protected:
         host_tmp_cap = max_host * 2 + 4096;
         for (int c = 0; c < 2; ++c) {
             mid[c] = MB_ARENA_NEW(&io_arena, float, mid_cap);
+            in_clean[c] = MB_ARENA_NEW(&io_arena, float, max_host);
             host_tmp[c] = MB_ARENA_NEW(&io_arena, float, host_tmp_cap);
         }
         in_fifo = { { MB_ARENA_NEW(&io_arena, float, max_mid + 4096),
@@ -362,13 +370,19 @@ protected:
         if (snap_request.load(std::memory_order_acquire) == 1)
             copy_snapshot();
 
-        float* in_ptrs[2] = { (float*)inputs[0], (float*)inputs[1] };
+        // A cleaned copy: a NaN from the host would stay in the DSP's
+        // filters for good. (The host never sends more than its block.)
+        const uint32_t n_in = std::min(frames, (uint32_t)in_clean_cap);
+        for (int c = 0; c < 2; ++c)
+            for (uint32_t i = 0; i < n_in; ++i)
+                in_clean[c][i] = mb_clean(inputs[c][i]);
+        float* in_ptrs[2] = { in_clean[0], in_clean[1] };
         if (!same_rate) {
             int n = mb_resampler_process(&down, (const float* const*)in_ptrs,
-                                         (int)frames, mid, mid_cap);
+                                         (int)n_in, mid, mid_cap);
             mb_fifo_push(&in_fifo, mid, n);
         } else {
-            mb_fifo_push(&in_fifo, in_ptrs, (int)frames);
+            mb_fifo_push(&in_fifo, in_ptrs, (int)n_in);
         }
 
         while (in_fifo.len >= G1_BLOCK) {
@@ -392,6 +406,9 @@ protected:
         for (int c = 0; c < 2; ++c)
             for (uint32_t i = have; i < frames; ++i)
                 outputs[c][i] = 0.0f;
+        // Never hand the host a NaN (mb_safe.h).
+        for (int c = 0; c < 2; ++c)
+            mb_clean_block(outputs[c], (int)frames);
     }
 
 private:
@@ -933,6 +950,8 @@ private:
     float* mid[2];
     int mid_cap = 0;
     float* host_tmp[2];
+    float* in_clean[2] = { NULL, NULL };     // the host's input, cleaned (mb_safe.h)
+    int in_clean_cap = 0;
     int host_tmp_cap = 0;
     mb_fifo in_fifo;
     mb_fifo out_fifo;

@@ -14,8 +14,11 @@
 #include "stmlib/utils/buffer_allocator.h"
 
 #include "mb_arena.h"
+
+#include <new>
 #include "mb_fifo.h"
 #include "mb_resample.h"
+#include "mb_safe.h"
 
 #include "macro2_params.h"
 
@@ -64,12 +67,14 @@ public:
             values[i] = p.ranges.def;
         }
 
-        mb_arena_init(&dsp_arena, M2_MAX_VOICES * (M2_VOICE_RAM + 64));
+        // Each voice and its RAM in zeroed arena memory, as the hardware's
+        // globals (and off the heap the host shares).
+        mb_arena_init(&dsp_arena, M2_MAX_VOICES * (M2_VOICE_RAM + sizeof(plaits::Voice) + 128));
         for (int i = 0; i < M2_MAX_VOICES; ++i) {
             m2_voice* v = &voices[i];
             char* ram = MB_ARENA_NEW(&dsp_arena, char, M2_VOICE_RAM);
             stmlib::BufferAllocator allocator(ram, M2_VOICE_RAM);
-            v->voice = new plaits::Voice();
+            v->voice = new (mb_arena_alloc(&dsp_arena, sizeof(plaits::Voice))) plaits::Voice();
             v->voice->Init(&allocator);
             v->key = 60;
             v->gate = v->retrigger = v->sent_high = false;
@@ -89,7 +94,7 @@ public:
     ~Macro2() override
     {
         for (int i = 0; i < M2_MAX_VOICES; ++i)
-            delete voices[i].voice;
+            voices[i].voice->~Voice();
         mb_arena_free(&dsp_arena);
         mb_arena_free(&io_arena);
     }
@@ -210,7 +215,12 @@ protected:
     }
 
     float getParameterValue(uint32_t index) const override { return values[index]; }
-    void setParameterValue(uint32_t index, float value) override { values[index] = value; }
+    void setParameterValue(uint32_t index, float value) override
+    {
+        // A NaN would stick in the smoothing and the DSP: ignored.
+        if (isfinite(value))
+            values[index] = value;
+    }
 
     // The converter and FIFO depend on the host's rate and block size,
     // so they are rebuilt here, off the audio thread.
@@ -265,6 +275,9 @@ protected:
         for (int c = 0; c < 2; ++c)
             for (uint32_t i = have; i < frames; ++i)
                 outputs[c][i] = 0.0f;
+        // Never hand the host a NaN (mb_safe.h).
+        for (int c = 0; c < 2; ++c)
+            mb_clean_block(outputs[c], (int)frames);
     }
 
 private:

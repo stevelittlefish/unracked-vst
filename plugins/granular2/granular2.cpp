@@ -14,8 +14,11 @@
 #include "stmlib/utils/gate_flags.h"
 
 #include "mb_arena.h"
+
+#include <new>
 #include "mb_fifo.h"
 #include "mb_resample.h"
+#include "mb_safe.h"
 
 #include "granular2_params.h"
 
@@ -195,12 +198,15 @@ public:
         }
 
         // Beads' memory, laid out as on the hardware (beads.cc).
-        mb_arena_init(&dsp_arena, 768 * 1024 + 32768 * sizeof(uint16_t) + 256);
+        mb_arena_init(&dsp_arena, 768 * 1024 + 32768 * sizeof(uint16_t)
+                                  + sizeof(beads::Processor) + sizeof(beads::Synth) + 512);
         uint8_t* delay = MB_ARENA_NEW(&dsp_arena, uint8_t, 768 * 1024);
         uint16_t* reverb = MB_ARENA_NEW(&dsp_arena, uint16_t, 32768);
         uint8_t* buffers[3] = { delay, delay + 256 * 1024, delay + 512 * 1024 };
-        processor = new beads::Processor();
-        synth = new beads::Synth();
+        // In zeroed arena memory, as the hardware's globals (and off the
+        // heap the host shares).
+        processor = new (mb_arena_alloc(&dsp_arena, sizeof(beads::Processor))) beads::Processor();
+        synth = new (mb_arena_alloc(&dsp_arena, sizeof(beads::Synth))) beads::Synth();
         processor->Init(buffers, reverb);
         synth->Init(reverb);
 
@@ -220,8 +226,8 @@ public:
 
     ~Granular2() override
     {
-        delete processor;
-        delete synth;
+        processor->~Processor();
+        synth->~Synth();
         mb_arena_free(&dsp_arena);
         mb_arena_free(&io_arena);
     }
@@ -368,7 +374,12 @@ protected:
     }
 
     float getParameterValue(uint32_t index) const override { return values[index]; }
-    void setParameterValue(uint32_t index, float value) override { values[index] = value; }
+    void setParameterValue(uint32_t index, float value) override
+    {
+        // A NaN would stick in the smoothing and the DSP: ignored.
+        if (isfinite(value))
+            values[index] = value;
+    }
 
     // Converters and FIFOs depend on the host's rate and block size, so
     // they are rebuilt here, off the audio thread.
@@ -379,6 +390,7 @@ protected:
         // Most Beads frames one host block can make (at 48 kHz), plus slack.
         const int max_mid = (int)(host_block * 48000.0 / host_rate) + 64;
         const int max_host = host_block + 64;
+        in_clean_cap = max_host;
 
         mb_arena_free(&io_arena);
         size_t need = 2 * G2_RATE_COUNT * (4 << 20) + 16 * (max_mid + max_host + 4096) * sizeof(float);
@@ -391,6 +403,7 @@ protected:
         mid_cap = max_mid + G2_MAX_BLOCK;
         for (int c = 0; c < 2; ++c) {
             mid[c] = MB_ARENA_NEW(&io_arena, float, mid_cap);
+            in_clean[c] = MB_ARENA_NEW(&io_arena, float, max_host);
             host_tmp[c] = MB_ARENA_NEW(&io_arena, float, max_host * 2 + 4096);
         }
         in_fifo = { { MB_ARENA_NEW(&io_arena, float, max_mid + 4096),
@@ -443,13 +456,19 @@ protected:
         const bool resample = !same_rate[r];
 
         // Host audio into Beads' rate.
-        float* in_ptrs[2] = { (float*)inputs[0], (float*)inputs[1] };
+        // A cleaned copy: a NaN from the host would stay in the DSP's
+        // filters for good. (The host never sends more than its block.)
+        const uint32_t n_in = std::min(frames, (uint32_t)in_clean_cap);
+        for (int c = 0; c < 2; ++c)
+            for (uint32_t i = 0; i < n_in; ++i)
+                in_clean[c][i] = mb_clean(inputs[c][i]);
+        float* in_ptrs[2] = { in_clean[0], in_clean[1] };
         if (resample) {
             int n = mb_resampler_process(&down[r], (const float* const*)in_ptrs,
-                                         (int)frames, mid, mid_cap);
+                                         (int)n_in, mid, mid_cap);
             mb_fifo_push(&in_fifo, mid, n);
         } else {
-            mb_fifo_push(&in_fifo, in_ptrs, (int)frames);
+            mb_fifo_push(&in_fifo, in_ptrs, (int)n_in);
         }
 
         // Beads, a hardware-sized block at a time.
@@ -476,6 +495,9 @@ protected:
         for (int c = 0; c < 2; ++c)
             for (uint32_t i = have; i < frames; ++i)
                 outputs[c][i] = 0.0f;
+        // Never hand the host a NaN (mb_safe.h).
+        for (int c = 0; c < 2; ++c)
+            mb_clean_block(outputs[c], (int)frames);
     }
 
 private:
@@ -733,6 +755,8 @@ private:
     float* mid[2];
     int mid_cap = 0;
     float* host_tmp[2];
+    float* in_clean[2] = { NULL, NULL };     // the host's input, cleaned (mb_safe.h)
+    int in_clean_cap = 0;
     int host_tmp_cap = 0;
     mb_fifo in_fifo;
     mb_fifo out_fifo;

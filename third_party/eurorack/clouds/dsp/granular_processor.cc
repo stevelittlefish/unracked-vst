@@ -273,6 +273,7 @@ void GranularProcessor::Process(
   
   const float post_gain = 1.2f;
   ParameterInterpolator dry_wet_mod(&dry_wet_, parameters_.dry_wet, size);
+  bool bad = false;
   for (size_t i = 0; i < size; ++i) {
     float dry_wet = dry_wet_mod.Next();
     float fade_in = Interpolate(lut_xfade_in, dry_wet, 16.0f);
@@ -281,8 +282,20 @@ void GranularProcessor::Process(
     float r = static_cast<float>(input[i].r) / 32768.0f * fade_out;
     l += out_[i].l * post_gain * fade_in;
     r += out_[i].r * post_gain * fade_in;
+    // UNRACKED PATCH: a NaN in the float state (never on the hardware)
+    // is caught here, silenced and cleared (docs/upstream.md).
+    if (!(l == l) || !(r == r)) {
+      bad = true;
+      l = r = 0.0f;
+    }
     output[i].l = SoftConvert(l);
     output[i].r = SoftConvert(r);
+  }
+  if (bad) {
+    // As a mode change does, and the effects too: the next Prepare
+    // rebuilds them (the recording itself is 16-bit, so it is fine).
+    ResetFilters();
+    reset_buffers_ = true;
   }
 }
 

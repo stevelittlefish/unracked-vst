@@ -105,6 +105,18 @@ of 3, so the 12-bit qualities overran their buffers and crashed.
   thread hung there for good. Now the loop stops when the search is
   done (each extra pass did nothing anyway) and `Init` zeroes `size_`
   (only read while a search runs). Output is unchanged.
+- **Clouds: a NaN in the float state recovers** (`clouds/dsp/granular_processor.cc`
+  and `clouds/dsp/fx/reverb.h`, marked `UNRACKED PATCH`). On the
+  hardware nothing makes a NaN; in a plugin, memory overwritten from
+  outside (see the correlator patch) can. One NaN in the feedback
+  filter stays there (the feedback is mixed in even at zero: 0 × NaN is
+  NaN), and `SoftConvert` turns it into -32768: a full-scale DC output,
+  clipping meters and nothing to hear, until a mode change reset the
+  filters (seen in Reaper). `Process` now checks each output sample: a
+  NaN is silenced, the filters reset and the next `Prepare` rebuilds
+  the effects and buffers, as a quality change does (the recording is
+  cleared). `Reverb::Init` also zeroes its loop's low-pass state, which
+  nothing reset before. Normal output is unchanged.
 - **Clouds: grain envelope at its peak** (`clouds/dsp/grain.h`, marked
   `UNRACKED PATCH`). At the high-quality envelope's peak (gain exactly 1)
   `Interpolate(lut_window, gain, 4096)` reads entry 4097 of a 4097-entry

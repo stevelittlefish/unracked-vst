@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Render a few seconds from every plugin with clap_render and fail if
-# any comes out silent or over 0 dBFS. Offline only: plays no sound.
+# any comes out silent, over 0 dBFS or non-finite (NaN), including
+# after a NaN in its input. Offline only: plays no sound.
 # Runs on Linux, macOS and Windows (MSYS2 bash) alike; CI runs it.
 #
 #   tests/smoke.sh [BUILD_DIR]     default: build
@@ -24,6 +25,11 @@ cases=(
   "physical|--input noise"
   "resonator|--input sine:220"
   "resonator|--note 60 --input silence"
+  # One NaN input sample must not break an effect (mb_safe.h).
+  "granular1|--input sine:220 --nan 1.0"
+  "granular2|--input sine:220 Time=0.05 --nan 1.0"
+  "physical|--input noise --nan 1.0"
+  "resonator|--input sine:220 --nan 1.0"
 )
 
 for c in "${cases[@]}"; do
@@ -35,11 +41,14 @@ for c in "${cases[@]}"; do
     continue
   fi
   # shellcheck disable=SC2086
-  line=$("$build/clap_render" "$plugin" "$out/$name.wav" --seconds 3 $args 2>&1 | grep '^output:')
+  all=$("$build/clap_render" "$plugin" "$out/$name.wav" --seconds 3 $args 2>&1)
+  line=$(printf '%s\n' "$all" | grep '^output:')
   peak=$(printf '%s\n' "$line" | sed -n 's/^output: peak \(-\{0,1\}[0-9.]*\) dBFS.*/\1/p')
   echo "$name: ${line:-no output}"
   if [ -z "$peak" ]; then
     failed+=("$name: render failed")
+  elif printf '%s\n' "$all" | grep -q 'non-finite'; then
+    failed+=("$name ($args): $(printf '%s\n' "$all" | grep 'non-finite')")
   elif awk -v p="$peak" 'BEGIN { exit !(p < -40) }'; then
     failed+=("$name: silent (peak $peak dBFS)")
   elif awk -v p="$peak" 'BEGIN { exit !(p > 0) }'; then
