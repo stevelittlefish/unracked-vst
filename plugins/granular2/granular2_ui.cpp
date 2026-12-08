@@ -790,14 +790,32 @@ protected:
                     snprintf(buf, sizeof(buf), "%s  (right click for intervals)", hint);
                 hint = buf;
             } else if (c->param == G2_TIME && delay_mode()) {
-                hint = "Time: the echo pattern (in the delay mode, Density sets the delay time)";
+                const int n = g2_delay_multiple_at(values[G2_TIME]);
+                if (n == 0)
+                    hint = "Time: between two multiples, two echoes (right click for whole ones)";
+                else if (synced()) {
+                    char note[32];
+                    const float beats = delay_base_beats() * n;
+                    snprintf(buf, sizeof(buf), "Time: %d x Density = echoes every %s (%.0f ms); right click for others",
+                             n, g2_note_name(beats, note, sizeof(note)), beats * 60000.0f / host_bpm());
+                    hint = buf;
+                } else {
+                    snprintf(buf, sizeof(buf), "Time: %d x the delay time Density sets (right click for others)", n);
+                    hint = buf;
+                }
             } else if (c->param == G2_DENSITY && delay_mode() && synced()) {
-                const float beats = g2_delay_clock_beats(host_bpm()) * g2_delay_ratio_at(values[G2_DENSITY]);
-                char note[32];
-                if (g2_note_name(beats, note, sizeof(note)))
-                    snprintf(buf, sizeof(buf), "Density (sync): echoes every %s (right click for note values)", note);
+                char base[32], note[32];
+                const int n = g2_delay_multiple_at(values[G2_TIME]);
+                const float beats = delay_base_beats();
+                g2_note_name(beats, base, sizeof(base));
+                if (n == 1)
+                    snprintf(buf, sizeof(buf), "Density (sync): echoes every %s (%.0f ms); right click for note values",
+                             base, beats * 60000.0f / host_bpm());
+                else if (n > 1)
+                    snprintf(buf, sizeof(buf), "Density (sync): %s, x %d on Time = %s (%.0f ms); right click for note values",
+                             base, n, g2_note_name(beats * n, note, sizeof(note)), beats * n * 60000.0f / host_bpm());
                 else
-                    snprintf(buf, sizeof(buf), "Density (sync): echoes every %.2f beats (right click for note values)", beats);
+                    snprintf(buf, sizeof(buf), "Density (sync): %s, times Time's multiple (right click for note values)", base);
                 hint = buf;
             } else if (c->param == G2_DENSITY && delay_mode()) {
                 hint = "Density: the delay time, longest at noon (Sync locks it to the host's tempo)";
@@ -1033,8 +1051,15 @@ protected:
             const float range = (ev.mod & kModifierShift) ? 1500.0f : 150.0f;
             float v = drag_value + (drag_y - py) / range;
             v = std::max(0.0f, std::min(1.0f, v));
-            if (dragging->param == G2_TIME && synced())
+            if (synced() && delay_mode()) {
+                // Snap to whole multiples and to single clock ratios.
+                if (dragging->param == G2_TIME)
+                    v = g2_delay_multiple_knob(nearest_multiple(v));
+                else if (dragging->param == G2_DENSITY)
+                    v = g2_delay_notches[g2_delay_notch_index(v)];
+            } else if (dragging->param == G2_TIME && synced()) {
                 v = g2_division_knob(g2_division_index(v));   // snap to note values
+            }
             set_param(dragging->param, knob_to_param(dragging->param, v));
             repaint();
             return true;
@@ -1059,6 +1084,12 @@ protected:
         return false;
     }
 
+    static int nearest_multiple(float time)
+    {
+        const int n = (int)lroundf(time * 15.0f * 1.005f) + 1;
+        return std::max(1, std::min(16, n));
+    }
+
     bool onScroll(const ScrollEvent& ev) override
     {
         const float s = getWidth() / G2_PANEL_W;
@@ -1071,7 +1102,14 @@ protected:
             return false;
         const float step = (ev.mod & kModifierShift) ? 0.002f : 0.02f;
         float v = knob_value(c->param) + (float)ev.delta.getY() * step;
-        if (c->param == G2_TIME && synced()) {
+        const int dir = ev.delta.getY() > 0 ? 1 : -1;
+        if (synced() && delay_mode() && c->param == G2_TIME) {
+            // One multiple per notch.
+            v = g2_delay_multiple_knob(std::max(1, std::min(16, nearest_multiple(knob_value(c->param)) + dir)));
+        } else if (synced() && delay_mode() && c->param == G2_DENSITY) {
+            const int i = g2_delay_notch_index(knob_value(c->param)) + dir;
+            v = g2_delay_notches[std::max(0, std::min(G2_DELAY_NOTCH_COUNT - 1, i))];
+        } else if (c->param == G2_TIME && synced()) {
             // One note value per notch.
             const int d = g2_division_index(knob_value(c->param)) + (ev.delta.getY() > 0 ? 1 : -1);
             v = g2_division_knob(std::max(0, std::min(G2_DIVISION_COUNT - 1, d)));
@@ -1137,6 +1175,8 @@ protected:
             } else {
                 if (c->param == G2_TIME && time_is_buffer_position())
                     add_time_divisions();
+                else if (c->param == G2_TIME && delay_mode())
+                    add_delay_multiples();
                 add_special_positions(c->param);
                 mb_menu_add(&menu, "Reset to default", default_value(c->param));
                 for (int i = 0; i < menu.count; ++i)
@@ -1166,6 +1206,31 @@ protected:
     bool delay_mode() const
     {
         return values[G2_MODE] < 0.5f && values[G2_SIZE] > G2_SIZE_DELAY;
+    }
+
+    // The synced delay's time from Density alone, in beats.
+    float delay_base_beats() const
+    {
+        return g2_delay_clock_beats(host_bpm()) * g2_delay_ratio_at(values[G2_DENSITY]);
+    }
+
+    // Time's whole multiples in the delay mode, with what they give
+    // when synced.
+    void add_delay_multiples()
+    {
+        const float base = delay_base_beats();
+        for (int n = 1; n <= 16 && n <= G2_MENU_LABELS; ++n) {
+            if (synced()) {
+                char note[32];
+                const float beats = base * n;
+                snprintf(menu_labels[n - 1], sizeof(menu_labels[n - 1]), "x%d  %s  (%.0f ms)",
+                         n, g2_note_name(beats, note, sizeof(note)), beats * 60000.0f / host_bpm());
+            } else {
+                snprintf(menu_labels[n - 1], sizeof(menu_labels[n - 1]), "x%d the delay time", n);
+            }
+            mb_menu_add(&menu, menu_labels[n - 1], g2_delay_multiple_knob(n));
+        }
+        mb_menu_add(&menu, NULL, 0.0f);
     }
 
     float host_bpm() const
@@ -1266,17 +1331,23 @@ protected:
             break;
         case G2_DENSITY:
             if (delay_mode() && synced()) {
-                // The clocked delay: one clock (a bar, or less at slow
-                // tempos) divided as the hardware does.
-                const float clock = g2_delay_clock_beats(host_bpm());
-                const float beat = 60.0f / host_bpm();
-                for (int i = 0; i < G2_DELAY_RATIO_COUNT && i < G2_MENU_LABELS; ++i) {
-                    const float beats = clock * g2_delay_ratios[i];
-                    char note[32];
-                    if (!g2_note_name(beats, note, sizeof(note)))
-                        snprintf(note, sizeof(note), "%.2f beats", beats);
-                    snprintf(menu_labels[i], sizeof(menu_labels[i]), "%s  (%.0f ms)", note, beats * beat * 1000.0f);
-                    mb_menu_add(&menu, menu_labels[i], g2_delay_ratio_density(i));
+                // The clocked delay: noon and the notches right of it,
+                // each note value once (left of noon repeats them).
+                const float bpm = host_bpm();
+                const float clock = g2_delay_clock_beats(bpm);
+                const int n = std::max(1, g2_delay_multiple_at(values[G2_TIME]));
+                int count = 0;
+                for (int i = 4; i < G2_DELAY_NOTCH_COUNT && count < G2_MENU_LABELS; ++i, ++count) {
+                    const float base = clock * g2_delay_ratio_at(g2_delay_notches[i]);
+                    char a[32], b[32];
+                    g2_note_name(base, a, sizeof(a));
+                    if (n == 1)
+                        snprintf(menu_labels[count], sizeof(menu_labels[count]), "%s  (%.0f ms)",
+                                 a, base * 60000.0f / bpm);
+                    else
+                        snprintf(menu_labels[count], sizeof(menu_labels[count]), "%s  x%d = %s  (%.0f ms)",
+                                 a, n, g2_note_name(base * n, b, sizeof(b)), base * n * 60000.0f / bpm);
+                    mb_menu_add(&menu, menu_labels[count], g2_delay_notches[i]);
                 }
                 break;
             } else if (delay_mode()) {

@@ -134,21 +134,8 @@ static inline float g2_delay_clock_beats(float bpm)
     return beats;
 }
 
-// Density positions for the clocked delay: the right half of kRatio
-// (1, 1/2, 1/3 ... 1/16 of the clock), each set just past its index so
-// only that ratio sounds (no crossfade with the next).
-static const int G2_DELAY_RATIO_COUNT = 9;
-static const float g2_delay_ratios[G2_DELAY_RATIO_COUNT] = {
-    1.0f, 1.0f / 2.0f, 1.0f / 3.0f, 1.0f / 4.0f, 1.0f / 6.0f,
-    1.0f / 8.0f, 1.0f / 10.0f, 1.0f / 12.0f, 1.0f / 16.0f,
-};
-static inline float g2_delay_ratio_density(int i)
-{
-    return (11.0f + i + 0.08f) / 20.0f;   // kRatio[11 + i]
-}
-
-// The clock ratio Density gives in the clocked delay (the louder of
-// the two it crossfades), as delay_controller.cc.
+// Density in the clocked delay: the hardware's clock ratios
+// (delay_controller.cc, kRatio, the louder of the two it crossfades).
 static inline float g2_delay_ratio_at(float density)
 {
     static const float k[22] = {
@@ -163,7 +150,43 @@ static inline float g2_delay_ratio_at(float density)
     return k[f > 0.5f ? i + 1 : i];
 }
 
-// The note value a number of beats is, e.g. "1/8 triplet"; NULL if none.
+// Its notches with Time Sync: each a point where only one ratio sounds
+// (no crossfade), each ratio once a side, mirrored as on the hardware.
+// Left of noon: 1/16 .. 1/2 of the clock; noon: the whole clock; right:
+// 1/2, 1/3 .. 1/16 (with triplets).
+static const int G2_DELAY_NOTCH_COUNT = 13;
+static const float g2_delay_notches[G2_DELAY_NOTCH_COUNT] = {
+    0.08f / 20, 2.08f / 20, 4.08f / 20, 6.08f / 20, 0.5f,
+    12.08f / 20, 13.08f / 20, 14.08f / 20, 15.08f / 20,
+    16.08f / 20, 17.08f / 20, 18.08f / 20, 19.08f / 20,
+};
+static inline int g2_delay_notch_index(float density)
+{
+    int best = 0;
+    for (int i = 1; i < G2_DELAY_NOTCH_COUNT; ++i)
+        if (fabsf(density - g2_delay_notches[i]) < fabsf(density - g2_delay_notches[best]))
+            best = i;
+    return best;
+}
+
+// Time in the delay mode multiplies the delay time by 1..16, crossfading
+// two neighbours in between (delay_controller.cc). Its knob position for
+// a whole multiple, and the multiple a position gives (0 when between two).
+static inline float g2_delay_multiple_knob(int n)
+{
+    return (n - 1) / (15.0f * 1.005f);
+}
+static inline int g2_delay_multiple_at(float time)
+{
+    float m = 1.005f * time * 15.0f + 1.0f;
+    m = m < 1.0f ? 1.0f : (m > 16.0f ? 16.0f : m);
+    const int i = (int)m;
+    const float f = 0.5f + 8.0f * (m - i - 0.5f);
+    return f <= 0.0f ? i : (f >= 1.0f ? i + 1 : 0);
+}
+
+// The note value a number of beats is, e.g. "1/8 triplet", else the
+// fraction of a bar, e.g. "5/16".
 static inline const char* g2_note_name(float beats, char* buf, int size)
 {
     static const char* kinds[3] = { "", " dotted", " triplet" };
@@ -171,8 +194,8 @@ static inline const char* g2_note_name(float beats, char* buf, int size)
     for (int n = 1; n <= 64; n *= 2)
         for (int k = 0; k < 3; ++k)
             if (fabsf(beats - 4.0f / n * scale[k]) < 0.001f) {
-                if (n == 1 && k == 0)
-                    snprintf(buf, size, "1 bar");
+                if (n == 1)
+                    snprintf(buf, size, k == 0 ? "1 bar" : (k == 1 ? "1.5 bars" : "2/3 bar"));
                 else
                     snprintf(buf, size, "1/%d%s", n, kinds[k]);
                 return buf;
@@ -182,7 +205,19 @@ static inline const char* g2_note_name(float beats, char* buf, int size)
             snprintf(buf, size, "1/%d quintuplet", n);
             return buf;
         }
-    return NULL;
+    const float bars = beats / 4.0f;
+    for (int d = 1; d <= 192; ++d) {
+        const float num = bars * d;
+        if (fabsf(num - roundf(num)) < 0.002f) {
+            if (d == 1)
+                snprintf(buf, size, "%d bars", (int)roundf(num));
+            else
+                snprintf(buf, size, "%d/%d", (int)roundf(num), d);
+            return buf;
+        }
+    }
+    snprintf(buf, size, "%.2f beats", beats);
+    return buf;
 }
 
 // Size above this is the delay mode (processor.cc).
