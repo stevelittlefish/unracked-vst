@@ -102,6 +102,7 @@ static const g2_control g2_controls[] = {
     { G2_LED, G2_ACT_NONE, -1, 35.49f, 296.32f, 3.6f, "Input level", "Input level: not used by the oscillator" },
 
     // Time Sync, beside the TIME label (not on the hardware).
+    { G2_LIT_LABEL, G2_ACT_TOGGLE, G2_MIDI, 187.69f, 144.5f, 8.0f, "MIDI: notes transpose the grains (C4 = none, held after release); off, MIDI is ignored, as an effect after a synth", "MIDI: notes set the oscillator's pitch (C4 = 0 V, added to the Pitch jack); off, MIDI is ignored" },
     { G2_LIT_LABEL, G2_ACT_TOGGLE, G2_TIME_SYNC, 13.0f, 144.5f, 8.0f, "Sync: Time steps through note values at the host's tempo; in the delay mode, the host clocks the delay (Density picks note values)", "Sync: not used by the oscillator" },
 
     // Plugin-only settings, in the strip under the jacks.
@@ -461,7 +462,7 @@ protected:
                                          Color(255, 190, 60, 55), Color(255, 190, 60, 0)));
                 fill();
             }
-            label(c->x, c->y, "SYNC", 5.0f, on ? lit : Color(168, 168, 166));
+            label(c->x, c->y, c->param == G2_MIDI ? "MIDI" : "SYNC", 5.0f, on ? lit : Color(168, 168, 166));
             break;
         }
         case G2_VALUE_BOX: {
@@ -1398,6 +1399,7 @@ private:
         case G2_FEEDBACK:
         case G2_REVERB: return 0.0f;
         case G2_INPUT_GAIN: return 0.0f;
+        case G2_MIDI: case G2_TIME_SYNC: return 0.0f;
         case G2_ASSIGN_CV: case G2_TIME_CV: case G2_SIZE_CV: case G2_SHAPE_CV:
         case G2_PITCH_CV: case G2_DENSITY_CV: case G2_FREEZE_GATE: case G2_SEED_GATE:
             return 0.0f;    // unplugged

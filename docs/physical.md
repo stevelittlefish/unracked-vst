@@ -71,6 +71,11 @@ features and VST3 category say instrument.
 
 ## MIDI and voices
 
+- The **MIDI** switch (lit label under V/OCT, on by default) lets notes
+  and pitch bend in at all. Off, the plugin ignores MIDI (V/Oct alone
+  sets the pitch; Play and the jacks play it), so it can sit after a
+  synth on a MIDI track as an effect on its input. MIDI Gate and MIDI
+  Vel only count while it is on.
 - A note sets V/Oct (C4 = 0 V) and, with **MIDI Gate** on (default),
   holds the gate. With **MIDI Strength** on (default), the velocity sets
   Strength: 64 is the unpatched 0.5, 127 is +15 dB, 1 is -15 dB (the

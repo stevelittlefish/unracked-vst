@@ -191,6 +191,11 @@ protected:
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
             p.ranges.def = 0.0f;
             break;
+        case G1_MIDI:
+            p.name = "MIDI"; p.symbol = "midi";
+            p.hints |= kParameterIsBoolean | kParameterIsInteger;
+            p.ranges.def = 0.0f;
+            break;
         case G1_MODE: {
             p.name = "Mode"; p.symbol = "mode";
             p.hints |= kParameterIsInteger;
@@ -387,9 +392,13 @@ protected:
 private:
     // MIDI is the trigger and V/oct inputs: a note fires a grain (or
     // restarts the loop), and sets the pitch relative to C4, held after
-    // release as a CV would be.
+    // release as a CV would be. Only with the MIDI switch on.
     void read_midi(const MidiEvent* midi, uint32_t count)
     {
+        if (values[G1_MIDI] < 0.5f) {
+            note = 0.0f;
+            return;
+        }
         for (uint32_t i = 0; i < count; ++i) {
             if (midi[i].size < 3)
                 continue;

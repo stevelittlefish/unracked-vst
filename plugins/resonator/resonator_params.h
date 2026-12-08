@@ -41,6 +41,8 @@ enum rs_param {
     // Panel settings (hidden, not automatable), from the settings menu.
     RS_MARKS_TUNE,      // marks where Structure sounds in tune
     RS_MARKS_OCTAVE,    // marks where it sounds in tune, octaves away
+    // Plugin-only, added in 1.0.2.
+    RS_MIDI,            // MIDI notes and pitch bend reach the module at all
     RS_PARAM_COUNT
 };
 

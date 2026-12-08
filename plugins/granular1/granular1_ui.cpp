@@ -52,6 +52,7 @@ enum g1_kind {
     G1_BUTTON_BLACK,    // Blend, Load/Save
     G1_JACK,
     G1_LED,             // the four bicolour LEDs; r is the index
+    G1_LIT_LABEL,       // a word that lights up when its switch is on
 };
 
 enum g1_action {
@@ -62,6 +63,7 @@ enum g1_action {
     G1_ACT_BLEND_BUTTON,
     G1_ACT_LOAD,        // load a WAV into the buffer
     G1_ACT_SAVE,        // save the buffer as a WAV
+    G1_ACT_TOGGLE,      // flips a boolean parameter
 };
 
 struct g1_control {
@@ -105,10 +107,12 @@ static const g1_control g1_controls[] = {
     // a knob; 0 V is unplugged. MIDI also fires the trigger and sets
     // V/oct. The audio jacks show the track's I/O.
     { G1_JACK, G1_ACT_PARAM, G1_FREEZE_GATE,   26.01f, 272.97f, 9.0f, "Freeze gate (high above 1 V; freezes while high)" },
-    { G1_JACK, G1_ACT_PARAM, G1_TRIGGER_GATE,  67.32f, 272.97f, 9.0f, "Trigger gate (rising edge above 1 V; MIDI notes too)" },
+    { G1_JACK, G1_ACT_PARAM, G1_TRIGGER_GATE,  67.32f, 272.97f, 9.0f, "Trigger gate (rising edge above 1 V; MIDI notes too, with MIDI on)" },
     { G1_JACK, G1_ACT_PARAM, G1_POSITION_CV,  108.64f, 272.97f, 9.0f, "Position CV" },
     { G1_JACK, G1_ACT_PARAM, G1_SIZE_CV,      149.96f, 272.97f, 9.0f, "Size CV" },
     { G1_JACK, G1_ACT_PARAM, G1_VOCT_CV,      191.27f, 272.97f, 9.0f, "V/oct CV, added to the MIDI note (C4 = 0)" },
+    // Plugin-only: the MIDI switch, beside the V/OCT label.
+    { G1_LIT_LABEL, G1_ACT_TOGGLE, G1_MIDI,   212.4f, 254.0f, 6.0f, "MIDI: notes fire Trigger and transpose (V/oct, C4 = none); off, MIDI is ignored, as an effect after a synth" },
     { G1_JACK, G1_ACT_PARAM, G1_BLEND_CV,     232.58f, 272.97f, 9.0f, "Blend CV" },
     { G1_JACK, G1_ACT_NONE, -1,                26.01f, 314.28f, 9.0f, "Left input: the track's audio" },
     { G1_JACK, G1_ACT_NONE, -1,                67.32f, 314.28f, 9.0f, "Right input: the track's audio" },
@@ -428,6 +432,18 @@ protected:
             int red, green;
             led_state(c->param, &red, &green);
             draw_bicolour_led(c->x, c->y, c->r, red, green);
+            break;
+        }
+        case G1_LIT_LABEL: {
+            const bool on = values[c->param] > 0.5f;
+            if (on) {
+                beginPath();
+                roundedRect(c->x - c->r - 2.0f, c->y - 4.0f, c->r * 2.0f + 4.0f, 8.0f, 4.0f);
+                fillPaint(radialGradient(c->x, c->y, 2.0f, c->r + 2.0f,
+                                         Color(255, 190, 60, 55), Color(255, 190, 60, 0)));
+                fill();
+            }
+            label(c->x, c->y, "MIDI", 4.6f, on ? Color(226, 118, 0) : Color(168, 168, 166));
             break;
         }
         }
@@ -1095,6 +1111,9 @@ protected:
         case G1_ACT_FREEZE:
             tap_param(G1_FREEZE, values[G1_FREEZE] > 0.5f ? 0.0f : 1.0f);
             break;
+        case G1_ACT_TOGGLE:
+            tap_param(c->param, values[c->param] > 0.5f ? 0.0f : 1.0f);
+            break;
         case G1_ACT_BLEND_BUTTON:
             blend_press_ms = g1_now_ms();
             blend_long_done = false;
@@ -1363,6 +1382,7 @@ private:
         case G1_FEEDBACK:
         case G1_REVERB: return 0.0f;
         case G1_INPUT_GAIN: return 0.0f;
+        case G1_MIDI: return 0.0f;
         default: return g1_is_jack(param) ? 0.0f : 0.5f;    // jacks: unplugged
         }
     }

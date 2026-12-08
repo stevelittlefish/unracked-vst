@@ -153,6 +153,13 @@ protected:
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
             p.ranges.def = 1.0f;
             break;
+        case RS_MIDI:
+            // Off, the plugin ignores notes and bends, so it can sit
+            // after a synth on a MIDI track as a plain effect.
+            p.name = "MIDI"; p.symbol = "midi";
+            p.hints |= kParameterIsBoolean | kParameterIsInteger;
+            p.ranges.def = 1.0f;
+            break;
         case RS_MARKS_TUNE:
         case RS_MARKS_OCTAVE:
             p.name = index == RS_MARKS_TUNE ? "In-Tune Marks" : "Octave Marks";
@@ -335,6 +342,8 @@ private:
         const uint8_t status = ev->data[0] & 0xF0;
         const uint8_t d1 = ev->data[1];
         const uint8_t d2 = ev->size > 2 ? ev->data[2] : 0;
+        if (values[RS_MIDI] < 0.5f)
+            return;
         if (status == 0x90 && d2 > 0) {
             if (values[RS_MIDI_STRUM] > 0.5f) {
                 if (queue_len < RS_QUEUE)
@@ -453,6 +462,14 @@ private:
         rings::PerformanceState ps;
         ps.strum = false;
 
+        // MIDI off: as if no note had come (V/Oct alone sets the pitch).
+        const bool midi = values[RS_MIDI] > 0.5f;
+        if (!midi) {
+            key = 60;
+            bend = 0.0f;
+            queue_len = 0;
+        }
+
         // MIDI strums, spaced by the strummer's inhibit time.
         ++blocks_since_strum;
         bool midi_strum = false;
@@ -491,10 +508,12 @@ private:
             || (strum_gate && strum_v > RS_GATE_THRESHOLD / 3.0f);
         const bool jack_edge = jack_high && !strum_gate;
         strum_gate = jack_high;
-        const bool use_midi = values[RS_MIDI_STRUM] > 0.5f;
+        const bool use_midi = midi && values[RS_MIDI_STRUM] > 0.5f;
         ps.internal_strum = strum_v == 0.0f && !use_midi;
         ps.internal_exciter = !patched;
-        ps.internal_note = false;
+        // MIDI on, V/Oct counts as patched (a new note strums); off, as
+        // the module with V/Oct unplugged (input onsets strum).
+        ps.internal_note = !midi && values[RS_VOCT_CV] == 0.0f;
         ps.strum = jack_edge || midi_strum;
 
         float out[RS_BLOCK], aux[RS_BLOCK];

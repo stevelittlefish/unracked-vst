@@ -315,6 +315,11 @@ protected:
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
             p.ranges.def = 0.0f;
             break;
+        case G2_MIDI:
+            p.name = "MIDI"; p.symbol = "midi";
+            p.hints |= kParameterIsBoolean | kParameterIsInteger;
+            p.ranges.def = 0.0f;
+            break;
         case G2_ASSIGN_CV:   jack(p, "Assign CV", "assign_cv");     break;
         case G2_TIME_CV:     jack(p, "Time CV", "time_cv");         break;
         case G2_SIZE_CV:     jack(p, "Size CV", "size_cv");         break;
@@ -412,7 +417,14 @@ protected:
     void run(const float** inputs, float** outputs, uint32_t frames,
              const MidiEvent* midi, uint32_t midi_count) override
     {
-        read_midi(midi, midi_count);
+        if (values[G2_MIDI] > 0.5f) {
+            read_midi(midi, midi_count);
+        } else {
+            // Off: as if no note had ever come.
+            has_note = false;
+            for (int n = 0; n < 128; ++n)
+                held[n] = false;
+        }
         const TimePosition& tp = getTimePosition();
         if (tp.bbt.valid && tp.bbt.beatsPerMinute > 0.0)
             shared.bpm.store((float)tp.bbt.beatsPerMinute, std::memory_order_relaxed);
@@ -564,6 +576,11 @@ private:
             // MIDI is a 1 V/octave source too, C4 = 0 V, summed with the jack.
             p.pitch.cv = std::min(std::max(p.pitch.cv + (float)(last_note - 60), -60.0f), 60.0f);
             p.pitch.has_cv = true;
+        } else if (has_note) {
+            // Granular: a transposition, C4 = none, added to the knob. Not
+            // through the Pitch jack: its attenurandomizer scales a patched
+            // CV, so at noon a note would do nothing.
+            p.pitch.base = std::min(std::max(p.pitch.base + (float)(last_note - 60), -60.0f), 60.0f);
         }
 
         beads::ModulatedParameter density;
