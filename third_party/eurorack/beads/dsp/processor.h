@@ -75,6 +75,12 @@ class Processor {
   inline Media media() const { return media_; }
   inline bool mono() const { return mono_; }
   
+  // UNRACKED PATCH: a host-tempo delay clock, in seconds; the delay mode
+  // runs clocked while the Seed input is given (DelayClock::Set).
+  inline void set_delay_clock(float seconds) {
+    delay_controller_.set_clock_interval(seconds * sample_rate());
+  }
+
   inline float sample_rate() const {
 #ifdef ENABLE_HARDWARE_24K
     float sr[4] = { 24000.0f, 48000.0f, 32000.0f, 48000.0f };

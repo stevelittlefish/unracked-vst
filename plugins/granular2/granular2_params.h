@@ -6,6 +6,8 @@
 #pragma once
 
 #include <atomic>
+#include <cmath>
+#include <cstdio>
 
 enum g2_param {
     G2_TIME,
@@ -118,6 +120,69 @@ static inline float g2_synced_time(int quality, float knob, float bpm)
     const float sec = g2_divisions[g2_division_index(knob)].beats * 60.0f / bpm;
     const float k = g2_time_knob(quality, sec);
     return k < 0.0f ? (sec > 0.1f ? 1.0f : 0.0f) : k;
+}
+
+// Time Sync in the delay mode: the host's tempo clocks the delay, as a
+// clock patched into SEED does on the hardware. One pulse a whole note
+// (halved while longer than Beads' 4 s clock limit), so Density's clock
+// ratios (delay_controller.cc, kRatio) land on note values.
+static inline float g2_delay_clock_beats(float bpm)
+{
+    float beats = 4.0f;
+    while (beats > 0.25f && beats * 60.0f / bpm > 3.9f)
+        beats *= 0.5f;
+    return beats;
+}
+
+// Density positions for the clocked delay: the right half of kRatio
+// (1, 1/2, 1/3 ... 1/16 of the clock), each set just past its index so
+// only that ratio sounds (no crossfade with the next).
+static const int G2_DELAY_RATIO_COUNT = 9;
+static const float g2_delay_ratios[G2_DELAY_RATIO_COUNT] = {
+    1.0f, 1.0f / 2.0f, 1.0f / 3.0f, 1.0f / 4.0f, 1.0f / 6.0f,
+    1.0f / 8.0f, 1.0f / 10.0f, 1.0f / 12.0f, 1.0f / 16.0f,
+};
+static inline float g2_delay_ratio_density(int i)
+{
+    return (11.0f + i + 0.08f) / 20.0f;   // kRatio[11 + i]
+}
+
+// The clock ratio Density gives in the clocked delay (the louder of
+// the two it crossfades), as delay_controller.cc.
+static inline float g2_delay_ratio_at(float density)
+{
+    static const float k[22] = {
+        1.0f / 16, 1.0f / 16, 1.0f / 8, 1.0f / 8, 1.0f / 4, 1.0f / 4, 1.0f / 2, 1.0f / 2, 1.0f, 1.0f,
+        1.0f, 1.0f, 1.0f / 2, 1.0f / 3, 1.0f / 4, 1.0f / 6, 1.0f / 8, 1.0f / 10, 1.0f / 12,
+        1.0f / 16, 1.0f / 16, 1.0f / 16,
+    };
+    density = density < 0.0f ? 0.0f : (density > 1.0f ? 1.0f : density);
+    const float r = density * 20.0f;
+    int i = (int)r;
+    float f = (r - i - 0.5f) * (density < 0.5f ? 4.0f : 1.5f) + 0.5f;
+    return k[f > 0.5f ? i + 1 : i];
+}
+
+// The note value a number of beats is, e.g. "1/8 triplet"; NULL if none.
+static inline const char* g2_note_name(float beats, char* buf, int size)
+{
+    static const char* kinds[3] = { "", " dotted", " triplet" };
+    static const float scale[3] = { 1.0f, 1.5f, 2.0f / 3.0f };
+    for (int n = 1; n <= 64; n *= 2)
+        for (int k = 0; k < 3; ++k)
+            if (fabsf(beats - 4.0f / n * scale[k]) < 0.001f) {
+                if (n == 1 && k == 0)
+                    snprintf(buf, size, "1 bar");
+                else
+                    snprintf(buf, size, "1/%d%s", n, kinds[k]);
+                return buf;
+            }
+    for (int n = 4; n <= 64; n *= 2)
+        if (fabsf(beats - 4.0f / n * 0.8f) < 0.001f) {
+            snprintf(buf, size, "1/%d quintuplet", n);
+            return buf;
+        }
+    return NULL;
 }
 
 // Size above this is the delay mode (processor.cc).

@@ -50,6 +50,20 @@ class DelayClock {
     rotate_ = 0;
   }
   
+  // UNRACKED PATCH: a host-tempo clock sets the interval directly instead
+  // of measuring ticks; a change fades in as a measured one does, with a
+  // retrigger as a tick would give (docs/upstream.md).
+  void Set(float interval) {
+    if (next_interval_ > max_interval_) {
+      next_interval_ = max_interval_;  // never ticked: don't let it overflow
+    }
+    if (fabsf(interval - average_interval_) > acceptable_jitter_) {
+      average_interval_ = interval;
+      schedule_change_ = true;
+      next_interval_ = -1;  // 0 after Process()'s increment, as on a tick
+    }
+  }
+
   inline float fade() const {
     return fade_;
   }

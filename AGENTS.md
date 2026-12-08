@@ -80,7 +80,7 @@ workarounds.
 | Modulation (CV) | Attenurandomizers work as on the hardware; the CV jacks are voltage parameters (below) that host automation drives | User, 2026-12-05: an optional helper modulation module, toggled on and off, comes later. Basics first |
 | Input jacks as voltages | Every non-audio input jack is an automatable parameter in volts (-5..+5), dragged on the panel like a knob; exactly 0 V means unplugged (the hardware's normalization: changes the attenurandomizers and the seed clock); scaled as the hardware's calibration defaults; gates high above 1 V | User, 2026-12-05 (Granular 2 first; Granular 1 since 2026-12-06). The modulation helper may drive these later |
 | Running Mutable DSP | At its own rate and block size (Beads: 24/32/48 kHz by quality, 48 kHz oscillator; blocks of rate/4000), resampled to and from the host's rate by `src/mb_resample` (windowed sinc); latency reported to the host | Faithful sound beats zero latency. No resampling when the rates match |
-| Time Sync | Granular 2 plugin-only toggle (lit SYNC label left of TIME): the Time knob steps through note values (1/32 to 4 bars) held at the host tempo; clamps to the recording's length; off in delay and oscillator modes | User, 2026-12-05 |
+| Time Sync | Granular 2 plugin-only toggle (lit SYNC label left of TIME): the Time knob steps through note values (1/32 to 4 bars) held at the host tempo; clamps to the recording's length; off in oscillator mode. In the delay mode the host tempo clocks the delay instead (as a clock in the Seed jack, but set directly through a marked Beads patch, so it is right at once): one clock a whole note (halved below ~62 BPM), Density picks the hardware's clock ratios, listed as note values on its right-click menu | User, 2026-12-05; delay mode 2026-12-08 (user) |
 | Hardware knobs | Plugin parameters go through the hardware's pot laws, smoothing and hysteresis (from each module's `cv_reader`) | Hidden hardware settings and button combos become plain parameters (e.g. Granular 2's Seed Lock) |
 | Panels | Drawn in code with NanoVG, controls at the hardware's hole positions (from Mutable's panel drawing in `references/eurorack/*/hardware_design/panel`, CC-BY-SA); our own artwork in the module's style, no Mutable names or logos; our name and logo in the title and footer strips; resizable, aspect locked | User wants faithful panels (2026-12-05). The layout is taken, never the artwork |
 | Granular 1 | v1 is Clouds as the original firmware; a Monsoon mode comes later beside it | User, 2026-12-05 |
@@ -132,8 +132,9 @@ workarounds.
   hardware boots latched), and Time reads from up to 4–20 s back
   depending on quality, so a short render with a high Time can be
   silent for good reason. Use `Time=0.05` for quick checks.
-- `clap_render` also takes `Name@T=value` (set a parameter T seconds
-  in) and `--state-in FILE` / `--state-out FILE` (load or save the
+- `clap_render` also takes `--bpm B` (a playing 4/4 transport),
+  `--input click:T` (one click at T seconds, to time echoes),
+  `Name@T=value` (set a parameter T seconds in) and `--state-in FILE` / `--state-out FILE` (load or save the
   plugin's state), e.g. to freeze Granular 1 after recording and check
   its buffer survives a save and reload.
 - `./validate.sh` runs clap-validator on every `.clap` and pluginval

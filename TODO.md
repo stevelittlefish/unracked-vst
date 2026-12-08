@@ -42,6 +42,7 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 - [x] Granular 2 panel LEDs: input VU (green, lit from -40 dBFS, red on clip), quality LED dimmed by the overwrite reserve, locked Seed pulsing; read from the shared block, redrawn on idle
 - [x] Granular 2 panel: drop the Grain/Osc switch from the title strip; put the mode and input attenuation in a control area by the input jacks (user, 2026-12-05)
 - [x] Granular 2 panel: right-click menus (`src/mb_menu.h`): Pitch intervals, Input Gain steps, Quality, reset for other knobs
+- [x] Granular 2: Time Sync in the delay mode: the host tempo clocks the delay, Density's menu lists note values (user, 2026-12-08)
 
 ## Later (Granular 2)
 

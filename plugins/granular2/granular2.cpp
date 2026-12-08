@@ -523,8 +523,8 @@ private:
         const int n = block_size;
 
         // Knobs, at the hardware's 4 kHz block rate.
-        // Time Sync (granular mode, not the delay mode): the knob picks a
-        // note value, held at the host's tempo.
+        // Time Sync in granular mode (the delay mode is clocked instead,
+        // below): the knob picks a note value, held at the host's tempo.
         float knobs[G2_DENSITY + 1];
         for (int i = 0; i <= G2_DENSITY; ++i)
             knobs[i] = values[i];
@@ -600,7 +600,26 @@ private:
         const bool seed_high = seed_delay[seed_delay_pos];
         stmlib::GateFlags seed_flags[G2_MAX_BLOCK];
         const stmlib::GateFlags* seed_input = NULL;
-        if (values[G2_SEED_GATE] != 0.0f) {
+        // Time Sync in the delay mode: the host's tempo clocks the delay
+        // in place of the Seed jack, as a clock patched there would, but
+        // set directly (DelayClock::Set) so it is right from the start.
+        // Beads' own hysteresis: in above 0.99, out below 0.98.
+        if (values[G2_SIZE] > 0.99f)
+            delay_mode = true;
+        else if (values[G2_SIZE] < 0.98f)
+            delay_mode = false;
+        const bool delay_synced = values[G2_TIME_SYNC] > 0.5f
+            && configured_mode == G2_MODE_GRANULAR && delay_mode;
+        if (delay_synced) {
+            float bpm = shared.bpm.load(std::memory_order_relaxed);
+            if (bpm <= 0.0f)
+                bpm = 120.0f;
+            processor->set_delay_clock(g2_delay_clock_beats(bpm) * 60.0f / bpm);
+            for (int i = 0; i < n; ++i)
+                seed_flags[i] = stmlib::GATE_FLAG_LOW;
+            previous_seed = stmlib::GATE_FLAG_LOW;
+            seed_input = seed_flags;
+        } else if (values[G2_SEED_GATE] != 0.0f) {
             for (int i = 0; i < n; ++i)
                 previous_seed = seed_flags[i] = stmlib::ExtractGateFlags(previous_seed, seed_high);
             seed_input = seed_flags;
@@ -658,6 +677,7 @@ private:
     bool seed_delay[G2_SEED_DELAY] = {};
     int seed_delay_pos = 0;
     stmlib::GateFlags previous_seed = stmlib::GATE_FLAG_LOW;
+    bool delay_mode = false;
 
     beads::Processor* processor;
     beads::Synth* synth;

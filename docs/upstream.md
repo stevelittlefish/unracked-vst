@@ -3,7 +3,7 @@
 | Code | Where | Pinned to | Licence | Patches |
 |---|---|---|---|---|
 | DPF (with pugl) | `third_party/dpf/` | `4238e1c7` (`main`, 2025-10-23; pugl `5e2621d`) | ISC | Two, below |
-| Beads (`dsp/`, `resources.*`) | `third_party/eurorack/beads/` | eurorack `f4cfa76` | MIT | — |
+| Beads (`dsp/`, `resources.*`) | `third_party/eurorack/beads/` | eurorack `f4cfa76` | MIT | One, below |
 | Clouds (`dsp/`, `resources.*`, `drivers/debug_pin.h`) | `third_party/eurorack/clouds/` | eurorack `f4cfa76` | MIT | Three, below |
 | Braids (oscillators, envelope, quantizer, signature, jitter, `resources.*`, `settings.h`) | `third_party/eurorack/braids/` | eurorack `f4cfa76` | MIT | — (the flute's table over-read at high octaves is handled in Macro 1's wrapper, below) |
 | Plaits (`dsp/`, `resources.*`, `user_data.h`) | `third_party/eurorack/plaits/` | eurorack `f4cfa76` | MIT | — |
@@ -73,6 +73,17 @@ of 3, so the 12-bit qualities overran their buffers and crashed.
   there ended a key or value early and the state was lost (clap-validator
   `state-reproducibility-buffered`, seen on Windows). Upstream `main` still
   has it (2026-12-06); worth reporting.
+- **Beads: delay clock set directly** (`beads/dsp/delay_clock.h`,
+  `delay_controller.h`, `processor.h`, marked `UNRACKED PATCH`). Added
+  only: `DelayClock::Set`, with pass-throughs
+  `DelayController::set_clock_interval` and `Processor::set_delay_clock`.
+  Granular 2's Time Sync clocks the delay mode from the host tempo. Fed
+  as pulses on the Seed input, Beads measures the interval between them,
+  so for up to a clock period after entering the delay mode (or after
+  the pulses jump, e.g. a transport start) it echoes at a wrong time,
+  as the hardware does when a clock is first patched. `Set` gives it the
+  interval at once and schedules a change (fade and retrigger) exactly
+  as a measured one would. Nothing calls it unless sync is on.
 - **Clouds: `Window::Start` resets `done_`** (`clouds/dsp/window.h`,
   marked `UNRACKED PATCH`). The line was there twice; in 2023 two
   clean-ups (`fbb53ba`, `0e3756f`) each removed one copy, and merging

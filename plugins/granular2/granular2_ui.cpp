@@ -102,7 +102,7 @@ static const g2_control g2_controls[] = {
     { G2_LED, G2_ACT_NONE, -1, 35.49f, 296.32f, 3.6f, "Input level", "Input level: not used by the oscillator" },
 
     // Time Sync, beside the TIME label (not on the hardware).
-    { G2_LIT_LABEL, G2_ACT_TOGGLE, G2_TIME_SYNC, 13.0f, 144.5f, 8.0f, "Sync: Time steps through note values at the host's tempo", "Sync: only in granular mode" },
+    { G2_LIT_LABEL, G2_ACT_TOGGLE, G2_TIME_SYNC, 13.0f, 144.5f, 8.0f, "Sync: Time steps through note values at the host's tempo; in the delay mode, the host clocks the delay (Density picks note values)", "Sync: not used by the oscillator" },
 
     // Plugin-only settings, in the strip under the jacks.
     { G2_VALUE_BOX, G2_ACT_PARAM, G2_INPUT_GAIN, 57.0f, 333.5f, 9.0f, "Input gain: drag, scroll or right click", "Input gain: not used by the oscillator" },
@@ -789,6 +789,18 @@ protected:
                 else
                     snprintf(buf, sizeof(buf), "%s  (right click for intervals)", hint);
                 hint = buf;
+            } else if (c->param == G2_TIME && delay_mode()) {
+                hint = "Time: the echo pattern (in the delay mode, Density sets the delay time)";
+            } else if (c->param == G2_DENSITY && delay_mode() && synced()) {
+                const float beats = g2_delay_clock_beats(host_bpm()) * g2_delay_ratio_at(values[G2_DENSITY]);
+                char note[32];
+                if (g2_note_name(beats, note, sizeof(note)))
+                    snprintf(buf, sizeof(buf), "Density (sync): echoes every %s (right click for note values)", note);
+                else
+                    snprintf(buf, sizeof(buf), "Density (sync): echoes every %.2f beats (right click for note values)", beats);
+                hint = buf;
+            } else if (c->param == G2_DENSITY && delay_mode()) {
+                hint = "Density: the delay time, longest at noon (Sync locks it to the host's tempo)";
             } else if (c->param == G2_TIME && time_is_buffer_position() && synced()) {
                 const int d = g2_division_index(values[G2_TIME]);
                 const float sec = g2_divisions[d].beats * 60.0f / host_bpm();
@@ -1149,6 +1161,13 @@ protected:
         return values[G2_MODE] < 0.5f && values[G2_SIZE] <= G2_SIZE_DELAY;
     }
 
+    // Size fully right: Beads' delay, where Density sets the delay time
+    // and Time the echo pattern.
+    bool delay_mode() const
+    {
+        return values[G2_MODE] < 0.5f && values[G2_SIZE] > G2_SIZE_DELAY;
+    }
+
     float host_bpm() const
     {
         const g2_shared* sh = g2_shared_of(getPluginInstancePointer());
@@ -1228,7 +1247,7 @@ protected:
     {
         switch (param) {
         case G2_TIME:
-            if (synced() && time_is_buffer_position()) {
+            if ((synced() && time_is_buffer_position()) || delay_mode()) {
                 return;
             } else if (values[G2_MODE] < 0.5f) {
                 mb_menu_add(&menu, "Newest audio (fully left)", 0.0f);
@@ -1246,6 +1265,24 @@ protected:
             mb_menu_add(&menu, "Longest grains, reversed (fully left)", 0.0f);
             break;
         case G2_DENSITY:
+            if (delay_mode() && synced()) {
+                // The clocked delay: one clock (a bar, or less at slow
+                // tempos) divided as the hardware does.
+                const float clock = g2_delay_clock_beats(host_bpm());
+                const float beat = 60.0f / host_bpm();
+                for (int i = 0; i < G2_DELAY_RATIO_COUNT && i < G2_MENU_LABELS; ++i) {
+                    const float beats = clock * g2_delay_ratios[i];
+                    char note[32];
+                    if (!g2_note_name(beats, note, sizeof(note)))
+                        snprintf(note, sizeof(note), "%.2f beats", beats);
+                    snprintf(menu_labels[i], sizeof(menu_labels[i]), "%s  (%.0f ms)", note, beats * beat * 1000.0f);
+                    mb_menu_add(&menu, menu_labels[i], g2_delay_ratio_density(i));
+                }
+                break;
+            } else if (delay_mode()) {
+                mb_menu_add(&menu, "Longest delay (noon)", 0.5f);
+                break;
+            }
             mb_menu_add(&menu, "Fastest random grains (fully right)", 1.0f);
             mb_menu_add(&menu, "No grains (noon)", 0.5f);
             mb_menu_add(&menu, "Fastest regular grains (fully left)", 0.0f);

@@ -3,7 +3,11 @@
 //
 //   clap_render PLUGIN.clap OUT.wav [options] [Param=value ...]
 //
-//   --input sine:HZ | noise | silence   what to feed in (default sine:220)
+//   --input sine:HZ | noise | silence | click:T
+//                                       what to feed in (default sine:220);
+//                                       click: one 1 ms click at T seconds
+//   --bpm B                             a playing transport at B BPM, 4/4,
+//                                       from bar 1 (default: no transport)
 //   --seconds S                         length (default 4)
 //   --rate R                            sample rate (default 48000)
 //   --block N                           frames per process call (default 256)
@@ -23,6 +27,7 @@
 #include "clap/ext/latency.h"
 #include "clap/ext/params.h"
 #include "clap/ext/state.h"
+#include "clap/events.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -155,7 +160,7 @@ int main(int argc, char** argv)
     const char* plugin_path = argv[1];
     const char* out_path = argv[2];
     std::string input = "sine:220";
-    double seconds = 4.0, rate = 48000.0;
+    double seconds = 4.0, rate = 48000.0, bpm = 0.0;
     int block = 256, note = -1;
     struct timed_note { long frame; bool on; int key; double velocity; };
     std::vector<timed_note> notes;
@@ -171,6 +176,7 @@ int main(int argc, char** argv)
         if (a == "--input" && i + 1 < argc) input = argv[++i];
         else if (a == "--seconds" && i + 1 < argc) seconds = atof(argv[++i]);
         else if (a == "--rate" && i + 1 < argc) rate = atof(argv[++i]);
+        else if (a == "--bpm" && i + 1 < argc) bpm = atof(argv[++i]);
         else if (a == "--block" && i + 1 < argc) block = atoi(argv[++i]);
         else if (a == "--note" && i + 1 < argc) note = atoi(argv[++i]);
         else if (a == "--notes" && i + 1 < argc) notes_arg = argv[++i];
@@ -306,6 +312,8 @@ int main(int argc, char** argv)
     uint32_t seed = 1;
     double peak = 0.0, sum = 0.0;
     double sine_hz = input.rfind("sine:", 0) == 0 ? atof(input.c_str() + 5) : 0.0;
+    const long click_at = input.rfind("click", 0) == 0
+        ? (long)((input.size() > 6 ? atof(input.c_str() + 6) : 0.0) * rate) : -1;
 
     event_list empty;
     clap_input_events_t in_list = { NULL, in_size, in_get };
@@ -317,6 +325,8 @@ int main(int argc, char** argv)
             float v = 0.0f;
             if (sine_hz > 0.0)
                 v = 0.5f * (float)sin(2.0 * M_PI * sine_hz * (done + i) / rate);
+            else if (click_at >= 0)
+                v = done + (long)i >= click_at && done + (long)i < click_at + (long)(rate / 1000.0) ? 0.8f : 0.0f;
             else if (input == "noise") {
                 seed = seed * 1664525u + 1013904223u;
                 v = 0.25f * ((seed >> 8) / 8388608.0f - 1.0f);
@@ -352,6 +362,24 @@ int main(int argc, char** argv)
 
         clap_process_t proc = {};
         proc.steady_time = done;
+        clap_event_transport_t transport = {};
+        if (bpm > 0.0) {
+            const double beats = done / rate * bpm / 60.0;
+            transport.header.size = sizeof(transport);
+            transport.header.space_id = CLAP_CORE_EVENT_SPACE_ID;
+            transport.header.type = CLAP_EVENT_TRANSPORT;
+            transport.flags = CLAP_TRANSPORT_HAS_TEMPO | CLAP_TRANSPORT_HAS_BEATS_TIMELINE
+                | CLAP_TRANSPORT_HAS_SECONDS_TIMELINE | CLAP_TRANSPORT_HAS_TIME_SIGNATURE
+                | CLAP_TRANSPORT_IS_PLAYING;
+            transport.song_pos_beats = (clap_beattime)llround(beats * CLAP_BEATTIME_FACTOR);
+            transport.song_pos_seconds = (clap_sectime)llround(done / rate * CLAP_SECTIME_FACTOR);
+            transport.tempo = bpm;
+            transport.bar_start = (clap_beattime)llround(floor(beats / 4.0) * 4.0 * CLAP_BEATTIME_FACTOR);
+            transport.bar_number = (int32_t)floor(beats / 4.0);
+            transport.tsig_num = 4;
+            transport.tsig_denom = 4;
+            proc.transport = &transport;
+        }
         proc.frames_count = n;
         proc.audio_inputs = &ain;
         proc.audio_inputs_count = 1;

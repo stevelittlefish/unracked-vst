@@ -185,6 +185,9 @@ class DelayController {
   };
   
   void Init(float sample_rate, int max_delay);
+
+  // UNRACKED PATCH: see DelayClock::Set.
+  void set_clock_interval(float interval) { clock_.Set(interval); }
   
   void Render(
       SeedButtonState seed_button_state,
