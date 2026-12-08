@@ -50,7 +50,9 @@ class Correlator {
 
   inline void EvaluateSomeCandidates() {
     size_t num_candidates = (size_ >> 2) + 16;
-    while (num_candidates) {
+    // UNRACKED PATCH: stop once the search is done, so a bad size_ can't
+    // spin the audio thread (docs/upstream.md).
+    while (num_candidates && !done_) {
       EvaluateNextCandidate();
       --num_candidates;
     }

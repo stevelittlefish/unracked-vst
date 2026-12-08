@@ -95,6 +95,16 @@ of 3, so the 12-bit qualities overran their buffers and crashed.
   shifts by 32: 0 on ARM, undefined in C++ (x86 leaves `x` unchanged,
   which corrupts the stretch mode's correlation search). Guarded to give
   0, as on the hardware.
+- **Clouds: correlator search can't run away** (`clouds/dsp/correlator.h`
+  and `.cc`, marked `UNRACKED PATCH`). `EvaluateSomeCandidates` loops
+  `(size_ >> 2) + 16` times in a `size_t`, even once the search is done,
+  and `Init` leaves `size_` as it was; a negative `size_` makes that loop
+  practically endless. In Reaper the heap memory before Granular 1's
+  processor was overrun by someone else's image drawing (a 514-pixel-wide
+  bitmap's rows ran on into it), `size_` became garbage, and the audio
+  thread hung there for good. Now the loop stops when the search is
+  done (each extra pass did nothing anyway) and `Init` zeroes `size_`
+  (only read while a search runs). Output is unchanged.
 - **Clouds: grain envelope at its peak** (`clouds/dsp/grain.h`, marked
   `UNRACKED PATCH`). At the high-quality envelope's peak (gain exactly 1)
   `Interpolate(lut_window, gain, 4096)` reads entry 4097 of a 4097-entry

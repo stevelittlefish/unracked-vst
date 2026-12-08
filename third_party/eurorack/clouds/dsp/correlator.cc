@@ -39,6 +39,8 @@ void Correlator::Init(uint32_t* source, uint32_t* destination) {
   destination_ = destination;
   offset_ = 0;
   best_match_ = 0;
+  // UNRACKED PATCH: a reset clears the search size too (docs/upstream.md).
+  size_ = 0;
   done_ = true;
 }
 
