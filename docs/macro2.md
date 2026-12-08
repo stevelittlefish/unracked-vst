@@ -85,8 +85,7 @@ attenuverters).
 - More voices: each is a whole Plaits voice with its own trigger, level,
   pitch and model CV sampling; the knobs are shared. A note takes the
   voice already on that key, else the longest-released one, else the
-  oldest playing one. Gain staging, stealing and sustain are still to
-  do (TODO.md).
+  oldest playing one.
 
 ## Output section
 

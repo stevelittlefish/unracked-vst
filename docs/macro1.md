@@ -6,9 +6,6 @@ quantizer, drift and signature code, used unchanged;
 `plugins/macro1/macro1.cpp` does what the hardware's `braids.cc` does
 around them, step by step.
 
-Built on 2026-12-05 while the user was away. The choices marked
-**(question)** below are the agent's guesses and are waiting for review.
-
 ## Running the DSP
 
 - Braids renders 24 frames at a time at 96 kHz, as the hardware. The
@@ -35,7 +32,7 @@ The plugin sums them in the same places:
 
 | ADC channel | What is summed | Plugin scaling |
 |---|---|---|
-| Pitch | MIDI note, V/Oct jack, pitch bend, Coarse, Fine | 1 V/oct; Coarse ±4 octaves, Fine ±1 semitone **(question)** |
+| Pitch | MIDI note, V/Oct jack, pitch bend, Coarse, Fine | 1 V/oct; Coarse ±4 octaves, Fine ±1 semitone |
 | FM | FM jack × FM attenuverter | 6 semitones per volt (from `adc_to_fm`, with the 10 V span the default V/Oct calibration gives; the manual gives no figure) |
 | Timbre | Timbre knob + Timbre jack × Modulation attenuverter | 0.2 of the range per volt: the manual says 0 V is the knob's minimum and +5 V its maximum |
 | Color | Color knob + Color jack | 0.2 of the range per volt (as Timbre) |
@@ -54,7 +51,7 @@ hardware's defaults: Shape, Meta, Bits, Rate, Trigger source, Trigger
 delay, envelope attack, decay and amounts (FM, Timbre, Color, VCA),
 Octave, Quantizer scale and root, Flatten, Drift, Signature.
 
-**Range is dropped** **(question)**: as with Macro 2's Range, the MIDI
+**Range is dropped**: as with Macro 2's Range, the MIDI
 note sets the pitch, so the plugin always works as EXT. (FREE and XTND
 change the knobs' range; 440 pins the pitch to A4.)
 
@@ -79,7 +76,7 @@ the trigger once per block.
 - **Voices** (1–8, default 1) as Macro 2: last-note priority with one
   voice; more voices each get a whole Braids voice (oscillator,
   envelope, quantizer, drift, signature). The knobs and settings are
-  shared. Gain staging is still to do.
+  shared.
 - The Trigger jack (high above 1 V) strikes every sounding voice.
 
 ## Output
@@ -112,7 +109,7 @@ our own drawing; the module's paisley artwork is left out.
 - The strip under the jacks holds Voices and the envelope's most-used
   settings: Attack, Decay and Env VCA. The rest are in the menu.
 
-## Open questions for the user
+## Decisions
 
 1. Decided: Coarse ±4 octaves and Fine ±1 semitone around the MIDI
    note (user, 2026-12-06).

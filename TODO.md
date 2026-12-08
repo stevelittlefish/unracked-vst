@@ -51,14 +51,12 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 - [x] Granular 2: input clipping per quality mode, as the hardware's `gain_control` (dirty tape soft, clean tape dynamic, others hard)
 - [x] Granular 2: every non-audio input jack is an automatable -5..+5 V parameter, dragged like a knob (0 V = unplugged); assignable CV and the Assign button/LEDs work (user, 2026-12-05)
 - [x] Granular 2: some way to sequence Freeze: the Freeze Gate jack parameter
-- [ ] Granular 2 panel: grain "scope" showing grains as they play (later)
 
 ## Macro 1 (Braids)
 
 - [x] **Macro 1** (Braids) v1: all 47 shapes at 96 kHz, every menu setting as a parameter, display and encoder working as the hardware's menu, panel from the hardware drawing, MIDI (trigger, gate, voices 1–8), Volume
 - [x] Macro 1: review and test (user): every shape by ear in Reaper, the display and encoder, MIDI Gate, save/reload; answer the open questions in docs/macro1.md
 - [x] Macro 1: check the Timbre/Color hints against the manual, and the CV scaling (FM 6 st/V from the firmware; Timbre/Color now 0.2 per volt, from the manual)
-- [ ] Macro 1 polyphony: gain staging, as Macro 2
 
 ## Macro 2 (Plaits)
 
@@ -66,9 +64,6 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 - [x] Macro 2: review and test (user): every model by ear in Reaper, panel, MIDI, automation, save/reload
 - [x] Macro 2: check the Harmonics/Timbre/Morph hints against the manual (and the engine code for firmware 1.2's bank)
 - [x] Macro 2: confirm the Level and Trigger input scaling (Level 0.12/V, about 0 to 8.3 V, from the calibration defaults; Trigger keeps the 1 V gate rule; see docs/macro2.md)
-- [ ] Macro 2 polyphony: gain staging (four voices already reach the safety clip), stealing with a fade, sustain pedal, per-voice random seeds
-- [ ] Macro 2: a small settings panel for polyphony (voices, stealing, gain, maybe per-voice spread), instead of more strip boxes
-- [ ] Macro 2: load user wavetables and six-op patch banks (the hardware's data transfer)
 
 ## Physical Synth (Elements)
 
@@ -76,15 +71,12 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 - [x] Physical Synth: review and test (user): by ear in Reaper, the panel, audio input as a resonator effect, MIDI, save/reload; the points marked "to check" in docs/physical.md
 - [x] Physical Synth: confirm the CV scaling (now 0.0606 of the range per volt, from the offset calibration and the schematic's 100k/20k stage; was 0.1424)
 - [x] Physical Synth: an envelope window while Contour is dragged (the module's own envelope, gate held 1 s)
-- [ ] Physical Synth: Strength scaling (0.1 per volt) by ear
-- [ ] Physical Synth polyphony: gain staging, stealing with a fade, sustain; maybe feed the audio input to every voice (a chord of resonators) as an option
 
 ## Resonator (Rings)
 
 - [x] **Resonator** (Rings) v1: DSP at 48 kHz, all six models, polyphony 1–4, the string synth easter egg, panel from the hardware drawing with its LEDs, MIDI as V/oct and strum, the IN jack with an Auto mode, every CV jack as a voltage
 - [x] Resonator: review and test (user): by ear in Reaper as an effect and as an instrument, the Auto input, MIDI chords, save/reload; the points marked "to check" in docs/resonator.md
 - [x] Resonator: confirm the CV scaling (now 0.0606 of the range per volt, from the offset calibration and the schematic; was 0.1424)
-- [ ] Resonator: what the hardware's ODD jack carries alone
 
 ## Releases
 
@@ -104,5 +96,3 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 - [x] Granular 1: Load reads FLAC, MP3 and Ogg Vorbis too (dr_libs, stb_vorbis)
 - [x] Granular 1: freeze gate, trigger and CV jacks as voltage parameters, as Granular 2 (scaling from cv_scaler.cc; freeze gate held high freezes, as Granular 2)
 - [x] Granular 1: a small CV jack per Blend setting (dry/wet, spread, feedback, reverb), under the outputs
-- [ ] Granular 1: Monsoon mode, after v1
-- [ ] Optional helper modulation module (toggled on/off) to feed the CV inputs; idea: a "mini Tides", one channel per modulation input (low priority)

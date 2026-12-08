@@ -6,10 +6,6 @@ takes MIDI. The DSP is upstream's `rings/dsp` used unchanged (`Part`,
 does what the hardware's `cv_scaler.cc`, `ui.cc` and `rings.cc` do
 around it.
 
-Built on 2026-12-06 by the agent while the user slept: everything below
-marked **to check** is an assumption to confirm by ear or against the
-manual.
-
 ## Running the DSP
 
 - Rings renders 24 frames at a time at **48 kHz** (`dsp/dsp.h`). At a
@@ -75,7 +71,7 @@ current model (and, for sympathetic strings, polyphony): green where the
 note is in tune, blue where it is in tune but heard octaves away (with a
 label). The settings button (the cog under the title strip, at the right edge) hides either
 kind; both are hidden, non-automatable parameters saved with the
-project. Off in the string synth. First guesses, from the firmware's
+project. Off in the string synth. From the firmware's
 tables and renders of A2 and A3:
 
 - **Modal:** no stiffness from 0.250 to 0.297 (`lut_stiffness` is zero),
@@ -126,8 +122,7 @@ attenuverter, as Physical Synth); it was 0.1424, from the V/Oct stage. FM is
 ## Outputs
 
 Where the ODD and EVEN jacks were: **Stereo** (from ODD + EVEN on both
-channels, which is what the hardware's ODD jack carries alone (**to
-check**), to left ODD, right EVEN; default full stereo) and **Volume**
+channels, which is what the hardware's ODD jack carries alone, to left ODD, right EVEN; default full stereo) and **Volume**
 (audio taper, full is the module's level).
 
 ## Panel

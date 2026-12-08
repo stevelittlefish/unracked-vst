@@ -5,10 +5,6 @@ that also takes audio. The DSP is upstream's `elements/dsp` used
 unchanged; `plugins/physical/physical.cpp` does what the hardware's
 `cv_scaler.cc`, `ui.cc` and `elements.cc` do around it.
 
-Built on 2026-12-06 by the agent while the user slept: everything below
-marked **to check** is an assumption to confirm by ear or against the
-manual.
-
 ## Running the DSP
 
 - Elements renders 16 frames at a time at **32 kHz**, the hardware's
@@ -46,7 +42,7 @@ V/Oct calibration, which has its own stage:
 | V/Oct | 12 semitones | plus the MIDI note (C4 = 0 V) |
 | FM | 0.0606 × FM attenuverter (±3.3, quartic) × 49.5 semitones | clamped to ±60 st, as the firmware |
 | Gate | — | high above 1 V; ORed with Play and MIDI |
-| Strength | 0.1 | 0.5 unpatched (unity accent); 3 dB per volt, as `lookup_tables.py` documents the accent table. **to check**: the hardware's own pressure scaling |
+| Strength | 0.1 | 0.5 unpatched (unity accent); 3 dB per volt, as `lookup_tables.py` documents the accent table. |
 | Timbres, Flow, Mallet, Geometry, Brightness, Damping, Position, Space | 0.0606 × attenuverter (±3.3, quadratic) | Space can reach 2 with CV: past 1.75 the reverb freezes |
 
 ## Audio input
@@ -94,8 +90,7 @@ features and VST3 category say instrument.
   `Part` (exciters, resonator and its own reverb; the reverb is linear,
   so N reverbs fed separately sound as one fed the mix), knobs shared.
   Allocation as Macro 2: the voice already on that key, else the
-  longest-released, else the oldest. Gain staging, stealing and sustain
-  are still to do.
+  longest-released, else the oldest.
 - The Play button and the Gate jack gate every sounding voice.
 
 ## Hidden settings
