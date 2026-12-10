@@ -1,7 +1,8 @@
 # Resonator (Rings)
 
 Resonator is Mutable Instruments Rings as an audio effect that also
-takes MIDI. The DSP is upstream's `rings/dsp` used unchanged (`Part`,
+takes MIDI. It is also built a second time as **Resonator Instrument**
+(see below). The DSP is upstream's `rings/dsp` used unchanged (`Part`,
 `StringSynthPart` and `Strummer`); `plugins/resonator/resonator.cpp`
 does what the hardware's `cv_scaler.cc`, `ui.cc` and `rings.cc` do
 around it.
@@ -36,6 +37,25 @@ three modes (also the Input parameter):
 
 Input Gain (-24..+12 dB) sits in the strip. The firmware's noise gate
 is kept.
+
+## Resonator Instrument
+
+Many hosts (Ableton, Cubase, Studio One…) sort plugins by their
+category: an effect only goes on audio tracks and an instrument only
+on MIDI tracks. Reaper and FL Studio let either go anywhere. Resonator
+is categorised as an effect (VST3 `Fx`, CLAP `audio-effect`), so in the
+strict hosts it couldn't be played as an instrument, although the IN
+jack's Auto mode makes it work as one.
+
+Tagging one plugin as both was not safe: hosts that see `Instrument`
+can treat it as an instrument only, which would stop it going on an
+audio track. So the same code is built twice:
+`plugins/resonator_instrument/` has only a `DistrhoPluginInfo.h` (its
+own name, IDs and instrument categories) and a `CMakeLists.txt` that
+builds `plugins/resonator/`'s sources with it. Nothing else differs,
+so any change to Resonator applies to both. Keep the two
+`DistrhoPluginInfo.h` files identical apart from names, IDs and
+categories.
 
 ## MIDI, strum and pitch
 

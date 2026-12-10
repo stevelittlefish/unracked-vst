@@ -20,6 +20,7 @@ suck a dick.
 | Macro 2 | Plaits | Macro oscillator, instrument: all 24 models; 1–8 voices |
 | Physical Synth | Elements | Modal synthesis voice, instrument with audio input: all three resonator models and the Ominous Voice; 1–8 voices |
 | Resonator | Rings | Resonator, effect with MIDI: all six models, polyphony, the string synth; MIDI strum |
+| Resonator Instrument | Rings | The same plugin listed as an instrument, for DAWs that only offer instruments on MIDI tracks |
 
 All build as VST3 and CLAP for Linux, Windows and macOS, with panels laid
 out like the hardware.

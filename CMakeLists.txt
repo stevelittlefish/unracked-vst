@@ -53,6 +53,7 @@ add_subdirectory(plugins/macro1)
 add_subdirectory(plugins/macro2)
 add_subdirectory(plugins/physical)
 add_subdirectory(plugins/resonator)
+add_subdirectory(plugins/resonator_instrument)
 
 # Offline CLAP host for tests (see tests/clap_render.cpp).
 add_executable(clap_render tests/clap_render.cpp)

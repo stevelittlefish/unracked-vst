@@ -25,6 +25,8 @@ cases=(
   "physical|--input noise"
   "resonator|--input sine:220"
   "resonator|--note 60 --input silence"
+  "resonator_instrument|--note 60 --input silence"
+  "resonator_instrument|--input sine:220"
   # One NaN input sample must not break an effect (mb_safe.h).
   "granular1|--input sine:220 --nan 1.0"
   "granular2|--input sine:220 Time=0.05 --nan 1.0"
