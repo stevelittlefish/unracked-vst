@@ -39,8 +39,9 @@ clipping), clap-validator and pluginval (pinned versions fetched by
 [ci/fetch_validators.sh](../ci/fetch_validators.sh)). Validator logs are
 uploaded as `logs-*` artifacts.
 
-CI can't check the panels. Before a release, open each plugin in a DAW on
-Windows and macOS at least once (high-DPI screens especially).
+CI can't check the panels. When the panel or windowing code has changed,
+open a plugin in a DAW on Windows and macOS before the release (high-DPI
+screens especially). Other releases don't need it.
 
 ## Per platform
 
