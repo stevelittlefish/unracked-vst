@@ -1,5 +1,5 @@
 dpf_add_plugin(granular1
-  TARGETS vst3 clap
+  TARGETS ${UNRACKED_FORMATS}
   USE_FILE_BROWSER
   FILES_DSP
     granular1.cpp

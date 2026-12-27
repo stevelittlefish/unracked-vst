@@ -1,5 +1,5 @@
 dpf_add_plugin(physical
-  TARGETS vst3 clap
+  TARGETS ${UNRACKED_FORMATS}
   FILES_DSP
     physical.cpp
   FILES_UI

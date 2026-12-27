@@ -71,6 +71,21 @@ You only do this once per download; the installed plugins load without further
 prompts. They go into `/Library/Audio/Plug-Ins/VST3` and
 `/Library/Audio/Plug-Ins/CLAP`.
 
+#### Logic (experimental)
+
+Logic only loads Audio Units, which have an installer of their own:
+`Unracked-…-macOS-AU-experimental.pkg`. Open it the same way as above; the
+plugins go into `/Library/Audio/Plug-Ins/Components`. For any other DAW, use the
+normal installer.
+
+These are experimental. They pass Apple's validation tool, but we don't have
+Logic and haven't tried them in it, and a later version may change them in ways
+that stop Logic projects made with this one from loading them. Granular 1,
+Granular 2 and Resonator are audio effects there and get no MIDI; to play
+Resonator from notes, use Resonator Instrument. Please
+[report](https://github.com/stevelittlefish/unracked-vst/issues) what works and
+what doesn't.
+
 ### Linux
 
 x86_64, glibc 2.35 or later (Ubuntu 22.04 or newer, for example).

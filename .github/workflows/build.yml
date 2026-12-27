@@ -140,9 +140,45 @@ jobs:
           name: Unracked-macos
           path: dist/*
 
+  # Experimental Audio Units for Logic, in their own installer. Apart from
+  # the macos job so that a failure here never holds up the others.
+  macos-au:
+    runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Version
+        run: ci/version.sh >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUNRACKED_VERSION="$VERSION" \
+            -DUNRACKED_FORMATS=au \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
+          ci/run.sh cmake --build build -j"$(sysctl -n hw.ncpu)"
+      - name: Validate
+        run: ci/run.sh ci/auval.sh build
+      - name: Package
+        run: ci/run.sh packaging/macos/au/package.sh "$VERSION" build dist
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: logs-macos-au
+          path: build/validate
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Unracked-macos-au
+          path: dist/*
+
   release:
-    if: github.ref_type == 'tag'
-    needs: [linux, windows, macos]
+    # Waits for macos-au, but releases without it if it failed.
+    if: >-
+      !cancelled() && github.ref_type == 'tag' &&
+      needs.linux.result == 'success' &&
+      needs.windows.result == 'success' &&
+      needs.macos.result == 'success'
+    needs: [linux, windows, macos, macos-au]
     runs-on: ubuntu-latest
     permissions:
       contents: write

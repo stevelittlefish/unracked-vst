@@ -90,6 +90,7 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
   - README rewritten, with panel screenshots in docs/images/; the macOS and Windows warnings are described in text, without screenshots
 - [x] Apply to SignPath Foundation for free Windows signing (optional) (2026-12-27)
   - Closed without applying (user): Windows stays unsigned
+- [ ] Experimental AU plugins for Logic: separate macOS installer (Unracked-X-macOS-AU-experimental.pkg), checked with auval in its own CI job
 
 ## Future plugins
 

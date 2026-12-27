@@ -2,7 +2,7 @@
 
 | Code | Where | Pinned to | Licence | Patches |
 |---|---|---|---|---|
-| DPF (with pugl) | `third_party/dpf/` | `4238e1c7` (`main`, 2025-10-23; pugl `5e2621d`) | ISC | Four, below |
+| DPF (with pugl) | `third_party/dpf/` | `4238e1c7` (`main`, 2025-10-23; pugl `5e2621d`) | ISC | Five, below |
 | Beads (`dsp/`, `resources.*`) | `third_party/eurorack/beads/` | eurorack `f4cfa76` | MIT | One, below |
 | Clouds (`dsp/`, `resources.*`, `drivers/debug_pin.h`) | `third_party/eurorack/clouds/` | eurorack `f4cfa76` | MIT | Three, below |
 | Braids (oscillators, envelope, quantizer, signature, jitter, `resources.*`, `settings.h`) | `third_party/eurorack/braids/` | eurorack `f4cfa76` | MIT | — (the flute's table over-read at high octaves is handled in Macro 1's wrapper, below) |
@@ -73,6 +73,16 @@ of 3, so the 12-bit qualities overran their buffers and crashed.
   there ended a key or value early and the state was lost (clap-validator
   `state-reproducibility-buffered`, seen on Windows). Upstream `main` still
   has it (2026-12-06); worth reporting.
+- **DPF: Audio Unit fixes** (`distrho/src/DistrhoPluginAU.cpp`, marked
+  `UNRACKED PATCH`; compiled only for the experimental AUs):
+  - an enumeration's value names are given to the host (they showed as
+    numbers), and hidden parameters are left out of the parameter list;
+  - an instrument with an audio input follows the output's sample rate if the
+    host never sets the input's (it stayed at the old rate, out of tune);
+  - an unconnected input is always silence (the host's buffer was read as it
+    came, possibly with our last output in it), and an instrument plays on if
+    its input has nothing to give;
+  - the buffer list was allocated 4 bytes short.
 - **pugl (X11): the window's own cursor from the start**
   (`dgl/src/pugl-upstream/src/x11.c`, marked `UNRACKED PATCH`). pugl
   records the arrow as the cursor but only defines one on the X window

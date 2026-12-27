@@ -1,5 +1,5 @@
 dpf_add_plugin(macro2
-  TARGETS vst3 clap
+  TARGETS ${UNRACKED_FORMATS}
   FILES_DSP
     macro2.cpp
   FILES_UI

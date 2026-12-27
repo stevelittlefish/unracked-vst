@@ -36,4 +36,8 @@
 #define DISTRHO_PLUGIN_VST3_CATEGORIES "Instrument|Synth"
 #define DISTRHO_PLUGIN_CLAP_FEATURES   "instrument", "synthesizer", "stereo"
 
+// Audio Unit type: an instrument. DPF would pick a "MIDI-controlled effect",
+// for the audio input.
+#define DISTRHO_PLUGIN_AU_TYPE aumu
+
 #endif

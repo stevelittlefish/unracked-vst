@@ -483,6 +483,17 @@ public:
             return kAudio_ParamError;
        #endif
 
+       #if DISTRHO_PLUGIN_NUM_INPUTS != 0 && DISTRHO_PLUGIN_NUM_OUTPUTS != 0
+        // UNRACKED PATCH: a host may set only an instrument's output rate and
+        // leave its unused input alone. The rate was then never passed on, and
+        // the plugin ran at the old one, out of tune. Follow the output.
+        if (kType == kAudioUnitType_MusicDevice && d_isNotEqual(fSampleRateForInput, fSampleRateForOutput))
+        {
+            fSampleRateForInput = fSampleRateForOutput;
+            fPlugin.setSampleRate(fSampleRateForOutput, true);
+        }
+       #endif
+
        #if DISTRHO_PLUGIN_WANT_MIDI_INPUT
         fMidiEventCount = 0;
        #endif
@@ -557,7 +568,8 @@ public:
 
         case kAudioUnitProperty_ParameterList:
             DISTRHO_SAFE_ASSERT_UINT_RETURN(inElement == 0, inElement, kAudioUnitErr_InvalidElement);
-            outDataSize = inScope == kAudioUnitScope_Global ? sizeof(AudioUnitParameterID) * fParameterCount : 0;
+            // UNRACKED PATCH: hidden parameters are left out of the list
+            outDataSize = inScope == kAudioUnitScope_Global ? sizeof(AudioUnitParameterID) * visibleParameterCount() : 0;
             outWritable = false;
             return noErr;
 
@@ -565,6 +577,18 @@ public:
             DISTRHO_SAFE_ASSERT_UINT_RETURN(inScope == kAudioUnitScope_Global, inScope, kAudioUnitErr_InvalidScope);
             DISTRHO_SAFE_ASSERT_UINT_RETURN(inElement < fParameterCount, inElement, kAudioUnitErr_InvalidElement);
             outDataSize = sizeof(AudioUnitParameterInfo);
+            outWritable = false;
+            return noErr;
+
+        // UNRACKED PATCH: names of an enumeration's values
+        case kAudioUnitProperty_ParameterValueStrings:
+            if (inScope != kAudioUnitScope_Global)
+                return kAudioUnitErr_InvalidScope;
+            if (inElement >= fParameterCount)
+                return kAudioUnitErr_InvalidParameter;
+            if (! parameterHasValueStrings(inElement))
+                return kAudioUnitErr_InvalidProperty;
+            outDataSize = sizeof(CFArrayRef);
             outWritable = false;
             return noErr;
 
@@ -867,8 +891,12 @@ public:
             {
                 AudioUnitParameterID* const paramList = static_cast<AudioUnitParameterID*>(outData);
 
-                for (uint32_t i=0; i<fParameterCount; ++i)
-                    paramList[i] = i;
+                // UNRACKED PATCH: hidden parameters are left out of the list
+                for (uint32_t i=0, n=0; i<fParameterCount; ++i)
+                {
+                    if ((fPlugin.getParameterHints(i) & kParameterIsHidden) == 0x0)
+                        paramList[n++] = i;
+                }
             }
             return noErr;
 
@@ -916,7 +944,12 @@ public:
                     else
                         info->unit = kAudioUnitParameterUnit_Generic;
 
-                    // | kAudioUnitParameterFlag_ValuesHaveStrings;
+                    // UNRACKED PATCH: names of an enumeration's values
+                    if (parameterHasValueStrings(inElement))
+                    {
+                        info->flags |= kAudioUnitParameterFlag_ValuesHaveStrings;
+                        info->unit = kAudioUnitParameterUnit_Indexed;
+                    }
 
                     const String& name(fPlugin.getParameterName(inElement));
                     d_strncpy(info->name, name, sizeof(info->name));
@@ -926,6 +959,29 @@ public:
                 info->minValue = ranges.min;
                 info->maxValue = ranges.max;
                 info->defaultValue = ranges.def;
+            }
+            return noErr;
+
+        // UNRACKED PATCH: names of an enumeration's values
+        case kAudioUnitProperty_ParameterValueStrings:
+            {
+                const ParameterEnumerationValues& enumValues(fPlugin.getParameterEnumValues(inElement));
+                const CFMutableArrayRef namesRef = CFArrayCreateMutable(nullptr,
+                                                                        enumValues.count,
+                                                                        &kCFTypeArrayCallBacks);
+                DISTRHO_SAFE_ASSERT_RETURN(namesRef != nullptr, kAudio_ParamError);
+
+                for (uint8_t i=0; i<enumValues.count; ++i)
+                {
+                    const CFStringRef nameRef = CFStringCreateWithCString(nullptr,
+                                                                          enumValues.values[i].label,
+                                                                          kCFStringEncodingUTF8);
+                    CFArrayAppendValue(namesRef, nameRef != nullptr ? nameRef : CFSTR("?"));
+                    if (nameRef != nullptr)
+                        CFRelease(nameRef);
+                }
+
+                *static_cast<CFArrayRef*>(outData) = namesRef;
             }
             return noErr;
 
@@ -2000,7 +2056,14 @@ public:
                                                                 inFramesToProcess,
                                                                 rData);
 
-            if (err != noErr)
+            // UNRACKED PATCH: an instrument plays on when its audio input (a side
+            // chain, in Logic) has nothing to give
+            if (err != noErr && kType == kAudioUnitType_MusicDevice)
+            {
+                for (uint16_t i = 0; i < numInputs; ++i)
+                    std::memset(rData->mBuffers[i].mData, 0, sizeof(float) * inFramesToProcess);
+            }
+            else if (err != noErr)
             {
                 if (adjustDataByteSize)
                 {
@@ -2041,10 +2104,11 @@ public:
             for (uint16_t i = 0; i < numInputs; ++i)
             {
                 if (ioData->mBuffers[i].mData == nullptr)
-                {
                     ioData->mBuffers[i].mData = fAudioBufferList->mBuffers[i].mData;
-                    std::memset(ioData->mBuffers[i].mData, 0, sizeof(float) * inFramesToProcess);
-                }
+
+                // UNRACKED PATCH: always silence. The host's own buffer was read
+                // as it came, with whatever was in it (such as our last output).
+                std::memset(ioData->mBuffers[i].mData, 0, sizeof(float) * inFramesToProcess);
 
                 inputs[i] = static_cast<const float*>(ioData->mBuffers[i].mData);
             }
@@ -2414,6 +2478,39 @@ private:
         }
     }
 
+    // UNRACKED PATCH: hidden parameters are left out of the list
+    uint32_t visibleParameterCount() const
+    {
+        uint32_t count = 0;
+        for (uint32_t i=0; i<fParameterCount; ++i)
+        {
+            if ((fPlugin.getParameterHints(i) & kParameterIsHidden) == 0x0)
+                ++count;
+        }
+        return count;
+    }
+
+    // UNRACKED PATCH: an AU names values by their position in a list, so the
+    // enumeration must cover every value of the parameter: 0, 1, 2...
+    bool parameterHasValueStrings(const uint32_t index) const
+    {
+        const ParameterEnumerationValues& enumValues(fPlugin.getParameterEnumValues(index));
+        const ParameterRanges& ranges(fPlugin.getParameterRanges(index));
+
+        if (enumValues.count == 0 || enumValues.values == nullptr)
+            return false;
+        if (d_isNotZero(ranges.min) || d_isNotEqual(ranges.max, static_cast<float>(enumValues.count - 1)))
+            return false;
+
+        for (uint8_t i=0; i<enumValues.count; ++i)
+        {
+            if (d_isNotEqual(enumValues.values[i].value, static_cast<float>(i)))
+                return false;
+        }
+
+        return true;
+    }
+
     void setLastRenderError(const OSStatus err)
     {
         if (fLastRenderError != noErr)
@@ -2454,8 +2551,9 @@ private:
             return true;
         }
 
+        // UNRACKED PATCH: was 4 bytes short, the padding before mBuffers
         if (AudioBufferList* const abl = static_cast<AudioBufferList*>(
-            std::realloc(fAudioBufferList, sizeof(uint32_t) + sizeof(AudioBuffer) * numBuffers)))
+            std::realloc(fAudioBufferList, sizeof(AudioBufferList) + sizeof(AudioBuffer) * numBuffers)))
         {
             abl->mNumberBuffers = numBuffers;
 

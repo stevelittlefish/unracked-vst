@@ -3,7 +3,7 @@
 set(rs ${PROJECT_SOURCE_DIR}/plugins/resonator)
 
 dpf_add_plugin(resonator_instrument
-  TARGETS vst3 clap
+  TARGETS ${UNRACKED_FORMATS}
   FILES_DSP
     ${rs}/resonator.cpp
   FILES_UI

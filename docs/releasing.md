@@ -31,6 +31,7 @@ so local and untagged builds report the next version.
 | `Unracked-X-Windows-x64-Setup.exe` | `windows-latest`, MSYS2 UCRT64 GCC | Inno Setup installer: VST3 and CLAP as components, all users or just me |
 | `Unracked-X-Windows-x64.zip` | same | The plugins, to copy by hand |
 | `Unracked-X-macOS.pkg` | `macos-latest` | Universal (arm64 + x86_64), macOS 10.13+; VST3 and CLAP as choices |
+| `Unracked-X-macOS-AU-experimental.pkg` | `macos-latest`, its own job | Universal, macOS 10.13+; Audio Units for Logic (see below) |
 | `Unracked-X-Linux-x86_64.tar.gz` | `ubuntu-22.04` | The plugins and `install.sh` (to `~/.vst3`, `~/.clap`) |
 
 Each build job runs the unit tests, [tests/smoke.sh](../tests/smoke.sh)
@@ -92,3 +93,34 @@ package script ([packaging/macos/package.sh](../packaging/macos/package.sh)):
 Files the installer writes are not quarantined, so the plugins then load
 without prompts. A `.zip` would quarantine every plugin instead, which is
 why macOS gets only the `.pkg`.
+
+### Audio Units (experimental)
+
+For Logic, which loads nothing else. Nobody here has Logic: `auval`, Apple's
+validation tool, is the only check, and Logic itself is untested.
+
+They are kept apart from everything else. The format is off by default and
+built with `-DUNRACKED_FORMATS=au` (macOS only; other systems skip it) in a CI
+job of its own, `macos-au`. The release waits for that job but goes ahead
+without the AU installer if it fails, so look at the job after a push that
+touches it.
+
+- [ci/auval.sh](../ci/auval.sh) installs the AUs for the current user and runs
+  `auval` on each, on the runner's own architecture (Apple Silicon).
+- [packaging/macos/au/package.sh](../packaging/macos/au/package.sh) builds the
+  installer, signed ad hoc as the normal one. Its package identifier
+  (`audio.littlefish.unracked.au`) should stay the same if AU ever joins the
+  normal installer.
+
+**Types.** Logic decides by an AU's type where to offer it, and projects save
+the type. DPF makes anything with audio and MIDI input a "MIDI-controlled
+effect" (`aumf`), which Logic puts in the instrument slot, so
+`DISTRHO_PLUGIN_AU_TYPE` in `DistrhoPluginInfo.h` overrides it: `aufx` (a
+plain insert effect, no MIDI) for Granular 1, Granular 2 and Resonator, `aumu`
+(instrument) for Physical Synth and Resonator Instrument. Macro 1 and 2 are
+`aumu` anyway.
+
+**Known gaps**, left until someone reports a problem: the panel can only be
+resized if the host lets it, latency changes aren't announced, mono tracks
+aren't offered a mono version, and the three effects get no MIDI. Our fixes to
+DPF's AU code are in [upstream.md](upstream.md).

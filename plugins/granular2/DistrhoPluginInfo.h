@@ -35,4 +35,8 @@
 #define DISTRHO_PLUGIN_VST3_CATEGORIES "Fx|Delay|Stereo"
 #define DISTRHO_PLUGIN_CLAP_FEATURES   "audio-effect", "granular", "delay", "stereo"
 
+// Audio Unit type: a plain effect, so Logic offers it as an insert on audio
+// tracks (it sends those no MIDI). DPF would pick a "MIDI-controlled effect".
+#define DISTRHO_PLUGIN_AU_TYPE aufx
+
 #endif

@@ -1,5 +1,5 @@
 dpf_add_plugin(resonator
-  TARGETS vst3 clap
+  TARGETS ${UNRACKED_FORMATS}
   FILES_DSP
     resonator.cpp
   FILES_UI

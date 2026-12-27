@@ -18,6 +18,10 @@ add_compile_definitions(
   MB_VERSION_MINOR=${CMAKE_MATCH_2}
   MB_VERSION_PATCH=${CMAKE_MATCH_3})
 
+# Plugin formats to build. "au" (macOS only, experimental) is built by its
+# own CI job with -DUNRACKED_FORMATS=au; see docs/releasing.md.
+set(UNRACKED_FORMATS "vst3;clap" CACHE STRING "Plugin formats: vst3, clap, au")
+
 # Plugins carry their own C++ runtime, so they load on any distribution
 # (and Windows version) whatever compiler the host was built with.
 # Windows: everything static, so no MinGW DLLs (libwinpthread etc.) need
