@@ -82,10 +82,14 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 
 - [x] CI builds, tests and packages Linux, Windows and macOS; a `v*` tag publishes a GitHub Release (docs/releasing.md)
 - [x] First CI runs: Windows and macOS build, test, validate and package (fixed Granular 2's 12-bit crash and DPF's state parsing on the way)
-- [ ] Test the v0.1.0-beta1 pre-release (user): install from the Releases page on Windows, macOS and Linux; panels, high-DPI, resizing, sound; then tag v0.1.0
-- [ ] Report DPF's state-parsing bug upstream (docs/upstream.md)
-- [ ] Update the README for the public repo: what Unracked is, the plugin list with screenshots, a Download link to the Releases page, install instructions for each OS (with screenshots of macOS "Open Anyway" and Windows "Run anyway"), and building from source on each OS
-- [ ] Apply to SignPath Foundation for free Windows signing (optional)
+- [x] Test the v0.1.0-beta1 pre-release (user): install from the Releases page on Windows, macOS and Linux; panels, high-DPI, resizing, sound; then tag v0.1.0 (2026-12-27)
+  - Closed: out of date, v1.0.0 to v1.0.3 have been released since
+- [x] Report DPF's state-parsing bug upstream (docs/upstream.md) (2026-12-27)
+  - Closed without reporting (user): our copy is patched
+- [x] Update the README for the public repo: what Unracked is, the plugin list with screenshots, a Download link to the Releases page, install instructions for each OS (with screenshots of macOS "Open Anyway" and Windows "Run anyway"), and building from source on each OS (2026-12-27)
+  - README rewritten, with panel screenshots in docs/images/; the macOS and Windows warnings are described in text, without screenshots
+- [x] Apply to SignPath Foundation for free Windows signing (optional) (2026-12-27)
+  - Closed without applying (user): Windows stays unsigned
 
 ## Future plugins
 

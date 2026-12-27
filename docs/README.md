@@ -6,6 +6,7 @@ this folder holds the detail and the reasoning behind decisions.
 
 | Document | Contents |
 |---|---|
+| [images/](images/) | Panel screenshots for the README, taken with `tests/shot.sh` |
 | [macro1.md](macro1.md) | Macro 1 (Braids): how the hardware maps to the plugin, and what is our own |
 | [macro2.md](macro2.md) | Macro 2 (Plaits): how the hardware maps to the plugin, and what is our own |
 | [mockups/macro2_icons.html](mockups/macro2_icons.html) | Macro 2's model icons: design page (open in a browser), source for the plugin's icon paths |
