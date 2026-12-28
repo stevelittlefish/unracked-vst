@@ -47,7 +47,7 @@ for p in "$build"/bin/*.component; do
     grep 'AU VALIDATION' "$log/$b.txt"
   else
     failed+=("$b")
-    grep -n -i -B3 -A3 'error\|fail\|fatal' "$log/$b.txt" | tail -25
+    grep 'AU VALIDATION' "$log/$b.txt"
   fi
   grep -i 'warning' "$log/$b.txt" | sort | uniq -c
 done
@@ -56,6 +56,15 @@ echo
 if [ ${#failed[@]} -eq 0 ]; then
   echo "All $count Audio Units passed."
 else
+  # CI shows the last 40 lines without logging in (ci/run.sh), so finish
+  # with what matters: every distinct error, then where the first plugin's
+  # errors are.
   echo "Failed: ${failed[*]}"
+  first="$log/${failed[0]}.txt"
+  grep -n -B8 'ERROR\|FATAL\|\* \* FAIL' "$first" | grep -v '^[0-9]*-[ -]*$' | cut -c1-160 | head -24
+  echo "--- all errors, with the number of plugins"
+  for b in "${failed[@]}"; do
+    grep -h 'ERROR\|FATAL' "$log/$b.txt" | sort -u
+  done | sort | uniq -c | sort -rn | cut -c1-160 | head -12
   exit 1
 fi
