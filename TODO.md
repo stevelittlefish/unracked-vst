@@ -72,3 +72,4 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 - [x] Granular 1: freeze gate, trigger and CV jacks as voltage parameters, as Granular 2 (scaling from cv_scaler.cc; freeze gate held high freezes, as Granular 2)
 - [x] Granular 1: a small CV jack per Blend setting (dry/wet, spread, feedback, reverb), under the outputs
 - [~] Release v1.0.4 with the experimental Audio Units, and add a Logic download to the website
+  - v1.0.4 is out as the latest release, with the Logic installer (its job needed two re-runs: no Mac free at GitHub). The website's own downloads follow it. The Logic link for the website is committed there (c78b63b) but not pushed or deployed yet
