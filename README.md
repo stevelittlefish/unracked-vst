@@ -78,9 +78,10 @@ Logic only loads Audio Units, which have an installer of their own:
 plugins go into `/Library/Audio/Plug-Ins/Components`. For any other DAW, use the
 normal installer.
 
-These are experimental. They pass Apple's validation tool, but we don't have
-Logic and haven't tried them in it, and a later version may change them in ways
-that stop Logic projects made with this one from loading them. Granular 1,
+These are experimental. They pass Apple's validation tool, and a user reports
+that all of them load and sound right in Logic 11.2 on Apple Silicon, but we
+don't have Logic ourselves, and a later version may change them in ways that
+stop Logic projects made with this one from loading them. Granular 1,
 Granular 2 and Resonator are audio effects there and get no MIDI; to play
 Resonator from notes, use Resonator Instrument. Please
 [report](https://github.com/stevelittlefish/unracked-vst/issues) what works and

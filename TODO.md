@@ -71,3 +71,4 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
 - [x] Granular 1: Load reads FLAC, MP3 and Ogg Vorbis too (dr_libs, stb_vorbis)
 - [x] Granular 1: freeze gate, trigger and CV jacks as voltage parameters, as Granular 2 (scaling from cv_scaler.cc; freeze gate held high freezes, as Granular 2)
 - [x] Granular 1: a small CV jack per Blend setting (dry/wet, spread, feedback, reverb), under the outputs
+- [~] Release v1.0.4 with the experimental Audio Units, and add a Logic download to the website

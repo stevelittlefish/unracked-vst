@@ -97,7 +97,9 @@ why macOS gets only the `.pkg`.
 ### Audio Units (experimental)
 
 For Logic, which loads nothing else. Nobody here has Logic: `auval`, Apple's
-validation tool, is the only check, and Logic itself is untested.
+validation tool, is the only check we can run. A user tried v1.0.4-beta2 in
+Logic 11.2 on Apple Silicon (2026-12-28): everything loaded, looked and sounded
+right. We assume they work until someone reports otherwise.
 
 They are kept apart from everything else. The format is off by default and
 built with `-DUNRACKED_FORMATS=au` (macOS only; other systems skip it) in a CI
