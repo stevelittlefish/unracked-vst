@@ -944,12 +944,11 @@ public:
                     else
                         info->unit = kAudioUnitParameterUnit_Generic;
 
-                    // UNRACKED PATCH: names of an enumeration's values
+                    // UNRACKED PATCH: names of an enumeration's values. Not
+                    // kAudioUnitParameterFlag_ValuesHaveStrings, which promises
+                    // kAudioUnitProperty_ParameterStringFromValue.
                     if (parameterHasValueStrings(inElement))
-                    {
-                        info->flags |= kAudioUnitParameterFlag_ValuesHaveStrings;
                         info->unit = kAudioUnitParameterUnit_Indexed;
-                    }
 
                     const String& name(fPlugin.getParameterName(inElement));
                     d_strncpy(info->name, name, sizeof(info->name));
