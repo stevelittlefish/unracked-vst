@@ -103,7 +103,9 @@ They are kept apart from everything else. The format is off by default and
 built with `-DUNRACKED_FORMATS=au` (macOS only; other systems skip it) in a CI
 job of its own, `macos-au`. The release waits for that job but goes ahead
 without the AU installer if it fails, so look at the job after a push that
-touches it.
+touches it, and after a tag. If a release comes out without the AU installer
+(GitHub sometimes has no Mac free and cancels the job), use **Re-run failed
+jobs** on the run's page: that builds it and adds it to the release.
 
 - [ci/auval.sh](../ci/auval.sh) installs the AUs for the current user and runs
   `auval` on each, on the runner's own architecture (Apple Silicon).

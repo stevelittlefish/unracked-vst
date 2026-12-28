@@ -193,6 +193,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Already published: this is a re-run, after a job that failed or
+          # never got a runner. Add its files.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+            exit
+          fi
           version="${GITHUB_REF_NAME#v}"
           flags=()
           case "$version" in *-*) flags+=(--prerelease) ;; esac

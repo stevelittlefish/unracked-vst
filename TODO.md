@@ -53,10 +53,12 @@ Get every plugin ready for v1.0. For each one, in Reaper on Linux first:
   - Closed without applying (user): Windows stays unsigned
 - [x] Experimental AU plugins for Logic: separate macOS installer (Unracked-X-macOS-AU-experimental.pkg), checked with auval in its own CI job (2026-12-28 00:11)
   - All seven build and pass auval in CI, and the separate installer builds; the normal builds are unaffected. Untested in Logic. Docs in docs/releasing.md
-- [ ] Release the v1.0.4-beta1 pre-release with the experimental AU installer, for the person who asked for a Logic version
+- [~] Release the v1.0.4-beta1 pre-release with the experimental AU installer, for the person who asked for a Logic version
   - Checked in CI: the AUs build for Apple Silicon and Intel and pass Apple's auval (run on Apple Silicon only); Linux, Windows and normal macOS builds pass. Not checked: anything in Logic, the AU panels, and running the AU installer itself. A pre-release doesn't replace 1.0.3 as the latest release
   - Link to send once it is out: https://github.com/stevelittlefish/unracked-vst/releases/tag/v1.0.4-beta1 (file: Unracked-1.0.4-macOS-AU-experimental.pkg). Ask them: do the plugins show up and make sound, does the panel open and fit, does automation work, does a saved project reopen correctly
   - **Question:** Shall I tag and push v1.0.4-beta1? That publishes a public pre-release on GitHub with all the installers, the AU one included. You would then send the link to the person who asked. (2026-12-28)
+  - **Answer:** Yes (2026-12-28)
+  - The pre-release is out, but without the AU installer: GitHub had no Mac free and cancelled that job. Don't send the link until the file is on the page
 
 ## Future plugins
 
